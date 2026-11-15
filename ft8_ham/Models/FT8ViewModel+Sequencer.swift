@@ -55,16 +55,24 @@ extension FT8ViewModel {
             self.updateScreenAlwaysOn()
             
             do {
+                var lastHandledSlotIndex: Int?
                 while !Task.isCancelled {
                     // 1. Calculate Next Slot Boundary
                     let now = AppClock.now()
-                    let nextSlot = await self.slotManager.getNextSlot(from: now, isFT4: self.isFT4)
+                    var nextSlot = await self.slotManager.getNextSlot(from: now, isFT4: self.isFT4)
+                    // Never handle a slot twice: an early wake-up would
+                    // otherwise harvest and reset the same slot in a loop.
+                    if let last = lastHandledSlotIndex,
+                       let after = SlotManager.slot(after: last, ifNotPast: nextSlot) {
+                        nextSlot = await self.slotManager.slotInfo(forIndex: after, isFT4: self.isFT4)
+                    }
                     
                     // 2. Wait for Boundary
                     try await self.slotManager.wait(until: nextSlot.startTime)
 
                     // 3. WAKE UP - CRITICAL SECTION
                     try Task.checkCancellation()
+                    lastHandledSlotIndex = nextSlot.slotIndex
 
                     // How late the loop got back to the main actor. The rest of
                     // any lag seen in determineAction is the harvest below.

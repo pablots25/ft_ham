@@ -30,7 +30,9 @@ enum KeyboardMessageSelection {
         in messages: [FT8Message],
         _ direction: Direction
     ) -> UUID? {
-        let ids = messages.lazy.filter(isSelectable).map(\.id)
+        // An Array, not a lazy view: indices of a lazy filter are positions in
+        // `messages`, so `index - 1` landed on skipped (TX or no-reply) rows.
+        let ids = messages.filter(isSelectable).map(\.id)
         guard let newest = ids.last else { return nil }
         guard let current, let index = ids.firstIndex(of: current) else { return newest }
         switch direction {

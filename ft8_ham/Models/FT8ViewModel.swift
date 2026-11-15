@@ -831,10 +831,26 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
 
         if enabled {
             configureLocationManager()
+            // Turning the switch on is the user asking for their location, so
+            // ask for access here. Before, nothing asked unless onboarding had.
+            if Self.shouldRequestLocationAuthorization(
+                autoLocator: enabled,
+                status: locationManager.authorizationStatus
+            ) {
+                appLogger.info("Requesting location authorization for auto locator")
+                locationManager.requestWhenInUseAuthorization()
+            }
         } else {
             locationManager.stopUpdatingLocation()
             appLogger.info("Switched locator source to manual")
         }
+    }
+
+    nonisolated static func shouldRequestLocationAuthorization(
+        autoLocator: Bool,
+        status: CLAuthorizationStatus
+    ) -> Bool {
+        autoLocator && status == .notDetermined
     }
 
     // MARK: - CLLocationManagerDelegate

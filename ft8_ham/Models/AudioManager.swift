@@ -603,6 +603,22 @@ final class AudioManager: NSObject, AudioManaging {
             return
         }
 
+        // An engine started before microphone access was granted (the Mac
+        // asks on first RX, after launch) keeps an input unit with no
+        // channels: the tap installs but never receives a buffer. Rebuild the
+        // engine so the input picks up the granted device.
+        let input = inputNode.inputFormat(forBus: 0)
+        let output = inputNode.outputFormat(forBus: 0)
+        if Self.inputNeedsEngineRestart(
+            input: (input.channelCount, input.sampleRate),
+            output: (output.channelCount, output.sampleRate)
+        ) {
+            audioLogger.log(.warning, "Mic input has no channels, restarting the audio engine")
+            if let error = restartEngineAfterReset() {
+                audioLogger.log(.error, "Engine restart for mic input failed: \(error.localizedDescription)")
+            }
+        }
+
         // Remove any existing tap
         inputNode.removeTap(onBus: 0)
 
@@ -612,6 +628,17 @@ final class AudioManager: NSObject, AudioManaging {
         }
         isListening = true
         audioLogger.log(.info, "Mic input tap installed successfully")
+    }
+
+    /// True when either side of the input node has no channels or no sample
+    /// rate, which is how the node looks when the engine started before
+    /// microphone access was granted.
+    static func inputNeedsEngineRestart(
+        input: (channels: AVAudioChannelCount, sampleRate: Double),
+        output: (channels: AVAudioChannelCount, sampleRate: Double)
+    ) -> Bool {
+        input.channels == 0 || output.channels == 0
+            || input.sampleRate <= 0 || output.sampleRate <= 0
     }
 
     /// Formats to try for the input tap, in order. AVFoundation requires the
