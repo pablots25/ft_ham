@@ -115,17 +115,29 @@ struct ConfigurationView: View {
     /// Feature whose locked row opened the paywall, for analytics attribution.
     @State private var paywallFeature: PremiumFeature?
     @State private var searchText = ""
+    /// The screen shown next to the list on a Mac.
+    @State private var macSelection: SettingsDestination = .station
+
+    private var isMacLayout: Bool { RunningPlatform.isMac }
 
     var body: some View {
-        List {
-            if searchText.isEmpty {
-                sectionedList
+        Group {
+            if isMacLayout {
+                // Mac: the list on the left and the selected screen on the
+                // right, as in System Settings, instead of pushing screens.
+                HStack(spacing: 0) {
+                    settingsList
+                        .frame(width: 300)
+                    Divider()
+                    destination(for: macSelection)
+                        .id(macSelection)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .trackScreen(macSelection.analyticsScreen)
+                }
             } else {
-                searchResultsList
+                settingsList
             }
         }
-        .listStyle(.plain)
-        .searchable(text: $searchText, prompt: "Search settings…")
         .sheet(isPresented: $showSupport) {
             NavigationStack {
                 SupportView()
@@ -155,6 +167,23 @@ struct ConfigurationView: View {
                 }
             }
         }
+    }
+
+    private var settingsList: some View {
+        List {
+            if searchText.isEmpty {
+                sectionedList
+            } else {
+                searchResultsList
+            }
+        }
+        .listStyle(.plain)
+        .searchable(text: $searchText, prompt: "Search settings…")
+    }
+
+    /// Highlights the row of the screen shown on the right, on a Mac.
+    private func macRowBackground(_ destination: SettingsDestination) -> Color? {
+        isMacLayout && macSelection == destination ? Color.accentColor.opacity(0.18) : nil
     }
 
     // MARK: - Sectioned List (default state)
@@ -239,10 +268,7 @@ struct ConfigurationView: View {
             : String(localized: "Free")
         let details = [locator, tier].filter { !$0.isEmpty }.joined(separator: " · ")
 
-        return NavigationLink {
-            destination(for: .station)
-                .trackScreen(SettingsDestination.station.analyticsScreen)
-        } label: {
+        return settingsLink(to: .station) {
             HStack(spacing: 14) {
                 ZStack {
                     Circle()
@@ -271,6 +297,7 @@ struct ConfigurationView: View {
             }
             .padding(.vertical, 4)
         }
+        .listRowBackground(macRowBackground(.station))
         .listRowSeparator(.hidden, edges: .top)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("row_account")
@@ -303,10 +330,7 @@ struct ConfigurationView: View {
                 presentPaywall(for: feature)
             }
         } else {
-            NavigationLink {
-                destination(for: item.destination)
-                    .trackScreen(item.destination.analyticsScreen)
-            } label: {
+            settingsLink(to: item.destination) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title)
@@ -319,6 +343,33 @@ struct ConfigurationView: View {
                 } icon: {
                     Image(systemName: item.systemImage)
                 }
+            }
+            .listRowBackground(macRowBackground(item.destination))
+        }
+    }
+
+    /// Pushes the screen on iPhone and iPad. On a Mac it selects the screen
+    /// shown next to the list.
+    @ViewBuilder
+    private func settingsLink<Label: View>(
+        to destination: SettingsDestination,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        if isMacLayout {
+            Button {
+                macSelection = destination
+            } label: {
+                label()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink {
+                self.destination(for: destination)
+                    .trackScreen(destination.analyticsScreen)
+            } label: {
+                label()
             }
         }
     }

@@ -313,7 +313,7 @@ struct SelectedTXMessageField: View {
             .textCase(.uppercase)
             .lineLimit(1)
             .minimumScaleFactor(Self.minimumScaleFactor)
-            .foregroundStyle(.gray)
+            .macNextMessageEmphasis()
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 6)
             .padding(.vertical, 7)

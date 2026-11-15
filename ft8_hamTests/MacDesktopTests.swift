@@ -10,6 +10,7 @@
 //
 
 import AVFoundation
+import CoreLocation
 import XCTest
 @testable import ft8_ham
 
@@ -335,3 +336,354 @@ final class CatSetupGuideTests: XCTestCase {
     }
 }
 #endif
+
+// MARK: - Slot loop and mic input fixes found on Mac
+
+final class SlotLoopEarlyWakeTests: XCTestCase {
+
+    private func slot(_ index: Int) -> SlotInfo {
+        SlotInfo(
+            startTime: Date(timeIntervalSince1970: Double(index) * 15),
+            slotIndex: index,
+            isEven: index % 2 == 0,
+            isFT4: false
+        )
+    }
+
+    func testNewSlotIsKept() {
+        XCTAssertNil(SlotManager.slot(after: 10, ifNotPast: slot(11)))
+    }
+
+    func testSameSlotMovesToTheNextOne() {
+        XCTAssertEqual(SlotManager.slot(after: 10, ifNotPast: slot(10)), 11)
+    }
+
+    func testOlderSlotMovesToTheNextOne() {
+        XCTAssertEqual(SlotManager.slot(after: 10, ifNotPast: slot(9)), 11)
+    }
+
+    func testSlotInfoForIndexMatchesBoundary() async {
+        let manager = SlotManager()
+        let ft8 = await manager.slotInfo(forIndex: 7, isFT4: false)
+        XCTAssertEqual(ft8.startTime.timeIntervalSince1970, 105, accuracy: 0.0001)
+        XCTAssertFalse(ft8.isEven)
+        let ft4 = await manager.slotInfo(forIndex: 8, isFT4: true)
+        XCTAssertEqual(ft4.startTime.timeIntervalSince1970, 60, accuracy: 0.0001)
+        XCTAssertTrue(ft4.isEven)
+    }
+
+    func testSlotInfoForIndexAgreesWithSlotInfoAtDate() async {
+        let manager = SlotManager()
+        let date = Date(timeIntervalSince1970: 1_794_742_230.2)
+        let atDate = await manager.getSlotInfo(at: date, isFT4: false)
+        let byIndex = await manager.slotInfo(forIndex: atDate.slotIndex, isFT4: false)
+        XCTAssertEqual(atDate.startTime, byIndex.startTime)
+        XCTAssertEqual(atDate.isEven, byIndex.isEven)
+    }
+
+    /// The wait must never return before the wall-clock target, otherwise the
+    /// sequencer computes the same slot again and spins at the boundary.
+    func testWaitDoesNotReturnBeforeTarget() async throws {
+        let manager = SlotManager()
+        let target = AppClock.now().addingTimeInterval(0.2)
+        try await manager.wait(until: target)
+        XCTAssertGreaterThanOrEqual(AppClock.now(), target)
+    }
+}
+
+final class MicInputEngineRestartTests: XCTestCase {
+
+    func testValidFormatsNeedNoRestart() {
+        XCTAssertFalse(AudioManager.inputNeedsEngineRestart(
+            input: (1, 48_000), output: (1, 48_000)
+        ))
+    }
+
+    func testZeroChannelOutputNeedsRestart() {
+        // The log showed "1 ch, 48000 Hz to 0 ch, 0 Hz" when the engine
+        // started before microphone access.
+        XCTAssertTrue(AudioManager.inputNeedsEngineRestart(
+            input: (1, 48_000), output: (0, 0)
+        ))
+    }
+
+    func testZeroChannelInputNeedsRestart() {
+        XCTAssertTrue(AudioManager.inputNeedsEngineRestart(
+            input: (0, 48_000), output: (1, 48_000)
+        ))
+    }
+
+    func testZeroSampleRateNeedsRestart() {
+        XCTAssertTrue(AudioManager.inputNeedsEngineRestart(
+            input: (1, 0), output: (1, 48_000)
+        ))
+    }
+}
+
+final class AutoLocatorAuthorizationTests: XCTestCase {
+
+    func testRequestsWhenNotDetermined() {
+        XCTAssertTrue(FT8ViewModel.shouldRequestLocationAuthorization(autoLocator: true, status: .notDetermined))
+    }
+
+    func testDoesNotRequestWhenSwitchIsOff() {
+        XCTAssertFalse(FT8ViewModel.shouldRequestLocationAuthorization(autoLocator: false, status: .notDetermined))
+    }
+
+    func testDoesNotRequestOnceDecided() {
+        for status: CLAuthorizationStatus in [.denied, .restricted, .authorizedWhenInUse, .authorizedAlways] {
+            XCTAssertFalse(FT8ViewModel.shouldRequestLocationAuthorization(autoLocator: true, status: status))
+        }
+    }
+}
+
+#if canImport(FTHamPremium)
+import Network
+
+final class CatConnectionStuckTests: XCTestCase {
+
+    func testReadyConnects() {
+        XCTAssertEqual(FTHamPremium.CatRigController.connectOutcome(for: .ready), true)
+    }
+
+    /// No rigctld listening: Network.framework reports `.waiting`, which used
+    /// to leave the command and the whole CAT queue waiting forever.
+    func testWaitingCountsAsFailure() {
+        XCTAssertEqual(FTHamPremium.CatRigController.connectOutcome(for: .waiting(.posix(.ECONNREFUSED))), false)
+    }
+
+    func testFailedAndCancelledCountAsFailure() {
+        XCTAssertEqual(FTHamPremium.CatRigController.connectOutcome(for: .failed(.posix(.EHOSTUNREACH))), false)
+        XCTAssertEqual(FTHamPremium.CatRigController.connectOutcome(for: .cancelled), false)
+    }
+
+    func testInProgressStatesKeepWaiting() {
+        XCTAssertNil(FTHamPremium.CatRigController.connectOutcome(for: .setup))
+        XCTAssertNil(FTHamPremium.CatRigController.connectOutcome(for: .preparing))
+    }
+
+    /// Nothing listens on port 1 of the loopback address, so the command must
+    /// come back with an error instead of hanging. Offline, local only.
+    func testCommandToClosedPortReturns() async {
+        let started = Date()
+        let response = await FTHamPremium.CatRigController.shared.getFrequency(host: "127.0.0.1", port: 1)
+        XCTAssertFalse(response.success)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+    }
+}
+
+final class CatPortFormatTests: XCTestCase {
+
+    func testPortHasNoGroupingSeparator() {
+        for id in ["en_US", "es_ES", "de_DE", "fr_FR", "it_IT"] {
+            let text = CatPortFormat.style.locale(Locale(identifier: id)).format(4532)
+            XCTAssertEqual(text, "4532", id)
+        }
+    }
+
+    func testLargePortHasNoGroupingSeparator() {
+        XCTAssertEqual(CatPortFormat.style.locale(Locale(identifier: "es_ES")).format(65_535), "65535")
+    }
+}
+#endif
+
+// MARK: - Mac layout
+
+final class MacLayoutPolicyTests: XCTestCase {
+
+    func testSidebarOnlyOnMac() {
+        XCTAssertTrue(MacLayoutPolicy.usesSidebar(isMac: true))
+        XCTAssertFalse(MacLayoutPolicy.usesSidebar(isMac: false))
+    }
+
+    func testWideTransmissionLayoutNeedsMacAndWidth() {
+        XCTAssertTrue(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: 1200))
+        XCTAssertTrue(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: MacLayoutPolicy.wideTransmissionMinWidth))
+        XCTAssertFalse(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: 700))
+        // A wide iPad keeps its layout.
+        XCTAssertFalse(MacLayoutPolicy.usesWideTransmissionLayout(isMac: false, width: 1366))
+    }
+
+    func testWideLayoutLeavesRoomForTheDecodeLists() {
+        let lists = MacLayoutPolicy.wideTransmissionMinWidth - MacLayoutPolicy.controlColumnWidth
+        XCTAssertGreaterThanOrEqual(lists, 500)
+    }
+
+    func testDenseRowsOnlyOnMac() {
+        XCTAssertEqual(MacLayoutPolicy.minListRowHeight(isMac: true), 24)
+        XCTAssertNil(MacLayoutPolicy.minListRowHeight(isMac: false))
+    }
+
+    func testSidebarListsEveryTabInOrder() {
+        XCTAssertEqual(AppTab.allCases.map(\.rawValue), [0, 1, 2, 3, 4])
+        XCTAssertEqual(Set(AppTab.allCases.map(\.systemImage)).count, AppTab.allCases.count)
+    }
+}
+
+@MainActor
+final class MacTextSizeTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private let suite = "MacTextSizeTests"
+
+    override func setUp() async throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func testStartsAtSystemDefault() {
+        let model = MacTextSize(defaults: defaults)
+        XCTAssertEqual(model.size, .large)
+        XCTAssertTrue(model.isDefault)
+    }
+
+    func testEnlargeShrinkAndReset() {
+        let model = MacTextSize(defaults: defaults)
+        model.enlarge()
+        XCTAssertEqual(model.size, .xLarge)
+        model.shrink(); model.shrink()
+        XCTAssertEqual(model.size, .medium)
+        model.reset()
+        XCTAssertEqual(model.size, .large)
+    }
+
+    func testStopsAtBothEnds() {
+        let model = MacTextSize(defaults: defaults)
+        for _ in 0..<20 { model.enlarge() }
+        XCTAssertEqual(model.size, MacTextSize.steps.last)
+        XCTAssertFalse(model.canEnlarge)
+        for _ in 0..<20 { model.shrink() }
+        XCTAssertEqual(model.size, MacTextSize.steps.first)
+        XCTAssertFalse(model.canShrink)
+    }
+
+    func testChoiceIsRemembered() {
+        MacTextSize(defaults: defaults).enlarge()
+        XCTAssertEqual(MacTextSize(defaults: defaults).size, .xLarge)
+    }
+
+    func testOutOfRangeStoredValueIsClamped() {
+        defaults.set(99, forKey: MacTextSize.storageKey)
+        XCTAssertEqual(MacTextSize(defaults: defaults).size, MacTextSize.steps.last)
+    }
+}
+
+final class DefaultViewModeTests: XCTestCase {
+
+    func testIPadAndMacDefaultToDashboard() {
+        XCTAssertEqual(ViewMode.defaultMode(isPadOrMac: true), .dashboard)
+    }
+
+    func testIPhoneKeepsVertical() {
+        XCTAssertEqual(ViewMode.defaultMode(isPadOrMac: false), .vertical)
+    }
+}
+
+// MARK: - Mac round 2: dashboard, logbook table, window title
+
+final class MacDashboardLayoutTests: XCTestCase {
+
+    func testWaterfallGetsMostOfTheColumn() {
+        let heights = MacLayoutPolicy.dashboardHeights(total: 810, spacing: 10, showsMap: true)
+        XCTAssertEqual(heights.waterfall, 520)
+        XCTAssertEqual(heights.map, 280)
+        XCTAssertEqual(heights.waterfall + heights.map + 10, 810)
+    }
+
+    func testWithoutMapTheWaterfallTakesEverything() {
+        let heights = MacLayoutPolicy.dashboardHeights(total: 600, spacing: 10, showsMap: false)
+        XCTAssertEqual(heights.waterfall, 600)
+        XCTAssertEqual(heights.map, 0)
+    }
+
+    func testNegativeOrTinyHeightsNeverGoBelowZero() {
+        let heights = MacLayoutPolicy.dashboardHeights(total: 4, spacing: 10, showsMap: true)
+        XCTAssertGreaterThanOrEqual(heights.waterfall, 0)
+        XCTAssertGreaterThanOrEqual(heights.map, 0)
+    }
+
+    func testStartRXHintOnlyOnEmptyMacReceivedListWhileStopped() {
+        XCTAssertTrue(MacLayoutPolicy.showsStartRXHint(isMac: true, isReceivedList: true, isReceiving: false))
+        XCTAssertFalse(MacLayoutPolicy.showsStartRXHint(isMac: true, isReceivedList: true, isReceiving: true))
+        XCTAssertFalse(MacLayoutPolicy.showsStartRXHint(isMac: true, isReceivedList: false, isReceiving: false))
+        XCTAssertFalse(MacLayoutPolicy.showsStartRXHint(isMac: false, isReceivedList: true, isReceiving: false))
+    }
+
+    func testTXMarkerLabel() {
+        XCTAssertEqual(MacLayoutPolicy.txMarkerLabel(hz: 1500, isMac: true), "TX 1500 Hz")
+        XCTAssertEqual(MacLayoutPolicy.txMarkerLabel(hz: 1500, isMac: false), "1500 Hz")
+    }
+}
+
+@MainActor
+final class MacViewSettingsTests: XCTestCase {
+
+    func testMapShownByDefaultAndRemembered() {
+        let suite = "MacViewSettingsTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let settings = MacViewSettings(defaults: defaults)
+        XCTAssertTrue(settings.showsDashboardMap)
+        settings.showsDashboardMap = false
+        XCTAssertFalse(MacViewSettings(defaults: defaults).showsDashboardMap)
+    }
+}
+
+final class MacWindowTitleTests: XCTestCase {
+
+    func testBandModeAndFrequency() {
+        XCTAssertEqual(
+            MacWindowTitle.title(band: .band20m, isFT4: false, dialHz: 14_074_000),
+            "FT Ham · 20m FT8 · 14.074 MHz"
+        )
+        XCTAssertEqual(
+            MacWindowTitle.title(band: .band40m, isFT4: true, dialHz: 7_047_500),
+            "FT Ham · 40m FT4 · 7.048 MHz"
+        )
+    }
+
+    func testCustomBandShowsOnlyModeAndFrequency() {
+        XCTAssertEqual(
+            MacWindowTitle.title(band: .custom, isFT4: false, dialHz: 14_080_000),
+            "FT Ham · FT8 · 14.080 MHz"
+        )
+    }
+
+    func testNoFrequency() {
+        XCTAssertEqual(MacWindowTitle.title(band: .band10m, isFT4: false, dialHz: nil), "FT Ham · 10m FT8")
+    }
+}
+
+final class LogbookTableSortTests: XCTestCase {
+
+    func testBandsSortByWavelength() {
+        let bands = ["10m", "160m", "20m", "70cm", "2m", "6m", "1.25m", "CB/11m"]
+        let sorted = bands.sorted { LogEntry.wavelengthMeters($0) < LogEntry.wavelengthMeters($1) }
+        XCTAssertEqual(sorted, ["70cm", "1.25m", "2m", "6m", "10m", "20m", "160m", "CB/11m"])
+    }
+
+    func testFrequencyText() {
+        XCTAssertEqual(LogbookTableView.frequencyText(14_075_500), "14.075500")
+        XCTAssertEqual(LogbookTableView.frequencyText(nil), "–")
+        XCTAssertEqual(LogbookTableView.frequencyText(0), "–")
+    }
+}
+
+final class KeyboardSelectionLazyIndexTests: XCTestCase {
+
+    /// The previous message must be the previous selectable one, not the row
+    /// just above it in the full list (a TX or no-reply message).
+    func testPreviousSkipsRowsThatCannotBeSelected() {
+        let a = FT8Message(text: "CQ EA4IQL IN80", mode: .ft8)
+        let tx = FT8Message(text: "K1ABC EA4IQL IN80", mode: .ft8, isTX: true)
+        let b = FT8Message(text: "CQ K1ABC FN42", mode: .ft8)
+        XCTAssertEqual(KeyboardMessageSelection.move(from: b.id, in: [a, tx, b], .previous), a.id)
+        XCTAssertEqual(KeyboardMessageSelection.move(from: a.id, in: [a, tx, b], .next), b.id)
+    }
+}

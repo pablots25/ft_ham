@@ -218,73 +218,56 @@ struct ContentView: View {
             let isIPad = UIDevice.current.userInterfaceIdiom == .pad
             let isLandscape = geo.size.width > geo.size.height
 
-            VStack(spacing: 0) {
-                // MARK: - Header
-
-                if isIPad {
-                    headerIPad
-                } else if isLandscape {
-                    headerLandscape
+            Group {
+                if MacLayoutPolicy.usesSidebar(isMac: RunningPlatform.isMac) {
+                    // On a Mac: a sidebar instead of the tab bar, with the
+                    // header above the selected section only.
+                    // The sidebar stays visible: its toggle would live in the
+                    // detail navigation bar, which is hidden to give the
+                    // header and the dashboard the full height.
+                    NavigationSplitView(columnVisibility: .constant(.all)) {
+                        List(AppTab.allCases, selection: sidebarSelection) { tab in
+                            Label(tab.title, systemImage: tab.systemImage)
+                                .tag(tab)
+                        }
+                        .navigationTitle("FT Ham")
+                        .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
+                        .removingSidebarToggle()
+                    } detail: {
+                        VStack(spacing: 0) {
+                            headerMac
+                            Divider()
+                            tabContent(AppTab(rawValue: selectedTab) ?? .transmissions)
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    }
+                    .navigationSplitViewStyle(.balanced)
                 } else {
-                    headerPortrait(geo: geo)
-                }
+                    VStack(spacing: 0) {
+                        // MARK: - Header
 
-                // MARK: - TabView
-                // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
-                // toolbar items, or deep navigation (Logbook, Configuration) are wrapped.
-                // Tabs 0-2 use direct views without navigation chrome.
-                
-                TabView(selection: $selectedTab) {
-                    
-                    TransmissionRootView()
-                        .tabItem {
-                            Label("TX/RX", systemImage: "antenna.radiowaves.left.and.right")
-                        }
-                        .tag(0)
-                        .onAppear {
-                                    AnalyticsManager.shared.trackScreen(.txRx)
-                                }
-                        .environmentObject(mapSettings)
-
-                    FullScreenWaterfallView()
-                        .tabItem { Label("Waterfall", systemImage: "waveform") }
-                        .tag(1)
-                        .onAppear {
-                            AnalyticsManager.shared.trackScreen(.waterfall)
-                        }
-                    MapTabView(isSelected: selectedTab == 2)
-                    .onAppear {
-                        AnalyticsManager.shared.trackScreen(.map)
-                    }
-                    .tabItem { Label("Map", systemImage: "map.fill") }
-                    .tag(2)
-                    
-                    NavigationStack {
-                        LogbookView()
-                            .onAppear {
-                                AnalyticsManager.shared.trackScreen(.logbook)
-                            }
-                    }
-                    .tabItem { Label("Logbook", systemImage: "book") }
-                    .tag(3)
-                    NavigationStack {
-                        if flags.isEnabled(.newConfigView) {
-                            ConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
-                                .navigationTitle("Configuration")
-                                .navigationBarTitleDisplayMode(.inline)
+                        if isIPad {
+                            headerIPad
+                        } else if isLandscape {
+                            headerLandscape
                         } else {
-                            LegacyConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
-                                .navigationTitle("Configuration")
-                                .navigationBarTitleDisplayMode(.inline)
+                            headerPortrait(geo: geo)
+                        }
+
+                        // MARK: - TabView
+                        // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
+                        // toolbar items, or deep navigation (Logbook, Configuration) are wrapped.
+                        // Tabs 0-2 use direct views without navigation chrome.
+
+                        TabView(selection: $selectedTab) {
+                            ForEach(AppTab.allCases) { tab in
+                                tabContent(tab)
+                                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                                    .tag(tab.rawValue)
+                            }
                         }
                     }
-                    .onAppear {
-                        AnalyticsManager.shared.trackScreen(.configuration)
-                    }
-                    .tabItem { Label("Configuration", systemImage: "gearshape") }
-                    .tag(4)
                 }
-
             }
             .alert("Callsign and Locator not configured", isPresented: $showConfigAlert) {
                 Button("OK") {
@@ -311,6 +294,59 @@ struct ContentView: View {
         }
     }
     
+    /// The sidebar selection, stored as the same tab index the tab bar uses.
+    private var sidebarSelection: Binding<AppTab?> {
+        Binding(
+            get: { AppTab(rawValue: selectedTab) },
+            set: { if let tab = $0 { selectedTab = tab.rawValue } }
+        )
+    }
+
+    /// One section of the app, shared by the tab bar and the Mac sidebar.
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .transmissions:
+            TransmissionRootView()
+                .onAppear {
+                    AnalyticsManager.shared.trackScreen(.txRx)
+                }
+                .environmentObject(mapSettings)
+        case .waterfall:
+            FullScreenWaterfallView()
+                .onAppear {
+                    AnalyticsManager.shared.trackScreen(.waterfall)
+                }
+        case .map:
+            MapTabView(isSelected: selectedTab == AppTab.map.rawValue)
+                .onAppear {
+                    AnalyticsManager.shared.trackScreen(.map)
+                }
+        case .logbook:
+            NavigationStack {
+                LogbookView()
+                    .onAppear {
+                        AnalyticsManager.shared.trackScreen(.logbook)
+                    }
+            }
+        case .configuration:
+            NavigationStack {
+                if flags.isEnabled(.newConfigView) {
+                    ConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
+                        .navigationTitle("Configuration")
+                        .navigationBarTitleDisplayMode(.inline)
+                } else {
+                    LegacyConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
+                        .navigationTitle("Configuration")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+            .onAppear {
+                AnalyticsManager.shared.trackScreen(.configuration)
+            }
+        }
+    }
+
     // MARK: - Prompt sequencing helpers
     /// Anything on screen, or due, that a first-run tutorial must not cover:
     /// launch covers, the settings alert, the Messages Guide (shown or still
@@ -595,6 +631,24 @@ struct ContentView: View {
     
     // MARK: - Header iPad
     
+    /// The Mac header: no app name (the window title and the sidebar
+    /// already show it), compact, and the slot bar takes the free width.
+    private var headerMac: some View {
+        HStack(spacing: LayoutConstants.largePadding) {
+            StatusView()
+                .fixedSize()
+
+            progressBar
+                .frame(maxWidth: .infinity)
+
+            ClockView()
+                .fixedSize()
+        }
+        .padding(.horizontal, LayoutConstants.largePadding)
+        .padding(.vertical, 10)
+        .operatingChromeTypeSize()
+    }
+
     private var headerIPad: some View {
         HStack(spacing: LayoutConstants.largePadding) {
             Text("FT Ham")

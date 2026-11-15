@@ -17,6 +17,12 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
 
     var textKey: LocalizedStringKey { LocalizedStringKey(rawValue) }
 
+    /// The mode used until the operator picks one. iPad and Mac (the iPad
+    /// build reports the `.pad` idiom there) have room for the dashboard.
+    static func defaultMode(isPadOrMac: Bool) -> ViewMode {
+        isPadOrMac ? .dashboard : .vertical
+    }
+
     var isIPadOnly: Bool {
         #if DEBUG
         return false
