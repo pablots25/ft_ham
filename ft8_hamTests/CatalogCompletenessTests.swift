@@ -52,4 +52,14 @@ final class CatalogCompletenessTests: XCTestCase {
         let value = try localized("Waterfall palette help", "en")
         XCTAssertTrue(value.hasPrefix("Color scale of the waterfall"), value)
     }
+
+    /// The keys are identifiers, not English: an English entry left in the
+    /// "new" state is dropped from the build and English users see the key.
+    func test_waterfallHelp_everyKeyHasEnglishText() throws {
+        for key in ["Waterfall flatten help", "Waterfall level help", "Waterfall palette help"] {
+            let value = try localized(key, "en")
+            XCTAssertNotEqual(value, "<missing>", "\(key) has no English entry")
+            XCTAssertNotEqual(value, key, "\(key) shows its key in English")
+        }
+    }
 }
