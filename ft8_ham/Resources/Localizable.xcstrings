@@ -13205,38 +13205,74 @@
         }
       }
     },
-    "Needed badges help" : {
-      "comment" : "Help text for the needed badges toggle.",
+    "Needed DXCC badge help" : {
+      "comment" : "Help text for the Show NEW DXCC badge toggle.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markiert dekodierte Stationen, deren Grid oder Land auf dem aktuellen Band und Modus noch nicht in deinem Logbuch steht. Hilfreich bei der Jagd nach neuen Grids und DXCC-Gebieten."
+            "value" : "Markiert dekodierte Stationen, deren Land (DXCC-Gebiet) auf dem aktuellen Band und Modus noch nicht in deinem Logbuch steht. Hilfreich bei der Jagd nach neuen DXCC-Gebieten."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marks decoded stations whose grid square or country is not yet in your logbook on the current band and mode. Useful for chasing new grids and DXCC entities."
+            "value" : "Marks decoded stations whose country (DXCC entity) is not yet in your logbook on the current band and mode. Useful for chasing new DXCC entities."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca las estaciones decodificadas cuyo grid o país aún no está en tu cuaderno en la banda y modo actuales. Útil para cazar grids y entidades DXCC nuevas."
+            "value" : "Marca las estaciones decodificadas cuyo país (entidad DXCC) aún no está en tu cuaderno en la banda y modo actuales. Útil para cazar entidades DXCC nuevas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Signale les stations décodées dont le grid ou le pays n'est pas encore dans votre journal sur la bande et le mode actuels. Utile pour chasser de nouveaux grids et entités DXCC."
+            "value" : "Signale les stations décodées dont le pays (entité DXCC) n'est pas encore dans votre journal sur la bande et le mode actuels. Utile pour chasser de nouvelles entités DXCC."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Evidenzia le stazioni decodificate il cui grid o paese non è ancora nel tuo log sulla banda e modo attuali. Utile per cercare nuovi grid ed entità DXCC."
+            "value" : "Evidenzia le stazioni decodificate il cui paese (entità DXCC) non è ancora nel tuo log sulla banda e modo attuali. Utile per cercare nuove entità DXCC."
+          }
+        }
+      }
+    },
+    "Needed grid badge help" : {
+      "comment" : "Help text for the Show NEW GRID badge toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markiert dekodierte Stationen, deren 4-stelliges Grid auf dem aktuellen Band und Modus noch nicht in deinem Logbuch steht. Hilfreich bei der Jagd nach neuen Grids."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks decoded stations whose 4-character grid square is not yet in your logbook on the current band and mode. Useful for chasing new grids."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marca las estaciones decodificadas cuyo grid de 4 caracteres aún no está en tu cuaderno en la banda y modo actuales. Útil para cazar grids nuevos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signale les stations décodées dont le grid à 4 caractères n'est pas encore dans votre journal sur la bande et le mode actuels. Utile pour chasser de nouveaux grids."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evidenzia le stazioni decodificate il cui grid a 4 caratteri non è ancora nel tuo log sulla banda e modo attuali. Utile per cercare nuovi grid."
           }
         }
       }
@@ -24054,7 +24090,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Evens out the audio passband so the noise looks the same across the whole band. Useful with a radio's line output, where the edges of the filter are much quieter than the middle."
           }
         },
@@ -24091,7 +24127,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Auto level follows the noise floor so the display looks the same with a microphone or a sound card. Zero sets where the darkest color starts below the noise. Gain sets how many dB the color scale spans."
           }
         },
@@ -24128,7 +24164,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Color scale of the waterfall. Blue keeps the noise dark and shows signals in cyan and white. Classic is the scale earlier versions used."
           }
         },
