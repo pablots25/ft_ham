@@ -69,6 +69,11 @@ struct ExportOptionsView: View {
     }
     
     var body: some View {
+        screenContent.trackScreen(.logbookExport)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             Form {
                 if isPreselected {

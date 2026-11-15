@@ -39,6 +39,11 @@ struct PremiumPaywallView: View {
     @State private var outcome: PaywallOutcome = .closed
 
     var body: some View {
+        screenContent.trackScreen(.paywall)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             ZStack {
                 ScrollView {

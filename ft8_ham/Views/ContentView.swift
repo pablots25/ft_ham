@@ -89,6 +89,7 @@ struct ContentView: View {
                 // Set initial tab on first launch: TX/RX after the onboarding,
                 // Configuration when onboarding was already done. Otherwise
                 // the last used tab.
+                let initialTab = selectedTab
                 if !hasLaunchedBefore {
                     selectedTab = hasCompletedOnboarding
                         ? AppTab.configuration.rawValue
@@ -97,6 +98,8 @@ struct ContentView: View {
                 } else {
                     selectedTab = lastSelectedTab
                 }
+                // A changed tab is logged by `onChange(of: selectedTab)`.
+                if selectedTab == initialTab { trackSelectedTab() }
                 // Users who completed onboarding before the permission flow existed
                 // are grandfathered in — their OS dialogs were triggered by the old code.
                 if hasCompletedOnboarding && !hasCompletedInitialPermissionFlow {
@@ -180,6 +183,7 @@ struct ContentView: View {
             }
             .onChange(of: selectedTab) { newTab in
                 lastSelectedTab = newTab
+                trackSelectedTab()
                 presentMessagesGuideIfNeeded()
             }
             .onChange(of: root.settingsLoaded) { loaded in
@@ -205,10 +209,17 @@ struct ContentView: View {
             .onReceive(TabRouter.shared.$pendingTab.compactMap { $0 }.receive(on: RunLoop.main)) { _ in
                 if let tab = TabRouter.shared.consume() { selectedTab = tab.rawValue }
             }
+    }
 
-            .onAppear {
-                AnalyticsManager.shared.trackScreen(.home)
-            }
+    /// Logs the `screen_view` of the selected tab. Driven by `selectedTab`
+    /// rather than each tab's `onAppear`: at launch the TabView renders the
+    /// first tab before the saved one is restored, which would log a TX/RX
+    /// view nobody saw.
+    private func trackSelectedTab() {
+        guard let tab = AppTab(rawValue: selectedTab) else { return }
+        let showsDashboard = viewModel.selectedViewMode == .dashboard
+            && DashboardRootView.isDashboardEnabled(flags: flags, premiumManager: .shared)
+        AnalyticsManager.shared.trackScreen(.forTab(tab, showsDashboard: showsDashboard))
     }
 
     // MARK: - Main Layout
@@ -241,29 +252,17 @@ struct ContentView: View {
                             Label("TX/RX", systemImage: "antenna.radiowaves.left.and.right")
                         }
                         .tag(0)
-                        .onAppear {
-                                    AnalyticsManager.shared.trackScreen(.txRx)
-                                }
                         .environmentObject(mapSettings)
 
                     FullScreenWaterfallView()
                         .tabItem { Label("Waterfall", systemImage: "waveform") }
                         .tag(1)
-                        .onAppear {
-                            AnalyticsManager.shared.trackScreen(.waterfall)
-                        }
                     MapTabView(isSelected: selectedTab == 2)
-                    .onAppear {
-                        AnalyticsManager.shared.trackScreen(.map)
-                    }
                     .tabItem { Label("Map", systemImage: "map.fill") }
                     .tag(2)
                     
                     NavigationStack {
                         LogbookView()
-                            .onAppear {
-                                AnalyticsManager.shared.trackScreen(.logbook)
-                            }
                     }
                     .tabItem { Label("Logbook", systemImage: "book") }
                     .tag(3)
@@ -277,9 +276,6 @@ struct ContentView: View {
                                 .navigationTitle("Configuration")
                                 .navigationBarTitleDisplayMode(.inline)
                         }
-                    }
-                    .onAppear {
-                        AnalyticsManager.shared.trackScreen(.configuration)
                     }
                     .tabItem { Label("Configuration", systemImage: "gearshape") }
                     .tag(4)
@@ -471,6 +467,13 @@ struct ContentView: View {
         /// falls back to the separated view, as when the flag is off. Debug
         /// builds skip the flag but still need Premium (debug Premium toggle).
         private var isDashboardEnabled: Bool {
+            Self.isDashboardEnabled(flags: flags, premiumManager: premiumManager)
+        }
+
+        static func isDashboardEnabled(
+            flags: FeatureFlagManager,
+            premiumManager: PremiumManager
+        ) -> Bool {
             #if DEBUG
             let flagEnabled = true
             #else
@@ -485,10 +488,8 @@ struct ContentView: View {
         var body: some View {
             Group {
                 if isDashboardEnabled {
+                    // Its screen_view comes from the tab (`trackSelectedTab`).
                     IpadDashboardView()
-                        .onAppear {
-                            AnalyticsManager.shared.trackScreen(.ipadDashboard)
-                        }
                         .environmentObject(mapSettings)
                 } else {
                     // Fallback to separated view if dashboard is disabled
