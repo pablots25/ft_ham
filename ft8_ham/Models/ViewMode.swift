@@ -24,4 +24,20 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
         return self == .dashboard
         #endif
     }
+
+    /// The Premium feature a mode needs, if any. Picking it without Premium
+    /// opens the paywall instead of switching.
+    var premiumFeature: PremiumFeature? {
+        self == .dashboard ? .iPadDashboard : nil
+    }
+
+    /// Whether the operator may switch to this mode right now.
+    func canSelect(premiumUnlocked: Bool) -> Bool {
+        premiumFeature == nil || premiumUnlocked
+    }
+
+    /// The iPad dashboard needs its remote flag and Premium.
+    static func isDashboardAvailable(flagEnabled: Bool, premiumUnlocked: Bool) -> Bool {
+        flagEnabled && premiumUnlocked
+    }
 }
