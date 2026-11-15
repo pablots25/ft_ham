@@ -69,7 +69,7 @@ struct DisplaySettingsContent: View {
 
             ToggleRow(
                 labelKey: "Show NEW GRID badge",
-                helpTip: .neededBadges,
+                helpTip: .neededGridBadge,
                 isOn: $viewModel.showNeededGridBadge,
                 activeHelp: $activeHelp
             )
@@ -77,7 +77,7 @@ struct DisplaySettingsContent: View {
 
             ToggleRow(
                 labelKey: "Show NEW DXCC badge",
-                helpTip: .neededBadges,
+                helpTip: .neededDXCCBadge,
                 isOn: $viewModel.showNeededDXCCBadge,
                 activeHelp: $activeHelp
             )
