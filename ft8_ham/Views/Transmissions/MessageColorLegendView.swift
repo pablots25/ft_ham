@@ -16,6 +16,11 @@ struct MessageColorLegendView: View {
     private let isMac = RunningPlatform.isMac
 
     var body: some View {
+        screenContent.trackScreen(.messagesGuide)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             List {
 

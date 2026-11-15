@@ -50,6 +50,11 @@ struct SupportView: View {
     @StateObject private var manager = ProductManager()
 
     var body: some View {
+        screenContent.trackScreen(.support)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         ScrollView {
             VStack(spacing: 10) {
                 TipJarView(manager: manager)

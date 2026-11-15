@@ -26,6 +26,7 @@ struct StatisticsView: View {
             myGrid: myGrid
         )
         .onAppear { UsageAnalytics.shared.recordAction(.statistics, .opened) }
+        .trackScreen(.statistics)
     }
 }
 
@@ -55,6 +56,7 @@ struct StatisticsView: View {
 
     var body: some View {
         StatisticsViewStub()
+            .trackScreen(.statistics)
     }
 }
 #endif

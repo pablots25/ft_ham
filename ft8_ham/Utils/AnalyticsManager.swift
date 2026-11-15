@@ -10,8 +10,9 @@ import Firebase
 import FirebaseAnalytics
 import SwiftUI
 
-enum AnalyticsScreen: String {
-    case home
+/// `screen_view` names. Each tab and each sheet logs one when it is shown.
+/// There is no `home` screen: the app opens on a tab, which logs its own.
+enum AnalyticsScreen: String, CaseIterable {
     case txRx = "tx_rx"
     case waterfall
     case map
@@ -37,6 +38,29 @@ enum AnalyticsScreen: String {
     case settingsTutorials = "settings_tutorials"
     case settingsDebug = "settings_debug"
     case settingsLegal = "settings_legal"
+    // Sheets and pushed screens outside Settings.
+    case paywall
+    case support
+    case statistics
+    case logbookExport = "logbook_export"
+    case logbookImport = "logbook_import"
+    case logbookDateFilter = "logbook_date_filter"
+    case qsoEdit = "qso_edit"
+    case freeTextTX = "free_text_tx"
+    case messagesGuide = "messages_guide"
+
+    /// The screen a tab shows. On the TX/RX tab the iPad dashboard counts
+    /// as its own screen, so the tab logs `ipad_dashboard` instead of
+    /// `tx_rx`, never both.
+    static func forTab(_ tab: AppTab, showsDashboard: Bool) -> AnalyticsScreen {
+        switch tab {
+        case .transmissions: return showsDashboard ? .ipadDashboard : .txRx
+        case .waterfall: return .waterfall
+        case .map: return .map
+        case .logbook: return .logbook
+        case .configuration: return .configuration
+        }
+    }
 }
 
 enum RadioActivityType: String {
