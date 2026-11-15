@@ -526,6 +526,10 @@ struct ContentView: View {
                             AnalyticsManager.shared.trackScreen(.ipadDashboard)
                         }
                         .environmentObject(mapSettings)
+                } else if ViewMode.dashboardFallback(isMac: RunningPlatform.isMac) == .vertical {
+                    // Mac without Premium (or with the flag off): the wide
+                    // vertical layout.
+                    TransmissionView()
                 } else {
                     // Fallback to separated view if dashboard is disabled
                     SeparatedTransmissionRootView()

@@ -42,6 +42,13 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
         premiumFeature == nil || premiumUnlocked
     }
 
+    /// What shows when Dashboard is chosen (or is the default) but not
+    /// available. On a Mac the vertical view has a wide desktop layout, lists
+    /// and controls side by side, so it beats the one-pane separated view.
+    static func dashboardFallback(isMac: Bool) -> ViewMode {
+        isMac ? .vertical : .separated
+    }
+
     /// The iPad dashboard needs its remote flag and Premium.
     static func isDashboardAvailable(flagEnabled: Bool, premiumUnlocked: Bool) -> Bool {
         flagEnabled && premiumUnlocked

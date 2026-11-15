@@ -687,3 +687,14 @@ final class KeyboardSelectionLazyIndexTests: XCTestCase {
         XCTAssertEqual(KeyboardMessageSelection.move(from: a.id, in: [a, tx, b], .next), b.id)
     }
 }
+
+final class DashboardFallbackTests: XCTestCase {
+
+    func testMacFallsBackToTheWideVerticalView() {
+        XCTAssertEqual(ViewMode.dashboardFallback(isMac: true), .vertical)
+    }
+
+    func testIPadKeepsTheSeparatedFallback() {
+        XCTAssertEqual(ViewMode.dashboardFallback(isMac: false), .separated)
+    }
+}
