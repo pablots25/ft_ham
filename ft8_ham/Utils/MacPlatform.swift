@@ -22,19 +22,17 @@ enum RunningPlatform {
 /// On iPhone and iPad the system suspends a backgrounded app, so the
 /// sequencer is stopped on purpose. On a Mac the process keeps running when
 /// its window is hidden (Cmd+H) or minimized, and operators expect a QSO to
-/// carry on, as it does in desktop FT8 software.
+/// carry on, as it does in desktop FT8 software, so the radio always keeps
+/// going there.
 enum BackgroundOperationPolicy {
-    static func keepsRadioRunning(isMac: Bool, flagEnabled: Bool) -> Bool {
-        isMac && flagEnabled
+    static func keepsRadioRunning(isMac: Bool) -> Bool {
+        isMac
     }
 
-    /// The policy for this device and the current feature flag.
+    /// The policy for this device.
     @MainActor
     static var current: Bool {
-        keepsRadioRunning(
-            isMac: RunningPlatform.isMac,
-            flagEnabled: FeatureFlagManager.shared.isEnabled(.macBackgroundOperation)
-        )
+        keepsRadioRunning(isMac: RunningPlatform.isMac)
     }
 }
 
