@@ -24090,7 +24090,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Evens out the audio passband so the noise looks the same across the whole band. Useful with a radio's line output, where the edges of the filter are much quieter than the middle."
           }
         },
@@ -24127,7 +24127,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Auto level follows the noise floor so the display looks the same with a microphone or a sound card. Zero sets where the darkest color starts below the noise. Gain sets how many dB the color scale spans."
           }
         },
@@ -24164,7 +24164,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Color scale of the waterfall. Blue keeps the noise dark and shows signals in cyan and white. Classic is the scale earlier versions used."
           }
         },
