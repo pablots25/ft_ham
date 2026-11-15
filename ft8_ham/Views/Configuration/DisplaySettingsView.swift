@@ -16,6 +16,9 @@ struct DisplaySettingsContent: View {
     @AppStorage("replyTapGesture") private var replyTapGesture: ReplyTapGesture = .single
     @AppStorage(StatisticsHourFormat.storageKey) private var statisticsHourFormat: StatisticsHourFormat = .twentyFourHour
     @State private var notificationsDenied = false
+    @ObservedObject private var premiumManager = PremiumManager.shared
+    /// Set when a Premium view mode is picked without Premium.
+    @State private var paywallFeature: PremiumFeature?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -27,6 +30,10 @@ struct DisplaySettingsContent: View {
                 Picker("View mode", selection: Binding(
                     get: { viewModel.selectedViewMode },
                     set: { newMode in
+                        guard newMode.canSelect(premiumUnlocked: premiumManager.isPremiumUnlocked) else {
+                            paywallFeature = newMode.premiumFeature
+                            return
+                        }
                         viewModel.selectedViewMode = newMode
                         AnalyticsManager.shared.trackViewMode(newMode)
                     }
@@ -202,6 +209,12 @@ struct DisplaySettingsContent: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { paywallFeature != nil },
+            set: { if !$0 { paywallFeature = nil } }
+        )) {
+            PremiumPaywallView(source: paywallFeature.map(PaywallSource.feature) ?? .screen("display"))
         }
         .onAppear { activeHelp = nil }
         .task { await refreshNotificationStatus(requestIfNeeded: false) }
