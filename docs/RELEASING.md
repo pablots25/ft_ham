@@ -14,7 +14,8 @@ The repository uses gitflow:
 
 - `develop` collects finished `feature/*` and `fix/*` branches.
 - `hotfix/X.Y.Z` (from `main`) or `release/X.Y.Z` (from `develop`) is where a version is prepared.
-- When it ships, the branch is merged `--no-ff` into `main` and `develop`.
+- A version is finished when Apple approves its build, not when it goes to review. While it is in review the branch stays open, and a rejection is fixed there with a new build of the same version.
+- Once approved, a release branch is merged `--no-ff` into `main` and `develop`. A hotfix branch is merged into `main` and into the open release branch instead of `develop` (the release carries it to `develop`), or into `develop` when no release is open.
 - Tags are annotated, have no `v` prefix (`1.3.2`), and sit on the `main` merge commit.
 - `ft_ham_premium` gets the same tag on the commit that was built.
 
@@ -101,7 +102,7 @@ The benchmarks measure the decode path on a fast host. How the app performs on o
 
 ## Tagging
 
-Once the build is approved and the release branch is merged into `main` and `develop`:
+Once Apple approves the build and the branch is merged (a release into `main` and `develop`, a hotfix into `main` and the open release, or `develop` if none):
 
 ```bash
 scripts/tag_release.sh 1.3.2 --premium-ref <premium sha printed by release.sh> --dry-run
@@ -132,5 +133,5 @@ The string check only warns on pull requests. On a release tag, missing translat
 - [ ] `scripts/release.sh X.Y.Z N` (benchmarks, archive and upload)
 - [ ] Commit `benchmarks/X.Y.Z-N.json` on the release branch
 - [ ] TestFlight smoke test, then submit for review (phased release)
-- [ ] Merge into `main` and `develop`, then `scripts/tag_release.sh X.Y.Z`
+- [ ] After Apple approves: merge into `main` and `develop` (a hotfix: `main` and the open release, or `develop`), then `scripts/tag_release.sh X.Y.Z`
 - [ ] Check the GitHub Release page
