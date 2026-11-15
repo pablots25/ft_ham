@@ -30,6 +30,9 @@ final class QSOLogPromptMessageTests: XCTestCase {
 
     override func tearDown() async throws {
         viewModel = nil
+        // `autoQSOLogging` is @AppStorage: a test that turns it off must not
+        // leave it off for the next test class.
+        UserDefaults.standard.removeObject(forKey: "autoQSOLogging")
     }
 
     private func entry(sent: Int, received: Int) -> LogEntry {

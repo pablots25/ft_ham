@@ -74,6 +74,12 @@ final class AutomationSettingsUITests: XCTestCase {
         navigateToSettings(row: "Behavior")
     }
 
+    /// "Show TX messages in RX list" lives on the Display screen.
+    @MainActor
+    private func navigateToDisplaySettings() {
+        navigateToSettings(row: "Display")
+    }
+
     // MARK: - Visibility Tests
 
     @MainActor
@@ -244,7 +250,7 @@ final class AutomationSettingsUITests: XCTestCase {
 
     @MainActor
     func testShowTXMessagesToggleCanBeEnabled() throws {
-        navigateToAutomationSettings()
+        navigateToDisplaySettings()
 
         let toggle = app.switches["Show TX messages in RX list"]
         guard toggle.waitForExistence(timeout: 5) else {
