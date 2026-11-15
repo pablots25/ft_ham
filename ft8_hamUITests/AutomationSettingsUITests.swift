@@ -56,9 +56,8 @@ final class AutomationSettingsUITests: XCTestCase {
     /// Navigates from the app's root to the settings screen named `row`.
     @MainActor
     private func navigateToSettings(row: String) {
-        // The tab bar item for Settings/Configuration is labelled "Settings"
-        let settingsTab = app.tabBars.buttons["Settings"]
-        if settingsTab.exists {
+        let settingsTab = app.tabButton("Configuration")
+        if settingsTab.waitForExistence(timeout: 5) {
             settingsTab.tap()
         }
 
