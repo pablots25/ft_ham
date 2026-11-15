@@ -9,7 +9,7 @@ import SwiftUI
 
 // MARK: - HelpTip Enum (Fallback for iOS 16)
 
-enum HelpTip: Identifiable {
+enum HelpTip: Identifiable, CaseIterable {
     case autoRXAtStart
     case autoCQReply
     case autoCQNewBandMode
@@ -27,7 +27,8 @@ enum HelpTip: Identifiable {
     case audioGain
     case txOutputGain
     case highlightNewCallsigns
-    case neededBadges
+    case neededGridBadge
+    case neededDXCCBadge
     case pileupRandom
     case pileupPreferNew
     case ntpSync
@@ -81,8 +82,10 @@ enum HelpTip: Identifiable {
             return String(localized: "TX Output Gain help")
         case .highlightNewCallsigns:
             return String(localized: "Highlight new callsigns help")
-        case .neededBadges:
-            return String(localized: "Needed badges help")
+        case .neededGridBadge:
+            return String(localized: "Needed grid badge help")
+        case .neededDXCCBadge:
+            return String(localized: "Needed DXCC badge help")
         case .pileupRandom:
             return String(localized: "Pile-up random caller help")
         case .pileupPreferNew:
