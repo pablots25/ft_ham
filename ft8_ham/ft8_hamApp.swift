@@ -145,7 +145,10 @@ struct ft8_hamApp: App {
                 .environmentObject(premiumManager)
                 .modifier(QSOLogConfirmationModifier(manager: viewModel))
                 .inAppPrompts()
-                .onAppear { radioCommands.attach(to: viewModel) }
+                .onAppear {
+                    radioCommands.attach(to: viewModel)
+                    MacWindowPolicy.apply()
+                }
                 .task {
 #if canImport(TipKit)
                     if #available(iOS 17.0, *) {

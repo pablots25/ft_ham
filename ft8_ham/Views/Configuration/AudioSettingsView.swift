@@ -28,6 +28,7 @@ struct AudioSettingsContent: View {
     @StateObject private var deviceVolume = DeviceVolumeMonitor()
     @StateObject private var audioRoute = AudioRouteMonitor()
     private let isMac = RunningPlatform.isMac
+    @Environment(\.openURL) private var openURL
 
     private let minInputGain = Float(AudioGainLimits.minInput)
     private let maxInputGain = Float(AudioGainLimits.maxInput)
@@ -272,9 +273,26 @@ struct AudioSettingsContent: View {
                 }
             }
 
+            ForEach(audioRoute.warnings, id: \.self) { warning in
+                Label {
+                    Text(warning.message)
+                } icon: {
+                    Image(systemName: warning.systemImage)
+                }
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            }
+
             Text("FT Ham uses your Mac's default sound input and output. To use your radio's audio interface, choose it in System Settings > Sound.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
+            Button {
+                openURL(MacSoundSettings.url)
+            } label: {
+                Label("Open Sound Settings", systemImage: "gearshape")
+            }
+            .buttonStyle(.bordered)
         }
         .onAppear { audioRoute.refresh() }
     }

@@ -26905,6 +26905,342 @@
           }
         }
       }
+    },
+    "The input is the Mac's built-in microphone, so FT Ham can't hear your radio. Choose your radio's audio interface as the input in System Settings > Sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eingang ist das eingebaute Mikrofon des Mac, daher hört FT Ham dein Funkgerät nicht. Wähle das Audio-Interface deines Funkgeräts als Eingang in Systemeinstellungen > Ton."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada es el micrófono integrado del Mac, así que FT Ham no puede oír tu radio. Elige la interfaz de audio de tu radio como entrada en Ajustes del Sistema > Sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'entrée est le micro intégré du Mac, FT Ham ne peut donc pas entendre votre radio. Choisissez l'interface audio de votre radio comme entrée dans Réglages Système > Son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ingresso è il microfono integrato del Mac, quindi FT Ham non sente la radio. Scegli l'interfaccia audio della radio come ingresso in Impostazioni di Sistema > Suono."
+          }
+        }
+      }
+    },
+    "TX audio is going to the Mac's speakers, not to your radio. Choose your radio's audio interface as the output in System Settings > Sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das TX-Audio geht an die Lautsprecher des Mac, nicht an dein Funkgerät. Wähle das Audio-Interface deines Funkgeräts als Ausgang in Systemeinstellungen > Ton."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El audio de TX va a los altavoces del Mac, no a tu radio. Elige la interfaz de audio de tu radio como salida en Ajustes del Sistema > Sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio TX part vers les haut-parleurs du Mac, pas vers votre radio. Choisissez l'interface audio de votre radio comme sortie dans Réglages Système > Son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio TX va agli altoparlanti del Mac, non alla radio. Scegli l'interfaccia audio della radio come uscita in Impostazioni di Sistema > Suono."
+          }
+        }
+      }
+    },
+    "Open Sound Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton-Einstellungen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir ajustes de Sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages Son"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri impostazioni Suono"
+          }
+        }
+      }
+    },
+    "Select Previous Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorherige Nachricht auswählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionar mensaje anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner le message précédent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona messaggio precedente"
+          }
+        }
+      }
+    },
+    "Select Next Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Nachricht auswählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleccionar mensaje siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner le message suivant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seleziona messaggio successivo"
+          }
+        }
+      }
+    },
+    "Reply to Selected Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf ausgewählte Nachricht antworten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder al mensaje seleccionado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre au message sélectionné"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi al messaggio selezionato"
+          }
+        }
+      }
+    },
+    "Answer and call automatically on every TX slot (⌘T)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In jedem TX-Slot automatisch antworten und rufen (⌘T)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responder y llamar automáticamente en cada turno de TX (⌘T)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondre et appeler automatiquement à chaque créneau TX (⌘T)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi e chiama automaticamente in ogni slot TX (⌘T)"
+          }
+        }
+      }
+    },
+    "Send a free-text message on every TX slot" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In jedem TX-Slot eine Freitext-Nachricht senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar un mensaje de texto libre en cada turno de TX"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer un message en texte libre à chaque créneau TX"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia un messaggio di testo libero in ogni slot TX"
+          }
+        }
+      }
+    },
+    "Stop the transmission in progress (Esc or ⌘.)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufende Aussendung stoppen (Esc oder ⌘.)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener la transmisión en curso (Esc o ⌘.)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l'émission en cours (Échap ou ⌘.)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferma la trasmissione in corso (Esc o ⌘.)"
+          }
+        }
+      }
+    },
+    "Start or stop receiving and decoding (⌘R)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfang und Dekodierung starten oder stoppen (⌘R)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar o detener la recepción y la decodificación (⌘R)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer ou arrêter la réception et le décodage (⌘R)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia o ferma la ricezione e la decodifica (⌘R)"
+          }
+        }
+      }
+    },
+    "Stop transmitting and receiving (⇧⌘.)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden und Empfangen stoppen (⇧⌘.)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener la transmisión y la recepción (⇧⌘.)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter l'émission et la réception (⇧⌘.)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferma trasmissione e ricezione (⇧⌘.)"
+          }
+        }
+      }
+    },
+    "Set TX Frequency to %lld Hz" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TX-Frequenz auf %lld Hz setzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijar la frecuencia de TX en %lld Hz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régler la fréquence TX sur %lld Hz"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta la frequenza TX a %lld Hz"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

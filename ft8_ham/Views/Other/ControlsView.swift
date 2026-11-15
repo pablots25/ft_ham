@@ -29,6 +29,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded)
+            .help(Text("Answer and call automatically on every TX slot (⌘T)"))
 
             if flags.isEnabled(.enableFreeText) {
                 Button(viewModel.freeTextLoopActive ? "Stop Free Text" : "Free Text") {
@@ -47,6 +48,7 @@ struct TransmissionButtonsBar: View {
             .accessibilityShowsLargeContentViewer()
                 .disabled(!settingsLoaded)
                 .accessibilityIdentifier("button_freeText")
+                .help(Text("Send a free-text message on every TX slot"))
             }
 
             Button("Stop TX") {
@@ -59,6 +61,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded || !viewModel.isTransmitting)
+            .help(Text("Stop the transmission in progress (Esc or ⌘.)"))
 
             Button(viewModel.isListening ? "Stop RX" : "Start RX") {
                 if viewModel.isListening {
@@ -76,6 +79,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded)
+            .help(Text("Start or stop receiving and decoding (⌘R)"))
 
             Button("Stop all") {
                 viewModel.stopCurrentTX()
@@ -90,6 +94,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded || (!viewModel.isListening && !viewModel.isTransmitting && !viewModel.transmitLoopActive && !viewModel.freeTextLoopActive))
+            .help(Text("Stop transmitting and receiving (⇧⌘.)"))
             }
             .padding(.horizontal)
             .frame(minWidth: containerWidth, alignment: .center)
@@ -101,10 +106,25 @@ struct TransmissionButtonsBar: View {
                     .onChange(of: geo.size.width) { containerWidth = $0 }
             }
         )
+        .background(haltTXKey)
         .operatingChromeTypeSize()
     }
 }
 
+
+extension TransmissionButtonsBar {
+    /// Esc halts the transmission in progress, as in desktop FT8 software.
+    /// The button is invisible and only there for its keyboard shortcut,
+    /// which works with any hardware keyboard (Mac or iPad).
+    var haltTXKey: some View {
+        Button("Stop TX") { viewModel.stopCurrentTX() }
+            .keyboardShortcut(.escape, modifiers: [])
+            .disabled(!viewModel.isTransmitting)
+            .opacity(0)
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+    }
+}
 
 // MARK: - DX Info Fields
 

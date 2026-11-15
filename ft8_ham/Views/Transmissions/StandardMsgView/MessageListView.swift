@@ -86,6 +86,9 @@ struct MessageListView: View {
                                         viewModel.reply(to: msg)
                                     }
                                     .accessibilityIdentifier("decodeRow_\(msg.callsign ?? "")")
+                                    .overlay {
+                                        KeyboardSelectionOutline(isSelected: msg.id == viewModel.keyboardSelectedMessageID)
+                                    }
                                     .swipeActionsIfNeeded(allowReply: msg.allowsReply && allowReply) {
                                         viewModel.reply(to: msg)
                                     }
@@ -112,6 +115,10 @@ struct MessageListView: View {
                             scrollProxy.scrollTo(lastId, anchor: .bottom)
                         }
                     }
+                }
+                .onChange(of: viewModel.keyboardSelectedMessageID) { id in
+                    guard let id, filtered.contains(where: { $0.id == id }) else { return }
+                    withAnimation { scrollProxy.scrollTo(id, anchor: .center) }
                 }
                 .onAppear {
                     if let lastId = filtered.last?.id {

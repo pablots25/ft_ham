@@ -44,6 +44,7 @@ extension FT8ViewModel {
             self.firstLoopRX = true
             self.audioManager.startMicInput()
             self.isListening = true
+            self.warnIfMacInputCannotHearRadio()
 
             AnalyticsManager.shared.startRadioActivity(.rx)
             
@@ -162,6 +163,8 @@ extension FT8ViewModel {
             self.isListening = false
             self.isTransmitting = false
             self.freeTextLoopActive = false
+            // Lets App Nap and idle sleep back in on a Mac.
+            self.systemActivity.update(radioActive: false)
             self.sequencerTask = nil
             self.audioManager.stopPlayback()
             self.audioManager.stopMicInput()
