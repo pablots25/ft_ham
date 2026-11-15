@@ -501,13 +501,21 @@ struct ContentView: View {
     struct DashboardRootView: View {
         @EnvironmentObject private var mapSettings: MapSettingsModel
         @EnvironmentObject private var flags: FeatureFlagManager
-        
+        @ObservedObject private var premiumManager = PremiumManager.shared
+
+        /// Without Premium (never bought, refunded) a saved Dashboard choice
+        /// falls back to the separated view, as when the flag is off. Debug
+        /// builds skip the flag but still need Premium (debug Premium toggle).
         private var isDashboardEnabled: Bool {
             #if DEBUG
-            return true
+            let flagEnabled = true
             #else
-            return flags.isEnabled(.enableIpadDashboard)
+            let flagEnabled = flags.isEnabled(.enableIpadDashboard)
             #endif
+            return ViewMode.isDashboardAvailable(
+                flagEnabled: flagEnabled,
+                premiumUnlocked: premiumManager.isPremiumUnlocked
+            )
         }
         
         var body: some View {

@@ -83,6 +83,18 @@ final class InAppPrompts: ObservableObject {
         observeAppLifecycle()
     }
 
+    /// UI tests launch the app many times on the same simulator, so the
+    /// launch counter crosses the rating threshold and the system "Enjoying
+    /// FT Ham?" sheet covers the screen under test. Rating, share, donation
+    /// and premium prompts never show while UI testing.
+    static func arePromptsSuppressed(in environment: AppEnvironment) -> Bool {
+        environment.isUITest
+    }
+
+    private var arePromptsSuppressed: Bool {
+        Self.arePromptsSuppressed(in: AppEnvironment.current)
+    }
+
     // MARK: - Lifecycle handling
     private func observeAppLifecycle() {
         NotificationCenter.default.addObserver(
@@ -101,6 +113,7 @@ final class InAppPrompts: ObservableObject {
 
     // MARK: - Public API
     func checkPrompts() {
+        guard !arePromptsSuppressed else { return }
         guard !hasPresentedPromptThisSession else { return }
 
         let defaults = UserDefaults.standard
@@ -160,6 +173,7 @@ final class InAppPrompts: ObservableObject {
 
     // MARK: - Donation triggers
     func recordQSOLogged() {
+        guard !arePromptsSuppressed else { return }
         if requestReviewAfterQSOIfDue() { return }
         recordDonationTrigger(.qsoLogged)
     }
@@ -226,6 +240,7 @@ final class InAppPrompts: ObservableObject {
     }
 
     private func recordDonationTrigger(_ trigger: DonationTrigger) {
+        guard !arePromptsSuppressed else { return }
         if FeatureFlagManager.shared.isEnabled(.premiumMoments) {
             recordPremiumMoment(trigger)
             return
