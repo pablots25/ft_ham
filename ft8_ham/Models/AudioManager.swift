@@ -335,6 +335,10 @@ final class AudioManager: NSObject, AudioManaging {
                 audioLogger.log(.info, "Mac without microphone access yet: audio starts after the permission prompt")
             } else {
                 attachPlaybackChain()
+                // The input node must exist before the engine starts. On
+                // iPhone and iPad a node first read on a running engine has
+                // no valid format, and the mic tap is then refused.
+                _ = audioEngine.inputNode
                 try configureSessionIfNeeded()
                 try startEngineIfNeeded()
             }
