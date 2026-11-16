@@ -540,7 +540,7 @@ struct LogbookView: View {
                     displayLocalTime: displayLocalTime,
                     onTap: {
                         guard !isSelecting else { return }
-                        withAnimation(.easeInOut(duration: 0.25)) {
+                        withAnimation(LogbookRowCell.disclosureAnimation) {
                             if expandedIDs.contains(entry.id) {
                                 expandedIDs.remove(entry.id)
                             } else {
