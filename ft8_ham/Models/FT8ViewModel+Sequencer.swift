@@ -602,10 +602,12 @@ extension FT8ViewModel {
             appLogger.info("Asking for microphone access at RX start")
             if !(await MicrophonePermission.request()) {
                 appLogger.warning("Microphone access refused at RX start")
+                UsageAnalytics.shared.recordServiceError(.audioInput, action: "microphone_access", errorCode: "refused")
                 rootState.showMicrophoneAccessAlert = true
             }
         case .explainSettings:
             appLogger.warning("RX started without microphone access")
+            UsageAnalytics.shared.recordServiceError(.audioInput, action: "microphone_access", errorCode: "denied")
             rootState.showMicrophoneAccessAlert = true
         }
     }

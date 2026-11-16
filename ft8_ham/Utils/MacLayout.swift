@@ -110,7 +110,7 @@ final class MacTextSize: ObservableObject {
     static let storageKey = "macTextSizeStep"
 
     /// The sizes the commands step through, smallest first.
-    static let steps: [DynamicTypeSize] = [
+    nonisolated static let steps: [DynamicTypeSize] = [
         .xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge,
         .accessibility1, .accessibility2, .accessibility3
     ]
@@ -142,9 +142,10 @@ final class MacTextSize: ObservableObject {
         guard value != index else { return }
         index = value
         defaults.set(value, forKey: Self.storageKey)
+        UsageAnalytics.shared.recordAction(.macTextSize, .selected, source: MacUsageSource.textSize(index: value))
     }
 
-    static func clamped(_ value: Int) -> Int {
+    nonisolated static func clamped(_ value: Int) -> Int {
         min(max(value, 0), steps.count - 1)
     }
 }
@@ -195,11 +196,19 @@ final class MacViewSettings: ObservableObject {
     static let showsSidebarKey = "macShowsSidebar"
 
     @Published var showsDashboardMap: Bool {
-        didSet { defaults.set(showsDashboardMap, forKey: Self.showsDashboardMapKey) }
+        didSet {
+            guard showsDashboardMap != oldValue else { return }
+            defaults.set(showsDashboardMap, forKey: Self.showsDashboardMapKey)
+            UsageAnalytics.shared.recordAction(.macDashboardMap, .selected, source: MacUsageSource.visibility(showsDashboardMap))
+        }
     }
 
     @Published var showsSidebar: Bool {
-        didSet { defaults.set(showsSidebar, forKey: Self.showsSidebarKey) }
+        didSet {
+            guard showsSidebar != oldValue else { return }
+            defaults.set(showsSidebar, forKey: Self.showsSidebarKey)
+            UsageAnalytics.shared.recordAction(.macSidebar, .selected, source: MacUsageSource.visibility(showsSidebar))
+        }
     }
 
     private let defaults: UserDefaults
@@ -235,6 +244,26 @@ struct MacViewCommands: Commands {
                 Divider()
             }
         }
+    }
+}
+
+// MARK: - Usage analytics values
+
+/// The `source` values of the Mac and audio input usage events. Closed
+/// sets: no device names or identifiers.
+enum MacUsageSource {
+    static func visibility(_ isShown: Bool) -> String {
+        isShown ? "shown" : "hidden"
+    }
+
+    /// "step_0" (smallest) to "step_9". "step_3" is the default size.
+    static func textSize(index: Int) -> String {
+        "step_\(MacTextSize.clamped(index))"
+    }
+
+    /// Whether the operator picked an input or left the system's.
+    static func audioInput(uid: String?) -> String {
+        uid == nil ? "automatic" : "chosen"
     }
 }
 

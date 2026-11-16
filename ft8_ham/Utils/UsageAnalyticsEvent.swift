@@ -54,6 +54,14 @@ enum AnalyticsFeature: String, CaseIterable {
     case waterfallTapToReply = "waterfall_tap_to_reply"
     case replyDoubleTap = "reply_double_tap"
     case tutorials
+    /// An audio input chosen in Audio settings instead of the system's.
+    case audioInput = "audio_input"
+    /// Mac window: the sidebar, the dashboard map, the text size and the
+    /// logbook table.
+    case macSidebar = "mac_sidebar"
+    case macDashboardMap = "mac_dashboard_map"
+    case macTextSize = "mac_text_size"
+    case macLogbookTable = "mac_logbook_table"
 
     init(_ premium: PremiumFeature) {
         switch premium {

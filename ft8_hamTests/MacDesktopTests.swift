@@ -897,3 +897,116 @@ final class MacMicTapOrderTests: XCTestCase {
         XCTAssertFalse(AudioManager.installsTapBeforeEngineStart(isMac: false))
     }
 }
+
+// MARK: - CAT polling while disconnected
+
+/// A frequency poll every 2 s with no connection only opened more failing
+/// connections. The controller reconnects by itself.
+final class CatPollingPolicyTests: XCTestCase {
+    private func shouldPoll(enabled: Bool = true, sync: Bool = true, tx: Bool = false, connected: Bool = true) -> Bool {
+        FT8ViewModel.shouldPollCatFrequency(
+            isEnabled: enabled, syncsFrequency: sync, isTransmitting: tx, isConnected: connected
+        )
+    }
+
+    func testPollsWhenConnected() {
+        XCTAssertTrue(shouldPoll())
+    }
+
+    func testDoesNotPollWhileDisconnected() {
+        XCTAssertFalse(shouldPoll(connected: false))
+    }
+
+    func testDoesNotPollWhenOffOrTransmitting() {
+        XCTAssertFalse(shouldPoll(enabled: false))
+        XCTAssertFalse(shouldPoll(sync: false))
+        XCTAssertFalse(shouldPoll(tx: true))
+    }
+}
+
+// MARK: - Usage analytics for the Mac options and the audio input
+
+@MainActor
+final class MacUsageAnalyticsTests: XCTestCase {
+    private var logger: MockAnalyticsLogger!
+    private var analytics: UsageAnalytics!
+    private var defaults: UserDefaults!
+    private let suiteName = "MacUsageAnalyticsTests"
+
+    override func setUp() {
+        super.setUp()
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        defaults = UserDefaults(suiteName: suiteName)!
+        logger = MockAnalyticsLogger()
+        analytics = UsageAnalytics(logger: logger, isOptedIn: { true }, defaults: defaults)
+    }
+
+    override func tearDown() {
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        analytics = nil
+        logger = nil
+        defaults = nil
+        super.tearDown()
+    }
+
+    private func context(isMac: Bool) -> FeatureStateCollector.Context {
+        FeatureStateCollector.Context(
+            isPremium: true,
+            isFlagEnabled: { _ in true },
+            hasQRZKey: false,
+            hasLoTWCertificate: false,
+            hasEQSLCredentials: false,
+            isMac: isMac
+        )
+    }
+
+    func testSourcesAreClosedSets() {
+        XCTAssertEqual(MacUsageSource.visibility(true), "shown")
+        XCTAssertEqual(MacUsageSource.visibility(false), "hidden")
+        XCTAssertEqual(MacUsageSource.textSize(index: 3), "step_3")
+        XCTAssertEqual(MacUsageSource.textSize(index: 99), "step_9")
+        XCTAssertEqual(MacUsageSource.audioInput(uid: nil), "automatic")
+    }
+
+    func testAudioInputSourceNeverCarriesTheDeviceIdentifier() {
+        XCTAssertEqual(MacUsageSource.audioInput(uid: "AppleUSBAudioEngine:Vendor:Radio:1234"), "chosen")
+    }
+
+    func testActionsAreSentWithFeatureAndSource() {
+        analytics.recordAction(.macSidebar, .selected, source: MacUsageSource.visibility(false))
+        analytics.recordAction(.macTextSize, .selected, source: MacUsageSource.textSize(index: 5))
+        analytics.recordAction(.audioInput, .selected, source: MacUsageSource.audioInput(uid: "x"))
+        analytics.recordActionOncePerSession(.macLogbookTable, .opened)
+        analytics.recordActionOncePerSession(.macLogbookTable, .opened)
+
+        let actions = logger.events(named: UsageAnalyticsEvent.Name.featureAction)
+        XCTAssertEqual(actions.count, 4)
+        XCTAssertEqual(actions[0].string(AnalyticsParam.feature), "mac_sidebar")
+        XCTAssertEqual(actions[0].string(AnalyticsParam.source), "hidden")
+        XCTAssertEqual(actions[1].string(AnalyticsParam.feature), "mac_text_size")
+        XCTAssertEqual(actions[2].string(AnalyticsParam.source), "chosen")
+        XCTAssertEqual(actions[3].string(AnalyticsParam.feature), "mac_logbook_table")
+    }
+
+    func testMacWindowStatesAreReportedOnlyOnAMac() {
+        let onMac = FeatureStateCollector.states(defaults: defaults, context: context(isMac: true))
+        XCTAssertEqual(onMac[.macSidebar], .on)
+        XCTAssertEqual(onMac[.macDashboardMap], .on)
+
+        let elsewhere = FeatureStateCollector.states(defaults: defaults, context: context(isMac: false))
+        XCTAssertNil(elsewhere[.macSidebar])
+        XCTAssertNil(elsewhere[.macDashboardMap])
+    }
+
+    func testHiddenSidebarIsReportedOff() {
+        defaults.set(false, forKey: MacViewSettings.showsSidebarKey)
+        let states = FeatureStateCollector.states(defaults: defaults, context: context(isMac: true))
+        XCTAssertEqual(states[.macSidebar], .off)
+    }
+
+    func testAudioInputStateFollowsTheStoredChoice() {
+        XCTAssertEqual(FeatureStateCollector.states(defaults: defaults, context: context(isMac: false))[.audioInput], .off)
+        defaults.set("some-uid", forKey: AudioInputPreference.storageKey)
+        XCTAssertEqual(FeatureStateCollector.states(defaults: defaults, context: context(isMac: false))[.audioInput], .on)
+    }
+}

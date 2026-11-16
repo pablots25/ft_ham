@@ -119,6 +119,9 @@ struct LogbookTableView: View {
                 onEdit(entry)
             }
         }
+        .onAppear {
+            UsageAnalytics.shared.recordActionOncePerSession(.macLogbookTable, .opened)
+        }
     }
 
     @ViewBuilder

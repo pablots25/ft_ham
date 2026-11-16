@@ -59,6 +59,7 @@ final class AudioRouteMonitor: ObservableObject {
         AudioInputPreference.store(uid)
         AudioInputPreference.apply(to: session)
         refresh()
+        UsageAnalytics.shared.recordAction(.audioInput, .selected, source: MacUsageSource.audioInput(uid: uid))
     }
 
     /// Joins the port names of one direction, or `nil` when there is none.
