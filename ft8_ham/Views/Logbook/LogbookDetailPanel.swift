@@ -82,16 +82,9 @@ struct LogbookDetailPanel: View {
         }
     }
 
-    @ViewBuilder
     private func map(_ entry: LogEntry) -> some View {
-        if #available(iOS 17.0, *), let coordinate = Self.coordinate(of: entry.grid) {
-            Map(initialPosition: .region(Self.region(around: coordinate)), interactionModes: [.pan, .zoom]) {
-                Marker(entry.callsign, coordinate: coordinate)
-            }
-            .id(entry.id)
+        LogbookGridMap(entry: entry, isInteractive: true)
             .frame(height: 170)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
     }
 
     // MARK: Values
@@ -99,6 +92,11 @@ struct LogbookDetailPanel: View {
     static func dateText(_ date: Date, local: Bool) -> String {
         LogbookRowFormatters.dateString(from: date, local: local)
             + "  " + LogbookRowFormatters.timeString(from: date, local: local)
+    }
+
+    /// Whether the QSO has a grid that can be placed on a map.
+    static func hasMap(_ entry: LogEntry) -> Bool {
+        coordinate(of: entry.grid) != nil
     }
 
     /// The center of the QSO's grid, or `nil` for an empty or invalid grid.
@@ -110,5 +108,28 @@ struct LogbookDetailPanel: View {
     /// Wide enough to place the grid in its part of the world.
     static func region(around coordinate: CLLocationCoordinate2D) -> MKCoordinateRegion {
         MKCoordinateRegion(center: coordinate, span: MKCoordinateSpan(latitudeDelta: 20, longitudeDelta: 30))
+    }
+}
+
+/// The QSO's grid on a small map. Shows nothing for a QSO without a valid
+/// grid, or before iOS 17. In a list row it is not interactive, so it does
+/// not take the scroll and the tap away from the row.
+struct LogbookGridMap: View {
+    let entry: LogEntry
+    let isInteractive: Bool
+
+    var body: some View {
+        if #available(iOS 17.0, *), let coordinate = LogbookDetailPanel.coordinate(of: entry.grid) {
+            Map(
+                initialPosition: .region(LogbookDetailPanel.region(around: coordinate)),
+                interactionModes: isInteractive ? [.pan, .zoom] : []
+            ) {
+                Marker(entry.callsign, coordinate: coordinate)
+            }
+            .id(entry.id)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .allowsHitTesting(isInteractive)
+            .accessibilityLabel(Text("Map"))
+        }
     }
 }

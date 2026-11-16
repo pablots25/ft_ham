@@ -89,6 +89,8 @@ struct LogbookExpandedRow: View {
     let displayLocalTime: Bool
     var onActivationTap: ((String) -> Void)? = nil
     var onEdit: (() -> Void)? = nil
+    /// Whether this QSO was the first with its country or its grid.
+    var status: NeededStatus = []
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -103,10 +105,35 @@ struct LogbookExpandedRow: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            details
+            extras
+        }
+    }
+
+    /// What the Mac shows in its detail panel: the "first" badges, the grid
+    /// on a map and the QRZ.com page.
+    @ViewBuilder
+    private var extras: some View {
+        NeededBadgeView(status: status, style: .full)
+        LogbookGridMap(entry: entry, isInteractive: false)
+            .frame(height: 150)
+        if LogbookInsights.qrzURL(callsign: entry.callsign) != nil {
+            Button {
+                LogbookInsights.openQRZ(callsign: entry.callsign)
+            } label: {
+                Label("Open in QRZ.com", systemImage: "safari")
+                    .font(.caption)
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    private var details: some View {
         let outerLayout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        outerLayout {
+        return outerLayout {
             VStack(alignment: .leading, spacing: 4) {
 
                 // Row 1: callsign + flag + country
@@ -344,6 +371,7 @@ struct LogbookRowCell: View {
     let onEdit: () -> Void
     var onDelete: (() -> Void)? = nil
     var onActivationTap: ((String) -> Void)? = nil
+    var status: NeededStatus = []
 
     var body: some View {
         HStack(alignment: .top) {
@@ -353,7 +381,8 @@ struct LogbookRowCell: View {
                         entry: entry,
                         displayLocalTime: displayLocalTime,
                         onActivationTap: onActivationTap,
-                        onEdit: onEdit
+                        onEdit: onEdit,
+                        status: status
                     )
                     .transition(.opacity)
                 } else {

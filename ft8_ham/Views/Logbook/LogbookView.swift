@@ -529,7 +529,8 @@ struct LogbookView: View {
 
     /// iPhone and iPad: the expandable list.
     private var entriesList: some View {
-        List(selection: isSelecting ? $selectedIDs : nil) {
+        let firsts = LogbookInsights.firsts(in: viewModel.qsoList)
+        return List(selection: isSelecting ? $selectedIDs : nil) {
             filterBanners
 
             ForEach(filteredQSOs) { entry in
@@ -557,7 +558,8 @@ struct LogbookView: View {
                             UsageAnalytics.shared.recordAction(.logbook, .filtered, source: "activation")
                         }
                         applyFilter()
-                    }
+                    },
+                    status: firsts.status(for: entry.id)
                 )
                 .tag(entry.id)
             }

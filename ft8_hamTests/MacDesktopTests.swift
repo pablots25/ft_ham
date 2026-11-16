@@ -1103,6 +1103,14 @@ final class LogbookInsightsTests: XCTestCase {
         XCTAssertFalse(LogbookInsights.dateText(date, local: true).contains("UTC"))
     }
 
+    /// The expanded row on iPhone and iPad shows the map only for a QSO
+    /// with a grid that can be placed.
+    func testMapIsOfferedOnlyForAValidGrid() {
+        XCTAssertTrue(LogbookDetailPanel.hasMap(entry("K1ABC", grid: "FN31")))
+        XCTAssertFalse(LogbookDetailPanel.hasMap(entry("K1ABC", grid: "")))
+        XCTAssertFalse(LogbookDetailPanel.hasMap(entry("K1ABC", grid: "ZZ")))
+    }
+
     func testDetailPanelPlacesAValidGridOnTheMap() {
         let coordinate = LogbookDetailPanel.coordinate(of: "IN70")
         XCTAssertNotNil(coordinate)

@@ -114,6 +114,14 @@ enum LogbookInsights {
         return URL(string: "https://www.qrz.com/db/" + encoded)
     }
 
+    /// Opens the callsign's page on QRZ.com.
+    @MainActor
+    static func openQRZ(callsign: String) {
+        guard let url = qrzURL(callsign: callsign) else { return }
+        UsageAnalytics.shared.recordAction(.logbook, .opened, source: UsageSource.qrz)
+        UIApplication.shared.open(url)
+    }
+
     /// The QSOs a drag carries: the whole selection when the dragged row is
     /// part of it, only that row otherwise.
     static func dragEntries(dragged: LogEntry, selection: Set<UUID>, entries: [LogEntry]) -> [LogEntry] {
@@ -416,9 +424,7 @@ struct LogbookTableView: View {
     }
 
     private func openQRZ(_ entry: LogEntry) {
-        guard let url = LogbookInsights.qrzURL(callsign: entry.callsign) else { return }
-        UsageAnalytics.shared.recordAction(.macLogbookTable, .opened, source: LogbookInsights.UsageSource.qrz)
-        UIApplication.shared.open(url)
+        LogbookInsights.openQRZ(callsign: entry.callsign)
     }
 
     /// The ADIF file for the dragged row, or for the selection it is part of.
