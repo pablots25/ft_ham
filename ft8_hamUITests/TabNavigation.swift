@@ -29,3 +29,16 @@ extension XCUIApplication {
         UIDevice.current.userInterfaceIdiom != .pad
     }
 }
+
+extension XCUIElement {
+
+    /// Waits until the element's value reads `expected`, and returns whether
+    /// it did. A switch reports its new value a moment after the tap, so
+    /// reading it at once was flaky on iPad.
+    @MainActor
+    func waitForValue(_ expected: String, timeout: TimeInterval = 3) -> Bool {
+        let predicate = NSPredicate(format: "value == %@", expected)
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: self)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+}
