@@ -42,6 +42,7 @@ extension FT8ViewModel {
             guard let self else { return }
             
             self.firstLoopRX = true
+            await self.ensureMicrophoneAccess()
             self.audioManager.startMicInput()
             self.isListening = true
             self.warnIfMacInputCannotHearRadio()
@@ -584,3 +585,28 @@ extension FT8ViewModel {
     }
 }
 
+
+// MARK: - Microphone access
+
+extension FT8ViewModel {
+    /// Asks for microphone access the first time RX starts without it, and
+    /// says how to turn it back on when it was refused. Without access the
+    /// input delivers only silence and nothing decodes.
+    @MainActor
+    func ensureMicrophoneAccess() async {
+        guard AppEnvironment.current.isProduction else { return }
+        switch MicrophonePermission.action(for: MicrophonePermission.current) {
+        case .proceed:
+            return
+        case .ask:
+            appLogger.info("Asking for microphone access at RX start")
+            if !(await MicrophonePermission.request()) {
+                appLogger.warning("Microphone access refused at RX start")
+                rootState.showMicrophoneAccessAlert = true
+            }
+        case .explainSettings:
+            appLogger.warning("RX started without microphone access")
+            rootState.showMicrophoneAccessAlert = true
+        }
+    }
+}

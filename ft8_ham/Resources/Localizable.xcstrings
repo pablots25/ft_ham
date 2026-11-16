@@ -168,6 +168,34 @@
         }
       }
     },
+    "Automatic" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatico"
+          }
+        }
+      }
+    },
     "Both signal reports were exchanged with %@, but the final 73 has not arrived. Log it anyway?" : {
       "comment" : "Message of the alert that confirms logging an unfinished QSO. The argument is the other station's callsign.",
       "localizations" : {
@@ -299,6 +327,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Controlla nominativo e locator in Configurazione."
+          }
+        }
+      }
+    },
+    "Choose your radio's audio interface as the input above. TX audio goes to your Mac's default sound output, which you set in System Settings > Sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle oben das Audio-Interface deines Funkgeräts als Eingang. TX-Audio geht an die Standard-Tonausgabe des Mac, die du in Systemeinstellungen > Ton festlegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige arriba la interfaz de audio de tu radio como entrada. El audio de TX va a la salida de sonido predeterminada del Mac, que se elige en Ajustes del Sistema > Sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez ci-dessus l'interface audio de votre radio comme entrée. L'audio TX va vers la sortie son par défaut du Mac, que vous réglez dans Réglages Système > Son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli sopra l'interfaccia audio della radio come ingresso. L'audio TX va all'uscita audio predefinita del Mac, che imposti in Impostazioni di Sistema > Suono."
           }
         }
       }
@@ -610,6 +666,90 @@
         }
       }
     },
+    "FT Ham Help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham-Hilfe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda de FT Ham"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide FT Ham"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guida di FT Ham"
+          }
+        }
+      }
+    },
+    "FT Ham needs the microphone to hear your radio. Turn on microphone access for FT Ham in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham braucht das Mikrofon, um dein Funkgerät zu hören. Erlaube FT Ham den Mikrofonzugriff in den Einstellungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham necesita el micrófono para oír tu radio. Activa el acceso al micrófono para FT Ham en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham a besoin du micro pour entendre votre radio. Autorisez l'accès au micro pour FT Ham dans les réglages."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham ha bisogno del microfono per sentire la radio. Attiva l'accesso al microfono per FT Ham nelle Impostazioni."
+          }
+        }
+      }
+    },
+    "Input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingang"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresso"
+          }
+        }
+      }
+    },
     "Larger Text" : {
       "localizations" : {
         "de" : {
@@ -634,6 +774,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Testo più grande"
+          }
+        }
+      }
+    },
+    "Location access is off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standortzugriff ist aus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso a la ubicación está desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accès à la position est désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso alla posizione è disattivato"
+          }
+        }
+      }
+    },
+    "Microphone access is off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofonzugriff ist aus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso al micrófono está desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accès au micro est désactivé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso al microfono è disattivato"
           }
         }
       }
@@ -757,6 +953,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun rapporto è stato scambiato con %@. Il QSO verrà registrato senza rapporti. Registrarlo comunque?"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Impostazioni"
           }
         }
       }
@@ -1013,6 +1237,34 @@
         }
       }
     },
+    "Show Sidebar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenleiste einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra barra laterale"
+          }
+        }
+      }
+    },
     "Skip the export next time?" : {
       "comment" : "Premium prompt shown at a usage milestone (QSO logged, ADIF export, transmit).",
       "localizations" : {
@@ -1072,6 +1324,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Testo più piccolo"
+          }
+        }
+      }
+    },
+    "The input is the Mac's built-in microphone. It works, but it hears the room, not your radio. Choose your radio's audio interface as the input." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Eingang ist das eingebaute Mikrofon des Mac. Es funktioniert, hört aber den Raum und nicht dein Funkgerät. Wähle das Audio-Interface deines Funkgeräts als Eingang."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La entrada es el micrófono integrado del Mac. Funciona, pero oye la habitación y no tu radio. Elige la interfaz de audio de tu radio como entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'entrée est le micro intégré du Mac. Il fonctionne, mais il entend la pièce et non votre radio. Choisissez l'interface audio de votre radio comme entrée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'ingresso è il microfono integrato del Mac. Funziona, ma sente la stanza e non la radio. Scegli l'interfaccia audio della radio come ingresso."
+          }
+        }
+      }
+    },
+    "Turn on location access for FT Ham to show your position on the map." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube FT Ham den Standortzugriff, um deine Position auf der Karte zu zeigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa el acceso a la ubicación para FT Ham para ver tu posición en el mapa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez l'accès à la position pour FT Ham afin d'afficher votre position sur la carte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva l'accesso alla posizione per FT Ham per vedere la tua posizione sulla mappa."
           }
         }
       }
@@ -27082,34 +27390,6 @@
         }
       }
     },
-    "FT Ham uses your Mac's default sound input and output. To use your radio's audio interface, choose it in System Settings > Sound." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FT Ham verwendet den Standard-Toneingang und -ausgang deines Mac. Um das Audio-Interface deines Funkgeräts zu nutzen, wähle es in Systemeinstellungen > Ton aus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FT Ham usa la entrada y salida de sonido predeterminadas del Mac. Para usar la interfaz de audio de tu radio, elígela en Ajustes del Sistema > Sonido."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FT Ham utilise l'entrée et la sortie audio par défaut de votre Mac. Pour utiliser l'interface audio de votre radio, choisissez-la dans Réglages Système > Son."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FT Ham usa l'ingresso e l'uscita audio predefiniti del Mac. Per usare l'interfaccia audio della radio, sceglila in Impostazioni di Sistema > Suono."
-          }
-        }
-      }
-    },
     "Copy Callsign" : {
       "localizations" : {
         "de" : {
@@ -27162,34 +27442,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copia messaggio"
-          }
-        }
-      }
-    },
-    "The input is the Mac's built-in microphone, so FT Ham can't hear your radio. Choose your radio's audio interface as the input in System Settings > Sound." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Eingang ist das eingebaute Mikrofon des Mac, daher hört FT Ham dein Funkgerät nicht. Wähle das Audio-Interface deines Funkgeräts als Eingang in Systemeinstellungen > Ton."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La entrada es el micrófono integrado del Mac, así que FT Ham no puede oír tu radio. Elige la interfaz de audio de tu radio como entrada en Ajustes del Sistema > Sonido."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'entrée est le micro intégré du Mac, FT Ham ne peut donc pas entendre votre radio. Choisissez l'interface audio de votre radio comme entrée dans Réglages Système > Son."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'ingresso è il microfono integrato del Mac, quindi FT Ham non sente la radio. Scegli l'interfaccia audio della radio come ingresso in Impostazioni di Sistema > Suono."
           }
         }
       }

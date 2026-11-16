@@ -11,6 +11,7 @@
 
 import AVFoundation
 import CoreLocation
+import MapKit
 import XCTest
 @testable import ft8_ham
 
@@ -496,19 +497,6 @@ final class MacLayoutPolicyTests: XCTestCase {
         XCTAssertFalse(MacLayoutPolicy.usesSidebar(isMac: false))
     }
 
-    func testWideTransmissionLayoutNeedsMacAndWidth() {
-        XCTAssertTrue(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: 1200))
-        XCTAssertTrue(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: MacLayoutPolicy.wideTransmissionMinWidth))
-        XCTAssertFalse(MacLayoutPolicy.usesWideTransmissionLayout(isMac: true, width: 700))
-        // A wide iPad keeps its layout.
-        XCTAssertFalse(MacLayoutPolicy.usesWideTransmissionLayout(isMac: false, width: 1366))
-    }
-
-    func testWideLayoutLeavesRoomForTheDecodeLists() {
-        let lists = MacLayoutPolicy.wideTransmissionMinWidth - MacLayoutPolicy.controlColumnWidth
-        XCTAssertGreaterThanOrEqual(lists, 500)
-    }
-
     func testDenseRowsOnlyOnMac() {
         XCTAssertEqual(MacLayoutPolicy.minListRowHeight(isMac: true), 24)
         XCTAssertNil(MacLayoutPolicy.minListRowHeight(isMac: false))
@@ -696,5 +684,216 @@ final class DashboardFallbackTests: XCTestCase {
 
     func testIPadKeepsTheSeparatedFallback() {
         XCTAssertEqual(ViewMode.dashboardFallback(isMac: false), .separated)
+    }
+}
+
+// MARK: - Sidebar, waterfall safe area, silent mic tap
+
+final class MacSidebarVisibilityTests: XCTestCase {
+
+    func testStoredChoiceMapsToSplitVisibility() {
+        XCTAssertEqual(MacLayoutPolicy.splitVisibility(showsSidebar: true), .all)
+        XCTAssertEqual(MacLayoutPolicy.splitVisibility(showsSidebar: false), .detailOnly)
+    }
+
+    func testCollapsingTheSidebarIsStored() {
+        XCTAssertFalse(MacLayoutPolicy.showsSidebar(for: .detailOnly))
+        XCTAssertTrue(MacLayoutPolicy.showsSidebar(for: .all))
+        XCTAssertTrue(MacLayoutPolicy.showsSidebar(for: .doubleColumn))
+    }
+
+    @MainActor
+    func testSidebarShownByDefaultAndRemembered() {
+        let suite = "MacSidebarVisibilityTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let settings = MacViewSettings(defaults: defaults)
+        XCTAssertTrue(settings.showsSidebar)
+        settings.showsSidebar = false
+        XCTAssertFalse(MacViewSettings(defaults: defaults).showsSidebar)
+    }
+}
+
+final class MacWaterfallSafeAreaTests: XCTestCase {
+
+    /// The waterfall ran under the floating sidebar on a Mac.
+    func testMacKeepsTheWaterfallInsideTheSafeArea() {
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: true, isMac: true), [])
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: false, isMac: true), [])
+    }
+
+    func testIPhoneAndIPadKeepEdgeToEdgeWaterfall() {
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: true), [.top, .leading, .trailing])
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: false), [.leading, .trailing])
+    }
+}
+
+final class SilentMicTapTests: XCTestCase {
+
+    /// The waterfall stayed black: the tap was installed but no buffer came.
+    func testSilentTapWhileListeningNeedsRestart() {
+        XCTAssertTrue(AudioManager.silentTapNeedsRestart(isListening: true, wantsMicInput: true, buffers: 0))
+    }
+
+    func testTapThatDeliversAudioIsLeftAlone() {
+        XCTAssertFalse(AudioManager.silentTapNeedsRestart(isListening: true, wantsMicInput: true, buffers: 5))
+    }
+
+    func testStoppedInputIsLeftAlone() {
+        XCTAssertFalse(AudioManager.silentTapNeedsRestart(isListening: false, wantsMicInput: true, buffers: 0))
+        XCTAssertFalse(AudioManager.silentTapNeedsRestart(isListening: true, wantsMicInput: false, buffers: 0))
+    }
+}
+
+final class WaterfallButtonBarPaddingTests: XCTestCase {
+
+    func testMacGivesTheButtonsRoomAboveAndBelow() {
+        let padding = MacLayoutPolicy.buttonBarPadding(isMac: true)
+        XCTAssertEqual(padding.top, 12)
+        XCTAssertEqual(padding.bottom, 12)
+    }
+
+    func testIPhoneAndIPadKeepTheirPadding() {
+        let padding = MacLayoutPolicy.buttonBarPadding(isMac: false)
+        XCTAssertEqual(padding.top, 0)
+        XCTAssertEqual(padding.bottom, 4)
+    }
+}
+
+// MARK: - Audio input choice, mic tap check, map location access
+
+final class AudioInputPreferenceTests: XCTestCase {
+
+    func testStoredInputIsUsedWhenPluggedIn() {
+        XCTAssertEqual(AudioInputPreference.resolve(stored: "usb-1", available: ["mic", "usb-1"]), "usb-1")
+    }
+
+    func testUnpluggedInputFallsBackToTheSystemChoice() {
+        XCTAssertNil(AudioInputPreference.resolve(stored: "usb-1", available: ["mic"]))
+    }
+
+    func testNoChoiceMeansTheSystemChoice() {
+        XCTAssertNil(AudioInputPreference.resolve(stored: nil, available: ["mic"]))
+    }
+
+    func testChoiceIsStoredAndCleared() {
+        let suite = "AudioInputPreferenceTests"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        AudioInputPreference.store("usb-1", defaults: defaults)
+        XCTAssertEqual(AudioInputPreference.storedUID(defaults: defaults), "usb-1")
+        AudioInputPreference.store(nil, defaults: defaults)
+        XCTAssertNil(AudioInputPreference.storedUID(defaults: defaults))
+    }
+}
+
+final class MicTapHealthTests: XCTestCase {
+
+    func testNoBuffers() {
+        let text = AudioManager.tapHealthDescription(buffers: 0, peak: 0, recordPermission: "granted", inputName: "MacBook Pro Microphone")
+        XCTAssertTrue(text.contains("no buffers"), text)
+    }
+
+    /// macOS feeds zeros when microphone access is off for the app.
+    func testOnlySilence() {
+        let text = AudioManager.tapHealthDescription(buffers: 40, peak: 0, recordPermission: "denied", inputName: nil)
+        XCTAssertTrue(text.contains("only silence"), text)
+        XCTAssertTrue(text.contains("input none"), text)
+    }
+
+    func testAudioArriving() {
+        let text = AudioManager.tapHealthDescription(buffers: 40, peak: 0.02, recordPermission: "granted", inputName: "USB Audio CODEC")
+        XCTAssertTrue(text.contains("audio arriving"), text)
+        XCTAssertTrue(text.contains("USB Audio CODEC"), text)
+    }
+}
+
+final class MapLocationAccessTests: XCTestCase {
+
+    func testDeniedAndRestrictedNeedSettings() {
+        XCTAssertTrue(MapLocationAccess.needsSettings(.denied))
+        XCTAssertTrue(MapLocationAccess.needsSettings(.restricted))
+        XCTAssertFalse(MapLocationAccess.needsSettings(.notDetermined))
+        XCTAssertFalse(MapLocationAccess.needsSettings(.authorizedWhenInUse))
+    }
+
+    func testMacSkipsHeadingMode() {
+        XCTAssertEqual(MapLocationAccess.nextTrackingMode(after: .none, hasCompass: false), .follow)
+        XCTAssertEqual(MapLocationAccess.nextTrackingMode(after: .follow, hasCompass: false), .none)
+    }
+
+    func testIPhoneCyclesThroughHeading() {
+        XCTAssertEqual(MapLocationAccess.nextTrackingMode(after: .follow, hasCompass: true), .followWithHeading)
+        XCTAssertEqual(MapLocationAccess.nextTrackingMode(after: .followWithHeading, hasCompass: true), .none)
+    }
+
+    func testSettingsURLs() {
+        XCTAssertEqual(MapLocationAccess.settingsURL(isMac: true)?.scheme, "x-apple.systempreferences")
+        XCTAssertEqual(MapLocationAccess.settingsURL(isMac: false)?.absoluteString, UIApplication.openSettingsURLString)
+    }
+}
+
+// MARK: - Microphone access at RX start
+
+final class MicrophonePermissionTests: XCTestCase {
+
+    /// The Mac log showed "mic permission undetermined": nothing had asked,
+    /// so the input stayed silent and the waterfall black.
+    func testUndeterminedAsks() {
+        XCTAssertEqual(MicrophonePermission.action(for: .undetermined), .ask)
+    }
+
+    func testDeniedExplainsSettings() {
+        XCTAssertEqual(MicrophonePermission.action(for: .denied), .explainSettings)
+    }
+
+    func testGrantedProceeds() {
+        XCTAssertEqual(MicrophonePermission.action(for: .granted), .proceed)
+    }
+
+    func testSettingsURLs() {
+        XCTAssertEqual(MicrophonePermission.settingsURL(isMac: true)?.absoluteString,
+                       "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        XCTAssertEqual(MicrophonePermission.settingsURL(isMac: false)?.absoluteString, UIApplication.openSettingsURLString)
+    }
+
+    func testHelpMenuOpensGettingStarted() {
+        XCTAssertEqual(MacViewCommands.helpURL.host, "ftham.turrion.dev")
+    }
+}
+
+final class DeferredMacAudioTests: XCTestCase {
+
+    /// Opening the input before asking made macOS refuse without a prompt.
+    func testMacWaitsForTheMicrophoneDecision() {
+        XCTAssertTrue(AudioManager.deferAudioUntilMicrophoneDecision(isMac: true, permission: .undetermined))
+    }
+
+    func testMacStartsAtLaunchOnceDecided() {
+        XCTAssertFalse(AudioManager.deferAudioUntilMicrophoneDecision(isMac: true, permission: .granted))
+        XCTAssertFalse(AudioManager.deferAudioUntilMicrophoneDecision(isMac: true, permission: .denied))
+    }
+
+    func testIPhoneAndIPadKeepStartingAtLaunch() {
+        XCTAssertFalse(AudioManager.deferAudioUntilMicrophoneDecision(isMac: false, permission: .undetermined))
+    }
+}
+
+// MARK: - Mic tap order
+
+/// On a Mac the mic tap must be on the input node before the engine starts.
+/// A tap added to a running engine installed and never got a buffer, so the
+/// waterfall stayed on "Waiting for audio data".
+final class MacMicTapOrderTests: XCTestCase {
+    func testMacInstallsTapBeforeEngineStart() {
+        XCTAssertTrue(AudioManager.installsTapBeforeEngineStart(isMac: true))
+    }
+
+    func testIPhoneAndIPadKeepStartingTheEngineFirst() {
+        XCTAssertFalse(AudioManager.installsTapBeforeEngineStart(isMac: false))
     }
 }

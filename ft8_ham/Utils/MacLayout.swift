@@ -18,17 +18,24 @@ enum MacLayoutPolicy {
         isMac
     }
 
-    /// Below this width the TX/RX tab keeps the stacked layout.
-    static let wideTransmissionMinWidth: CGFloat = 900
+    /// Space above and below the TX/RX buttons over the full-screen
+    /// waterfall. On a Mac the header has no divider, so the buttons get
+    /// room of their own instead of touching the header and the waterfall.
+    static func buttonBarPadding(isMac: Bool) -> (top: CGFloat, bottom: CGFloat) {
+        isMac ? (12, 12) : (0, 4)
+    }
 
-    /// Width of the control column (buttons, QSO status, messages to send)
-    /// next to the decode lists in the wide TX/RX layout.
-    static let controlColumnWidth: CGFloat = 340
+    /// Room above a settings screen shown next to the settings list.
+    static let settingsDetailTopPadding: CGFloat = 16
 
-    /// On a wide Mac window the decode lists and the controls sit side by
-    /// side, instead of the controls above and below the lists.
-    static func usesWideTransmissionLayout(isMac: Bool, width: CGFloat) -> Bool {
-        isMac && width >= wideTransmissionMinWidth
+    /// The split view visibility for the stored sidebar choice.
+    static func splitVisibility(showsSidebar: Bool) -> NavigationSplitViewVisibility {
+        showsSidebar ? .all : .detailOnly
+    }
+
+    /// The stored sidebar choice for a visibility the split view reports.
+    static func showsSidebar(for visibility: NavigationSplitViewVisibility) -> Bool {
+        visibility != .detailOnly
     }
 
     /// Share of the dashboard's right column the waterfall gets when the map
@@ -185,9 +192,14 @@ final class MacViewSettings: ObservableObject {
     static let shared = MacViewSettings()
 
     static let showsDashboardMapKey = "macDashboardShowsMap"
+    static let showsSidebarKey = "macShowsSidebar"
 
     @Published var showsDashboardMap: Bool {
         didSet { defaults.set(showsDashboardMap, forKey: Self.showsDashboardMapKey) }
+    }
+
+    @Published var showsSidebar: Bool {
+        didSet { defaults.set(showsSidebar, forKey: Self.showsSidebarKey) }
     }
 
     private let defaults: UserDefaults
@@ -195,13 +207,27 @@ final class MacViewSettings: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showsDashboardMap = defaults.object(forKey: Self.showsDashboardMapKey) as? Bool ?? true
+        showsSidebar = defaults.object(forKey: Self.showsSidebarKey) as? Bool ?? true
     }
 }
 
+/// View and Help menu items on a Mac. The system already adds Show Sidebar
+/// (Ctrl-Cmd-S) for the split view, so it is not repeated here.
 struct MacViewCommands: Commands {
     @ObservedObject var settings: MacViewSettings
 
+    static let helpURL = URL(string: "https://ftham.turrion.dev/#getting-started")!
+
     var body: some Commands {
+        CommandGroup(replacing: .help) {
+            if RunningPlatform.isMac {
+                Button("FT Ham Help") {
+                    UIApplication.shared.open(Self.helpURL)
+                }
+                .keyboardShortcut("?", modifiers: .command)
+            }
+        }
+
         CommandGroup(before: .toolbar) {
             if RunningPlatform.isMac {
                 Toggle("Show Map in Dashboard", isOn: $settings.showsDashboardMap)
@@ -254,6 +280,18 @@ extension View {
         }
     }
 
+    /// The same top inset for the settings list and the settings screen
+    /// next to it. On iOS 17 and later (every Mac that runs the app) it goes
+    /// inside the scroll views, so content scrolls up under it.
+    @ViewBuilder
+    func macSettingsTopInset() -> some View {
+        if #available(iOS 17.0, *) {
+            safeAreaPadding(.top, MacLayoutPolicy.settingsDetailTopPadding)
+        } else {
+            padding(.top, MacLayoutPolicy.settingsDetailTopPadding)
+        }
+    }
+
     /// Denser list rows on a Mac. Keeps the iOS minimum elsewhere.
     @ViewBuilder
     func macDenseListRows() -> some View {
@@ -265,18 +303,6 @@ extension View {
     }
 }
 
-extension View {
-    /// Removes the sidebar toggle where the system offers it (iOS 17 and
-    /// later, which every Mac that runs the app has).
-    @ViewBuilder
-    func removingSidebarToggle() -> some View {
-        if #available(iOS 17.0, *) {
-            toolbar(removing: .sidebarToggle)
-        } else {
-            self
-        }
-    }
-}
 
 // MARK: - Window title
 

@@ -246,6 +246,10 @@ struct GridMapView: UIViewRepresentable {
             }
         }
 
+        func mapView(_ mapView: MKMapView, didFailToLocateUserWithError error: Error) {
+            AppLogger(category: "MAP").warning("Map could not locate the user: \(error.localizedDescription) (authorization \(locationManager.authorizationStatus.rawValue))")
+        }
+
         func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
             guard let location = userLocation.location else { return }
 

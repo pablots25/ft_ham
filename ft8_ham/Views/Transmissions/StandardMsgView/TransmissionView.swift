@@ -34,9 +34,7 @@ struct TransmissionView: View {
 
             ZStack {
                 Group {
-                    if MacLayoutPolicy.usesWideTransmissionLayout(isMac: RunningPlatform.isMac, width: geo.size.width) {
-                        macWideLayout(width: geo.size.width)
-                    } else if isLandscape {
+                    if isLandscape {
                         landscapeLayout(width: geo.size.width)
                     } else {
                         portraitLayout(width: geo.size.width)
@@ -131,23 +129,6 @@ private extension TransmissionView {
         }
     }
     
-    /// A wide Mac window: the decode lists take the room on the left and the
-    /// controls stay in a fixed column on the right, as in desktop FT8 apps.
-    func macWideLayout(width: CGFloat) -> some View {
-        let panel = MacLayoutPolicy.controlColumnWidth
-        return HStack(spacing: 0) {
-            // 16 pt of horizontal padding on each side, plus the divider.
-            messagesSection(width: width - panel - 33)
-                .padding(.horizontal)
-            Divider()
-            ScrollView {
-                controlPanel
-                    .padding(.vertical)
-            }
-            .frame(width: panel)
-        }
-    }
-
     var controlPanel: some View {
         VStack(spacing: 20) {
             TransmissionButtonsBar()

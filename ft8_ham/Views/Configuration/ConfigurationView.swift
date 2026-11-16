@@ -134,6 +134,10 @@ struct ConfigurationView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .trackScreen(macSelection.analyticsScreen)
                 }
+                // Both columns start under the status bar: the same inset on
+                // the list and the screen, inside their scroll views, so the
+                // first rows line up and still scroll up to the edge.
+                .macSettingsTopInset()
             } else {
                 settingsList
             }

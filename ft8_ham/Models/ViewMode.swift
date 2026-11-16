@@ -43,8 +43,8 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
     }
 
     /// What shows when Dashboard is chosen (or is the default) but not
-    /// available. On a Mac the vertical view has a wide desktop layout, lists
-    /// and controls side by side, so it beats the one-pane separated view.
+    /// available. A Mac window is wide enough to show both lists of the
+    /// vertical view at once, so it beats the one-pane separated view.
     static func dashboardFallback(isMac: Bool) -> ViewMode {
         isMac ? .vertical : .separated
     }

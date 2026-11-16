@@ -20,6 +20,7 @@ struct ContentView: View {
     @EnvironmentObject private var flags: FeatureFlagManager
     @StateObject private var progressVM = ProgressViewModel()
     @ObservedObject private var prompts = InAppPrompts.shared
+    @ObservedObject private var macView = MacViewSettings.shared
     private let mapSettings = MapSettingsModel.shared
 
     init(viewModel: FT8ViewModel) {
@@ -77,6 +78,16 @@ struct ContentView: View {
                 MessageColorLegendView()
             }
             // 4) Premium revocation alert
+            .alert("Microphone access is off", isPresented: $root.showMicrophoneAccessAlert) {
+                Button("Open Settings") {
+                    if let url = MicrophonePermission.settingsURL(isMac: RunningPlatform.isMac) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("FT Ham needs the microphone to hear your radio. Turn on microphone access for FT Ham in Settings.")
+            }
             .alert("Premium Access Removed", isPresented: $isPresentingRevocationAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -222,21 +233,21 @@ struct ContentView: View {
                 if MacLayoutPolicy.usesSidebar(isMac: RunningPlatform.isMac) {
                     // On a Mac: a sidebar instead of the tab bar, with the
                     // header above the selected section only.
-                    // The sidebar stays visible: its toggle would live in the
-                    // detail navigation bar, which is hidden to give the
-                    // header and the dashboard the full height.
-                    NavigationSplitView(columnVisibility: .constant(.all)) {
+                    // The sidebar collapses with its own toggle, the View
+                    // menu (Ctrl-Cmd-S) or the header button, and the detail
+                    // column takes the full width. The detail navigation bar
+                    // stays hidden to give the header and dashboard the full
+                    // height, so the header offers the way back.
+                    NavigationSplitView(columnVisibility: sidebarVisibility) {
                         List(AppTab.allCases, selection: sidebarSelection) { tab in
                             Label(tab.title, systemImage: tab.systemImage)
                                 .tag(tab)
                         }
                         .navigationTitle("FT Ham")
                         .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
-                        .removingSidebarToggle()
                     } detail: {
                         VStack(spacing: 0) {
                             headerMac
-                            Divider()
                             tabContent(AppTab(rawValue: selectedTab) ?? .transmissions)
                         }
                         .toolbar(.hidden, for: .navigationBar)
@@ -294,6 +305,15 @@ struct ContentView: View {
         }
     }
     
+    /// The Mac sidebar's visibility, kept in `MacViewSettings` so the View
+    /// menu can toggle it and the choice survives a relaunch.
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { MacLayoutPolicy.splitVisibility(showsSidebar: macView.showsSidebar) },
+            set: { macView.showsSidebar = MacLayoutPolicy.showsSidebar(for: $0) }
+        )
+    }
+
     /// The sidebar selection, stored as the same tab index the tab bar uses.
     private var sidebarSelection: Binding<AppTab?> {
         Binding(
@@ -647,6 +667,17 @@ struct ContentView: View {
     /// already show it), compact, and the slot bar takes the free width.
     private var headerMac: some View {
         HStack(spacing: LayoutConstants.largePadding) {
+            if !macView.showsSidebar {
+                Button {
+                    withAnimation { macView.showsSidebar = true }
+                } label: {
+                    Image(systemName: "sidebar.left")
+                }
+                .buttonStyle(.borderless)
+                .help(Text("Show Sidebar"))
+                .accessibilityLabel(Text("Show Sidebar"))
+            }
+
             StatusView()
                 .fixedSize()
 
