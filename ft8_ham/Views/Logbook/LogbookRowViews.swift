@@ -118,14 +118,32 @@ struct LogbookExpandedRow: View {
         NeededBadgeView(status: status, style: .full)
         LogbookGridMap(entry: entry, isInteractive: false)
             .frame(height: 150)
-        if LogbookInsights.qrzURL(callsign: entry.callsign) != nil {
-            Button {
-                LogbookInsights.openQRZ(callsign: entry.callsign)
-            } label: {
-                Label("Open in QRZ.com", systemImage: "safari")
-                    .font(.caption)
+        // Actions at the bottom: the link on the leading side and a quiet
+        // edit icon in the trailing corner. Edit is also in the context menu.
+        HStack {
+            if LogbookInsights.qrzURL(callsign: entry.callsign) != nil {
+                Button {
+                    LogbookInsights.openQRZ(callsign: entry.callsign)
+                } label: {
+                    Label("Open in QRZ.com", systemImage: "safari")
+                        .font(.caption)
+                }
+                .buttonStyle(.borderless)
             }
-            .buttonStyle(.borderless)
+            Spacer(minLength: 8)
+            if let onEdit {
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 30, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .tint(.secondary)
+                .accessibilityLabel(Text("Edit"))
+                .accessibilityHint("Opens the QSO editor")
+            }
         }
     }
 
@@ -215,16 +233,8 @@ struct LogbookExpandedRow: View {
                     }
                 }
 
-                // Row 5: edit button + date/time (always visible)
+                // Row 5: date/time (always visible)
                 HStack {
-                    if let onEdit {
-                        Button(action: onEdit) {
-                            Label("Edit", systemImage: "pencil")
-                                .font(.caption)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityHint("Opens the QSO editor")
-                    }
                     if !isStacked { Spacer(minLength: 8) }
                     (isStacked
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
