@@ -103,6 +103,9 @@ enum LogbookInsights {
         return LogbookRowFormatters.dateString(from: date, local: local) + "  " + time
     }
 
+    /// Width of the detail panel next to the table.
+    static let detailPanelWidth: CGFloat = 340
+
     /// The callsign's page on QRZ.com.
     static func qrzURL(callsign: String) -> URL? {
         let call = callsign.trimmingCharacters(in: .whitespaces).uppercased()
@@ -182,7 +185,7 @@ struct LogbookTableView: View {
                         onEdit: onEdit,
                         onOpenQRZ: openQRZ
                     )
-                    .frame(width: 260)
+                    .frame(width: LogbookInsights.detailPanelWidth)
                 }
             }
             Divider()
@@ -196,43 +199,45 @@ struct LogbookTableView: View {
 
     private func table(_ sorted: [LogEntry], firsts: LogbookInsights.Firsts) -> some View {
         Table(of: LogEntry.self, selection: $selection, sortOrder: $sortOrder) {
+            // Only minimum widths: the table shares the room left by the
+            // detail panel evenly between the columns.
             TableColumn(displayLocalTime ? "Date (Local)" : "Date (UTC)", value: \.date) { entry in
                 Text(verbatim: LogbookInsights.dateText(entry.date, local: displayLocalTime))
                     .monospacedDigit()
             }
-            .width(min: 170, ideal: 180, max: 200)
+            .width(min: 170)
 
             TableColumn("Callsign", value: \.callsign) { entry in
                 Text(verbatim: entry.callsign)
                     .fontWeight(.semibold)
             }
-            .width(min: 80, ideal: 100, max: 130)
+            .width(min: 80)
 
             TableColumn("Band", value: \.bandSortKey) { entry in
                 Text(verbatim: entry.band)
             }
-            .width(min: 50, ideal: 56, max: 70)
+            .width(min: 50)
 
             TableColumn("Mode", value: \.mode) { entry in
                 Text(verbatim: entry.mode)
             }
-            .width(min: 50, ideal: 56, max: 70)
+            .width(min: 50)
 
             TableColumn("Frequency (MHz)", value: \.frequencySortKey) { entry in
                 Text(verbatim: Self.frequencyText(entry.frequencyHz))
                     .monospacedDigit()
             }
-            .width(min: 124, ideal: 128, max: 140)
+            .width(min: 124)
 
             TableColumn("RST Sent", value: \.rstSent) { entry in
                 Text(verbatim: entry.rstSent).monospacedDigit()
             }
-            .width(min: 72, ideal: 76, max: 90)
+            .width(min: 72)
 
             TableColumn("RST Rcvd", value: \.rstRcvd) { entry in
                 Text(verbatim: entry.rstRcvd).monospacedDigit()
             }
-            .width(min: 72, ideal: 76, max: 90)
+            .width(min: 72)
 
             TableColumn("Grid", value: \.grid) { entry in
                 HStack(spacing: 4) {
@@ -243,7 +248,7 @@ struct LogbookTableView: View {
                     }
                 }
             }
-            .width(min: 70, ideal: 84, max: 110)
+            .width(min: 70)
 
             TableColumn("Country", value: \.countrySortKey) { entry in
                 HStack(spacing: 4) {
@@ -255,7 +260,7 @@ struct LogbookTableView: View {
                     }
                 }
             }
-            .width(min: 150, ideal: 220)
+            .width(min: 120)
 
             TableColumn("Activation", value: \.activationSortKey) { entry in
                 if let reference = entry.mySigInfo, !reference.isEmpty {
@@ -268,7 +273,7 @@ struct LogbookTableView: View {
                     .help(Text("Show only this activation"))
                 }
             }
-            .width(min: 80, ideal: 100, max: 140)
+            .width(min: 80)
         } rows: {
             ForEach(sorted) { entry in
                 TableRow(entry)
