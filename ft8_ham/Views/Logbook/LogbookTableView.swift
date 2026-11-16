@@ -30,74 +30,224 @@ extension LogEntry {
     }
 }
 
+// MARK: - Insights
+
+/// What the logbook table derives from the entries: which QSOs were a first,
+/// the summary line, and small values for its menu, drag and analytics.
+enum LogbookInsights {
+    /// The QSOs that were the first with their country or their grid.
+    struct Firsts: Equatable {
+        var dxcc: Set<UUID> = []
+        var grids: Set<UUID> = []
+
+        func status(for id: UUID) -> NeededStatus {
+            var status: NeededStatus = []
+            if dxcc.contains(id) { status.insert(.dxcc) }
+            if grids.contains(id) { status.insert(.grid) }
+            return status
+        }
+    }
+
+    /// The four-character grid square, or `nil` when the entry has none.
+    static func gridSquare(_ grid: String) -> String? {
+        let square = grid.trimmingCharacters(in: .whitespaces).uppercased().prefix(4)
+        return square.count == 4 ? String(square) : nil
+    }
+
+    /// The earliest QSO with each country and with each grid square.
+    static func firsts(in entries: [LogEntry]) -> Firsts {
+        var firstByCountry: [String: LogEntry] = [:]
+        var firstByGrid: [String: LogEntry] = [:]
+        for entry in entries {
+            if let country = entry.country, !country.isEmpty,
+               firstByCountry[country].map({ entry.date < $0.date }) ?? true {
+                firstByCountry[country] = entry
+            }
+            if let square = gridSquare(entry.grid),
+               firstByGrid[square].map({ entry.date < $0.date }) ?? true {
+                firstByGrid[square] = entry
+            }
+        }
+        return Firsts(
+            dxcc: Set(firstByCountry.values.map(\.id)),
+            grids: Set(firstByGrid.values.map(\.id))
+        )
+    }
+
+    struct Summary: Equatable {
+        var total = 0
+        var shown = 0
+        var countries = 0
+        var grids = 0
+        var today = 0
+    }
+
+    /// Totals for the line under the table. "Today" is the UTC day.
+    static func summary(all: [LogEntry], shown: Int, now: Date = Date()) -> Summary {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        return Summary(
+            total: all.count,
+            shown: shown,
+            countries: Set(all.compactMap { $0.country?.isEmpty == false ? $0.country : nil }).count,
+            grids: Set(all.compactMap { gridSquare($0.grid) }).count,
+            today: all.filter { calendar.isDate($0.date, inSameDayAs: now) }.count
+        )
+    }
+
+    /// Date and time for the table's date column. The header already says
+    /// UTC or Local, so the " UTC" suffix of the time is left out.
+    static func dateText(_ date: Date, local: Bool) -> String {
+        let time = LogbookRowFormatters.timeString(from: date, local: local)
+            .replacingOccurrences(of: " UTC", with: "")
+        return LogbookRowFormatters.dateString(from: date, local: local) + "  " + time
+    }
+
+    /// The callsign's page on QRZ.com.
+    static func qrzURL(callsign: String) -> URL? {
+        let call = callsign.trimmingCharacters(in: .whitespaces).uppercased()
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert("-")
+        guard !call.isEmpty,
+              let encoded = call.addingPercentEncoding(withAllowedCharacters: allowed)
+        else { return nil }
+        return URL(string: "https://www.qrz.com/db/" + encoded)
+    }
+
+    /// The QSOs a drag carries: the whole selection when the dragged row is
+    /// part of it, only that row otherwise.
+    static func dragEntries(dragged: LogEntry, selection: Set<UUID>, entries: [LogEntry]) -> [LogEntry] {
+        guard selection.contains(dragged.id), selection.count > 1 else { return [dragged] }
+        return entries.filter { selection.contains($0.id) }
+    }
+
+    /// `source` values of the table's usage events.
+    enum UsageSource {
+        static let qrz = "qrz"
+        static let dragExport = "drag_export"
+        static let callsignFilter = "callsign"
+        static func time(local: Bool) -> String { local ? "time_local" : "time_utc" }
+        static func details(shown: Bool) -> String { shown ? "details_shown" : "details_hidden" }
+    }
+}
+
 // MARK: - Table
 
 /// The logbook as a desktop table on a Mac: sortable columns, multiple
-/// selection, double-click to edit and a context menu. iPhone and iPad keep
-/// the expandable list.
+/// selection, a context menu, keyboard shortcuts, drag
+/// to export, a summary line and a detail panel. iPhone and iPad keep the
+/// expandable list.
 struct LogbookTableView: View {
+    /// The QSOs shown, after search and filters.
     let entries: [LogEntry]
-    let displayLocalTime: Bool
+    /// The whole logbook, for the summary and the "first" badges.
+    let allEntries: [LogEntry]
+    @Binding var displayLocalTime: Bool
     @Binding var selection: Set<UUID>
     let onEdit: (LogEntry) -> Void
     let onDelete: (LogEntry) -> Void
     let onDeleteSelection: () -> Void
     let onExportSelection: () -> Void
     let onActivationTap: (String) -> Void
+    /// Shows every QSO with this callsign.
+    let onShowCallsign: (String) -> Void
+    /// Moves the keyboard to the search field.
+    let onFocusSearch: () -> Void
+    /// Writes the QSOs to an ADIF file for a drag.
+    let adifFile: ([LogEntry]) -> URL?
 
     @State private var sortOrder = [KeyPathComparator(\LogEntry.date, order: .reverse)]
+    @AppStorage("macLogbookShowsDetails") private var showsDetails = true
 
     var body: some View {
-        Table(entries.sorted(using: sortOrder), selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Date", value: \.date) { entry in
-                Text(verbatim: LogbookRowFormatters.dateString(from: entry.date, local: displayLocalTime)
-                     + "  " + LogbookRowFormatters.timeString(from: entry.date, local: displayLocalTime))
+        let firsts = LogbookInsights.firsts(in: allEntries)
+        let sorted = entries.sorted(using: sortOrder)
+
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                table(sorted, firsts: firsts)
+                if showsDetails {
+                    Divider()
+                    LogbookDetailPanel(
+                        entry: selectedEntry,
+                        status: selectedEntry.map { firsts.status(for: $0.id) } ?? [],
+                        onEdit: onEdit,
+                        onOpenQRZ: openQRZ
+                    )
+                    .frame(width: 260)
+                }
+            }
+            Divider()
+            summaryBar
+        }
+        .background(keyboardShortcuts)
+        .onAppear {
+            UsageAnalytics.shared.recordActionOncePerSession(.macLogbookTable, .opened)
+        }
+    }
+
+    private func table(_ sorted: [LogEntry], firsts: LogbookInsights.Firsts) -> some View {
+        Table(of: LogEntry.self, selection: $selection, sortOrder: $sortOrder) {
+            TableColumn(displayLocalTime ? "Date (Local)" : "Date (UTC)", value: \.date) { entry in
+                Text(verbatim: LogbookInsights.dateText(entry.date, local: displayLocalTime))
                     .monospacedDigit()
             }
-            .width(min: 150, ideal: 190)
+            .width(min: 170, ideal: 180, max: 200)
 
             TableColumn("Callsign", value: \.callsign) { entry in
                 Text(verbatim: entry.callsign)
                     .fontWeight(.semibold)
             }
-            .width(min: 80, ideal: 100)
+            .width(min: 80, ideal: 100, max: 130)
 
             TableColumn("Band", value: \.bandSortKey) { entry in
                 Text(verbatim: entry.band)
             }
-            .width(min: 44, ideal: 56)
+            .width(min: 50, ideal: 56, max: 70)
 
             TableColumn("Mode", value: \.mode) { entry in
                 Text(verbatim: entry.mode)
             }
-            .width(min: 44, ideal: 56)
+            .width(min: 50, ideal: 56, max: 70)
 
             TableColumn("Frequency (MHz)", value: \.frequencySortKey) { entry in
                 Text(verbatim: Self.frequencyText(entry.frequencyHz))
                     .monospacedDigit()
             }
-            .width(min: 80, ideal: 110)
+            .width(min: 124, ideal: 128, max: 140)
 
             TableColumn("RST Sent", value: \.rstSent) { entry in
                 Text(verbatim: entry.rstSent).monospacedDigit()
             }
-            .width(min: 44, ideal: 64)
+            .width(min: 72, ideal: 76, max: 90)
 
             TableColumn("RST Rcvd", value: \.rstRcvd) { entry in
                 Text(verbatim: entry.rstRcvd).monospacedDigit()
             }
-            .width(min: 44, ideal: 64)
+            .width(min: 72, ideal: 76, max: 90)
 
             TableColumn("Grid", value: \.grid) { entry in
-                Text(verbatim: entry.grid)
+                HStack(spacing: 4) {
+                    Text(verbatim: entry.grid)
+                    if firsts.grids.contains(entry.id) {
+                        NeededBadgeView(status: .grid, style: .initial)
+                            .fixedSize()
+                    }
+                }
             }
-            .width(min: 50, ideal: 64)
+            .width(min: 70, ideal: 84, max: 110)
 
             TableColumn("Country", value: \.countrySortKey) { entry in
-                Text(verbatim: [entry.flag, entry.country].compactMap { $0 }.joined(separator: " "))
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(verbatim: [entry.flag, entry.country].compactMap { $0 }.joined(separator: " "))
+                        .lineLimit(1)
+                    if firsts.dxcc.contains(entry.id) {
+                        NeededBadgeView(status: .dxcc, style: .initial)
+                            .fixedSize()
+                    }
+                }
             }
-            .width(min: 90, ideal: 160)
+            .width(min: 150, ideal: 220)
 
             TableColumn("Activation", value: \.activationSortKey) { entry in
                 if let reference = entry.mySigInfo, !reference.isEmpty {
@@ -110,19 +260,99 @@ struct LogbookTableView: View {
                     .help(Text("Show only this activation"))
                 }
             }
-            .width(min: 70, ideal: 100)
-        }
-        .contextMenu(forSelectionType: UUID.self) { ids in
-            menu(for: ids)
-        } primaryAction: { ids in
-            if ids.count == 1, let id = ids.first, let entry = entry(id) {
-                onEdit(entry)
+            .width(min: 80, ideal: 100, max: 140)
+        } rows: {
+            ForEach(sorted) { entry in
+                TableRow(entry)
+                    .itemProvider { dragProvider(for: entry) }
             }
         }
-        .onAppear {
-            UsageAnalytics.shared.recordActionOncePerSession(.macLogbookTable, .opened)
+        // No primary action: in an iPad app on a Mac it fires on a single
+        // click, which opened the editor instead of selecting the row.
+        // Editing is Return, the context menu or the detail panel.
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            menu(for: ids)
         }
     }
+
+    // MARK: Summary
+
+    private var summaryBar: some View {
+        let summary = LogbookInsights.summary(all: allEntries, shown: entries.count)
+        return HStack(spacing: 14) {
+            Text("QSOs: \(summary.total)")
+            if summary.shown != summary.total {
+                Text("Shown: \(summary.shown)")
+            }
+            Text("DXCC: \(summary.countries)")
+            Text("Grids: \(summary.grids)")
+            Text("Today: \(summary.today)")
+            Spacer()
+            Picker("Time", selection: Binding(
+                get: { displayLocalTime },
+                set: { newValue in
+                    displayLocalTime = newValue
+                    UsageAnalytics.shared.recordAction(
+                        .macLogbookTable, .selected, source: LogbookInsights.UsageSource.time(local: newValue)
+                    )
+                }
+            )) {
+                Text("UTC").tag(false)
+                Text("Local").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            Button {
+                showsDetails.toggle()
+                UsageAnalytics.shared.recordAction(
+                    .macLogbookTable, .selected, source: LogbookInsights.UsageSource.details(shown: showsDetails)
+                )
+            } label: {
+                Image(systemName: "sidebar.right")
+            }
+            .buttonStyle(.borderless)
+            .help(Text(showsDetails ? "Hide Details" : "Show Details"))
+            .accessibilityLabel(Text(showsDetails ? "Hide Details" : "Show Details"))
+        }
+        .font(.footnote)
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    // MARK: Keyboard
+
+    /// Delete, Return, Cmd-A and Cmd-F. They have no visible button, so they
+    /// sit behind the table.
+    private var keyboardShortcuts: some View {
+        Group {
+            Button("Delete") { deleteSelection() }
+                .keyboardShortcut(.delete, modifiers: [])
+                .disabled(selection.isEmpty)
+            Button("Edit") { if let selectedEntry { onEdit(selectedEntry) } }
+                .keyboardShortcut(.return, modifiers: [])
+                .disabled(selectedEntry == nil)
+            Button("Select All") { selection = Set(entries.map(\.id)) }
+                .keyboardShortcut("a", modifiers: .command)
+            Button("Search") { onFocusSearch() }
+                .keyboardShortcut("f", modifiers: .command)
+        }
+        .opacity(0)
+        .frame(width: 0, height: 0)
+        .accessibilityHidden(true)
+    }
+
+    private func deleteSelection() {
+        if let selectedEntry {
+            onDelete(selectedEntry)
+        } else if !selection.isEmpty {
+            onDeleteSelection()
+        }
+    }
+
+    // MARK: Menu
 
     @ViewBuilder
     private func menu(for ids: Set<UUID>) -> some View {
@@ -131,6 +361,25 @@ struct LogbookTableView: View {
                 onEdit(entry)
             } label: {
                 Label("Edit", systemImage: "pencil")
+            }
+            Divider()
+            Button {
+                openQRZ(entry)
+            } label: {
+                Label("Open in QRZ.com", systemImage: "safari")
+            }
+            Button {
+                UIPasteboard.general.string = entry.callsign
+            } label: {
+                Label("Copy Callsign", systemImage: "doc.on.doc")
+            }
+            Button {
+                UsageAnalytics.shared.recordAction(
+                    .logbook, .filtered, source: LogbookInsights.UsageSource.callsignFilter
+                )
+                onShowCallsign(entry.callsign)
+            } label: {
+                Label("Show All QSOs with \(entry.callsign)", systemImage: "line.3.horizontal.decrease.circle")
             }
             Divider()
             Button(role: .destructive) {
@@ -155,8 +404,31 @@ struct LogbookTableView: View {
         }
     }
 
+    // MARK: Helpers
+
+    private var selectedEntry: LogEntry? {
+        guard selection.count == 1, let id = selection.first else { return nil }
+        return entry(id)
+    }
+
     private func entry(_ id: UUID) -> LogEntry? {
         entries.first { $0.id == id }
+    }
+
+    private func openQRZ(_ entry: LogEntry) {
+        guard let url = LogbookInsights.qrzURL(callsign: entry.callsign) else { return }
+        UsageAnalytics.shared.recordAction(.macLogbookTable, .opened, source: LogbookInsights.UsageSource.qrz)
+        UIApplication.shared.open(url)
+    }
+
+    /// The ADIF file for the dragged row, or for the selection it is part of.
+    private func dragProvider(for entry: LogEntry) -> NSItemProvider? {
+        let dragged = LogbookInsights.dragEntries(dragged: entry, selection: selection, entries: entries)
+        guard let url = adifFile(dragged) else { return nil }
+        UsageAnalytics.shared.recordAction(
+            .macLogbookTable, .started, source: LogbookInsights.UsageSource.dragExport, count: dragged.count
+        )
+        return NSItemProvider(contentsOf: url)
     }
 
     /// "14.074000" style, or a dash when the QSO has no frequency.

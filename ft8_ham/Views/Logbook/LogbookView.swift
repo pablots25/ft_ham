@@ -16,6 +16,8 @@ struct LogbookView: View {
     @AppStorage("logbookTimeDisplayLocal") private var displayLocalTime: Bool = false
     @State private var showingImportSheet = false
     @State private var searchText = ""
+    /// Cmd-F in the Mac table moves the keyboard to the search field.
+    @State private var isSearchPresented = false
     @State private var filteredQSOs: [LogEntry] = []
     @State private var editingEntry: LogEntry?
     @State private var lastImportResult: ImportResult?
@@ -121,7 +123,7 @@ struct LogbookView: View {
                     entriesList
                 }
             }
-            .searchable(text: $searchText, prompt: "Callsign, grid, country, mode, band…")
+            .logbookSearchable(text: $searchText, isPresented: $isSearchPresented)
             .refreshable { applyFilter() }
             .onChange(of: searchText) { text in
                 if !text.isEmpty {
@@ -577,7 +579,8 @@ struct LogbookView: View {
             }
             LogbookTableView(
                 entries: filteredQSOs,
-                displayLocalTime: displayLocalTime,
+                allEntries: viewModel.qsoList,
+                displayLocalTime: $displayLocalTime,
                 selection: $selectedIDs,
                 onEdit: { editingEntry = $0 },
                 onDelete: { confirmAndDeleteSingle($0) },
@@ -589,8 +592,28 @@ struct LogbookView: View {
                         UsageAnalytics.shared.recordAction(.logbook, .filtered, source: "activation")
                     }
                     applyFilter()
-                }
+                },
+                onShowCallsign: { callsign in
+                    searchText = callsign
+                    applyFilter()
+                },
+                onFocusSearch: { isSearchPresented = true },
+                adifFile: { Self.dragFile(for: $0, manager: viewModel.logbookManager) }
             )
+        }
+    }
+
+    /// Writes the QSOs to an ADIF file in the temporary folder, so a drag
+    /// does not leave export files in Documents.
+    static func dragFile(for entries: [LogEntry], manager: LogbookManaging) -> URL? {
+        guard !entries.isEmpty, let exported = manager.exportToADIF(entries) else { return nil }
+        let target = FileManager.default.temporaryDirectory.appendingPathComponent(exported.lastPathComponent)
+        try? FileManager.default.removeItem(at: target)
+        do {
+            try FileManager.default.moveItem(at: exported, to: target)
+            return target
+        } catch {
+            return exported
         }
     }
 
@@ -749,4 +772,18 @@ struct DateRangeFilterView: View {
     vm.qsoList = PreviewMocks.qsoList
     return LogbookView()
         .environmentObject(vm)
+}
+
+
+private extension View {
+    /// The logbook search field. From iOS 17 it can be given the keyboard
+    /// focus, which the Mac table uses for Cmd-F.
+    @ViewBuilder
+    func logbookSearchable(text: Binding<String>, isPresented: Binding<Bool>) -> some View {
+        if #available(iOS 17.0, *) {
+            searchable(text: text, isPresented: isPresented, prompt: "Callsign, grid, country, mode, band…")
+        } else {
+            searchable(text: text, prompt: "Callsign, grid, country, mode, band…")
+        }
+    }
 }

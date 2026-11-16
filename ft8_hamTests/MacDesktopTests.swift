@@ -1010,3 +1010,103 @@ final class MacUsageAnalyticsTests: XCTestCase {
         XCTAssertEqual(FeatureStateCollector.states(defaults: defaults, context: context(isMac: false))[.audioInput], .on)
     }
 }
+
+// MARK: - Logbook table insights
+
+final class LogbookInsightsTests: XCTestCase {
+    private func entry(
+        _ callsign: String,
+        grid: String = "",
+        country: String? = nil,
+        daysAgo: Double = 0,
+        now: Date = LogbookInsightsTests.now
+    ) -> LogEntry {
+        LogEntry(
+            callsign: callsign, grid: grid, date: now.addingTimeInterval(-daysAgo * 86_400),
+            frequencyHz: 14_074_000, mode: "FT8", band: "20m", rstSent: "-05", rstRcvd: "-10",
+            stationCallsign: nil, cqModifier: nil, mySigInfo: nil, country: country, flag: nil
+        )
+    }
+
+    /// Noon UTC, so "today" does not flip with the time zone of the test run.
+    static let now = Date(timeIntervalSince1970: 1_794_830_400)
+
+    func testFirstsMarkTheEarliestQSOOfEachCountryAndGrid() {
+        let old = entry("K1ABC", grid: "FN31", country: "United States", daysAgo: 3)
+        let later = entry("W2XYZ", grid: "FN31pr", country: "United States", daysAgo: 1)
+        let other = entry("JA1HIJ", grid: "PM95", country: "Japan", daysAgo: 2)
+
+        let firsts = LogbookInsights.firsts(in: [later, other, old])
+
+        XCTAssertEqual(firsts.dxcc, [old.id, other.id])
+        XCTAssertEqual(firsts.grids, [old.id, other.id])
+        XCTAssertEqual(firsts.status(for: old.id), [.dxcc, .grid])
+        XCTAssertEqual(firsts.status(for: later.id), [])
+    }
+
+    func testFirstsIgnoreMissingCountryAndGrid() {
+        let bare = entry("EA4IQL", grid: "", country: nil)
+        let firsts = LogbookInsights.firsts(in: [bare])
+        XCTAssertTrue(firsts.dxcc.isEmpty)
+        XCTAssertTrue(firsts.grids.isEmpty)
+    }
+
+    func testGridSquareUsesFourCharacters() {
+        XCTAssertEqual(LogbookInsights.gridSquare("in70wr"), "IN70")
+        XCTAssertEqual(LogbookInsights.gridSquare(" JN48 "), "JN48")
+        XCTAssertNil(LogbookInsights.gridSquare("IN"))
+        XCTAssertNil(LogbookInsights.gridSquare(""))
+    }
+
+    func testSummaryCountsTotalsAndToday() {
+        let all = [
+            entry("K1ABC", grid: "FN31", country: "United States", daysAgo: 0),
+            entry("W2XYZ", grid: "FN31", country: "United States", daysAgo: 2),
+            entry("JA1HIJ", grid: "PM95", country: "Japan", daysAgo: 5),
+            entry("EA4IQL", grid: "", country: nil, daysAgo: 0)
+        ]
+        let summary = LogbookInsights.summary(all: all, shown: 2, now: Self.now)
+        XCTAssertEqual(summary, .init(total: 4, shown: 2, countries: 2, grids: 2, today: 2))
+    }
+
+    func testQRZURLEncodesTheCallsign() {
+        XCTAssertEqual(LogbookInsights.qrzURL(callsign: "ea4iql")?.absoluteString, "https://www.qrz.com/db/EA4IQL")
+        XCTAssertEqual(LogbookInsights.qrzURL(callsign: "EA4IQL/P")?.absoluteString, "https://www.qrz.com/db/EA4IQL%2FP")
+        XCTAssertNil(LogbookInsights.qrzURL(callsign: "  "))
+    }
+
+    func testDragCarriesTheSelectionOnlyWhenTheRowIsPartOfIt() {
+        let a = entry("K1ABC"), b = entry("W2XYZ"), c = entry("JA1HIJ")
+        let entries = [a, b, c]
+
+        XCTAssertEqual(
+            LogbookInsights.dragEntries(dragged: a, selection: [a.id, b.id], entries: entries).map(\.id),
+            [a.id, b.id]
+        )
+        XCTAssertEqual(
+            LogbookInsights.dragEntries(dragged: c, selection: [a.id, b.id], entries: entries).map(\.id),
+            [c.id]
+        )
+        XCTAssertEqual(LogbookInsights.dragEntries(dragged: a, selection: [], entries: entries).map(\.id), [a.id])
+    }
+
+    func testUsageSourcesAreClosedSets() {
+        XCTAssertEqual(LogbookInsights.UsageSource.time(local: true), "time_local")
+        XCTAssertEqual(LogbookInsights.UsageSource.time(local: false), "time_utc")
+        XCTAssertEqual(LogbookInsights.UsageSource.details(shown: true), "details_shown")
+        XCTAssertEqual(LogbookInsights.UsageSource.details(shown: false), "details_hidden")
+    }
+
+    func testTableDateLeavesOutTheUTCSuffix() {
+        let date = Date(timeIntervalSince1970: 1_794_830_400)
+        XCTAssertEqual(LogbookInsights.dateText(date, local: false), "16 Nov 2026  12:00:00")
+        XCTAssertFalse(LogbookInsights.dateText(date, local: true).contains("UTC"))
+    }
+
+    func testDetailPanelPlacesAValidGridOnTheMap() {
+        let coordinate = LogbookDetailPanel.coordinate(of: "IN70")
+        XCTAssertNotNil(coordinate)
+        XCTAssertEqual(coordinate?.latitude ?? 0, 40.5, accuracy: 0.6)
+        XCTAssertNil(LogbookDetailPanel.coordinate(of: ""))
+    }
+}
