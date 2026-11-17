@@ -103,8 +103,20 @@ enum LogbookInsights {
         return LogbookRowFormatters.dateString(from: date, local: local) + "  " + time
     }
 
-    /// Width of the detail panel next to the table.
-    static let detailPanelWidth: CGFloat = 340
+    /// Width of the detail panel next to the table until the operator
+    /// drags its edge.
+    static let defaultDetailPanelWidth: CGFloat = 420
+    static let minDetailPanelWidth: CGFloat = 280
+    /// The panel never takes more than this share of the logbook's width,
+    /// so the table keeps room.
+    static let maxDetailPanelShare: CGFloat = 0.6
+
+    /// The panel width the operator asked for, kept inside the limits for
+    /// the room available.
+    static func detailPanelWidth(_ wanted: CGFloat, available: CGFloat) -> CGFloat {
+        let upper = max(minDetailPanelWidth, available * maxDetailPanelShare)
+        return min(max(wanted, minDetailPanelWidth), upper)
+    }
 
     /// The callsign's page on QRZ.com.
     static func qrzURL(callsign: String) -> URL? {
@@ -169,23 +181,29 @@ struct LogbookTableView: View {
 
     @State private var sortOrder = [KeyPathComparator(\LogEntry.date, order: .reverse)]
     @AppStorage("macLogbookShowsDetails") private var showsDetails = true
+    @AppStorage("macLogbookDetailWidth") private var detailWidth = Double(LogbookInsights.defaultDetailPanelWidth)
+    /// The panel width when a drag of its edge began.
+    @State private var dragStartWidth: CGFloat?
+    @State private var isHoveringHandle = false
 
     var body: some View {
         let firsts = LogbookInsights.firsts(in: allEntries)
         let sorted = entries.sorted(using: sortOrder)
 
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                table(sorted, firsts: firsts)
-                if showsDetails {
-                    Divider()
-                    LogbookDetailPanel(
-                        entry: selectedEntry,
-                        status: selectedEntry.map { firsts.status(for: $0.id) } ?? [],
-                        onEdit: onEdit,
-                        onOpenQRZ: openQRZ
-                    )
-                    .frame(width: LogbookInsights.detailPanelWidth)
+            GeometryReader { geometry in
+                HStack(spacing: 0) {
+                    table(sorted, firsts: firsts)
+                    if showsDetails {
+                        resizeHandle(available: geometry.size.width)
+                        LogbookDetailPanel(
+                            entry: selectedEntry,
+                            status: selectedEntry.map { firsts.status(for: $0.id) } ?? [],
+                            onEdit: onEdit,
+                            onOpenQRZ: openQRZ
+                        )
+                        .frame(width: LogbookInsights.detailPanelWidth(detailWidth, available: geometry.size.width))
+                    }
                 }
             }
             Divider()
@@ -286,6 +304,30 @@ struct LogbookTableView: View {
         .contextMenu(forSelectionType: UUID.self) { ids in
             menu(for: ids)
         }
+    }
+
+    /// The edge between the table and the detail panel. Dragging it
+    /// resizes the panel, and the width is kept.
+    private func resizeHandle(available: CGFloat) -> some View {
+        Rectangle()
+            .fill(isHoveringHandle || dragStartWidth != nil ? Color.accentColor : Color(.separator))
+            .frame(width: isHoveringHandle || dragStartWidth != nil ? 3 : 1)
+            .frame(width: 11)
+            .contentShape(Rectangle())
+            .onHover { isHoveringHandle = $0 }
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        let start = dragStartWidth
+                            ?? LogbookInsights.detailPanelWidth(detailWidth, available: available)
+                        dragStartWidth = start
+                        detailWidth = LogbookInsights.detailPanelWidth(
+                            start - value.translation.width, available: available
+                        )
+                    }
+                    .onEnded { _ in dragStartWidth = nil }
+            )
+            .accessibilityHidden(true)
     }
 
     // MARK: Summary

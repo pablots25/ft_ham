@@ -1111,6 +1111,14 @@ final class LogbookInsightsTests: XCTestCase {
         XCTAssertFalse(LogbookDetailPanel.hasMap(entry("K1ABC", grid: "ZZ")))
     }
 
+    func testDetailPanelWidthStaysInsideItsLimits() {
+        XCTAssertEqual(LogbookInsights.detailPanelWidth(420, available: 1600), 420)
+        XCTAssertEqual(LogbookInsights.detailPanelWidth(100, available: 1600), LogbookInsights.minDetailPanelWidth)
+        XCTAssertEqual(LogbookInsights.detailPanelWidth(2000, available: 1000), 600)
+        // A narrow window still gets the minimum.
+        XCTAssertEqual(LogbookInsights.detailPanelWidth(420, available: 300), LogbookInsights.minDetailPanelWidth)
+    }
+
     func testDetailPanelPlacesAValidGridOnTheMap() {
         let coordinate = LogbookDetailPanel.coordinate(of: "IN70")
         XCTAssertNotNil(coordinate)
