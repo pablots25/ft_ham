@@ -1114,9 +1114,21 @@ final class LogbookInsightsTests: XCTestCase {
     func testDetailPanelWidthStaysInsideItsLimits() {
         XCTAssertEqual(LogbookInsights.detailPanelWidth(420, available: 1600), 420)
         XCTAssertEqual(LogbookInsights.detailPanelWidth(100, available: 1600), LogbookInsights.minDetailPanelWidth)
-        XCTAssertEqual(LogbookInsights.detailPanelWidth(2000, available: 1000), 600)
         // A narrow window still gets the minimum.
         XCTAssertEqual(LogbookInsights.detailPanelWidth(420, available: 300), LogbookInsights.minDetailPanelWidth)
+    }
+
+    /// The panel stops where the table would go below the minimum width of
+    /// its columns.
+    func testDetailPanelNeverSqueezesTheTableBelowItsMinimum() {
+        let available: CGFloat = 1600
+        let widest = LogbookInsights.detailPanelWidth(5000, available: available)
+        XCTAssertEqual(
+            available - widest - LogbookInsights.resizeHandleWidth,
+            LogbookInsights.minTableWidth,
+            accuracy: 0.5
+        )
+        XCTAssertEqual(LogbookInsights.minTableWidth, 948)
     }
 
     func testDetailPanelPlacesAValidGridOnTheMap() {

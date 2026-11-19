@@ -107,14 +107,24 @@ enum LogbookInsights {
     /// drags its edge.
     static let defaultDetailPanelWidth: CGFloat = 420
     static let minDetailPanelWidth: CGFloat = 280
-    /// The panel never takes more than this share of the logbook's width,
-    /// so the table keeps room.
-    static let maxDetailPanelShare: CGFloat = 0.6
 
-    /// The panel width the operator asked for, kept inside the limits for
-    /// the room available.
+    /// Minimum widths of the table columns, in column order. The panel can
+    /// only grow into the room the table does not need.
+    static let tableColumnMinWidths: [CGFloat] = [170, 80, 50, 50, 124, 72, 72, 70, 120, 80]
+    /// Room the table needs besides its columns: cell padding and insets.
+    static let tableChromeWidth: CGFloat = 60
+    /// Width of the drag handle between the table and the panel.
+    static let resizeHandleWidth: CGFloat = 11
+
+    /// The narrowest the table can be with every column at its minimum.
+    static var minTableWidth: CGFloat {
+        tableColumnMinWidths.reduce(0, +) + tableChromeWidth
+    }
+
+    /// The panel width the operator asked for, kept between its minimum and
+    /// the room the table leaves at its minimum width.
     static func detailPanelWidth(_ wanted: CGFloat, available: CGFloat) -> CGFloat {
-        let upper = max(minDetailPanelWidth, available * maxDetailPanelShare)
+        let upper = max(minDetailPanelWidth, available - minTableWidth - resizeHandleWidth)
         return min(max(wanted, minDetailPanelWidth), upper)
     }
 
@@ -223,39 +233,39 @@ struct LogbookTableView: View {
                 Text(verbatim: LogbookInsights.dateText(entry.date, local: displayLocalTime))
                     .monospacedDigit()
             }
-            .width(min: 170)
+            .width(min: LogbookInsights.tableColumnMinWidths[0])
 
             TableColumn("Callsign", value: \.callsign) { entry in
                 Text(verbatim: entry.callsign)
                     .fontWeight(.semibold)
             }
-            .width(min: 80)
+            .width(min: LogbookInsights.tableColumnMinWidths[1])
 
             TableColumn("Band", value: \.bandSortKey) { entry in
                 Text(verbatim: entry.band)
             }
-            .width(min: 50)
+            .width(min: LogbookInsights.tableColumnMinWidths[2])
 
             TableColumn("Mode", value: \.mode) { entry in
                 Text(verbatim: entry.mode)
             }
-            .width(min: 50)
+            .width(min: LogbookInsights.tableColumnMinWidths[3])
 
             TableColumn("Frequency (MHz)", value: \.frequencySortKey) { entry in
                 Text(verbatim: Self.frequencyText(entry.frequencyHz))
                     .monospacedDigit()
             }
-            .width(min: 124)
+            .width(min: LogbookInsights.tableColumnMinWidths[4])
 
             TableColumn("RST Sent", value: \.rstSent) { entry in
                 Text(verbatim: entry.rstSent).monospacedDigit()
             }
-            .width(min: 72)
+            .width(min: LogbookInsights.tableColumnMinWidths[5])
 
             TableColumn("RST Rcvd", value: \.rstRcvd) { entry in
                 Text(verbatim: entry.rstRcvd).monospacedDigit()
             }
-            .width(min: 72)
+            .width(min: LogbookInsights.tableColumnMinWidths[6])
 
             TableColumn("Grid", value: \.grid) { entry in
                 HStack(spacing: 4) {
@@ -266,7 +276,7 @@ struct LogbookTableView: View {
                     }
                 }
             }
-            .width(min: 70)
+            .width(min: LogbookInsights.tableColumnMinWidths[7])
 
             TableColumn("Country", value: \.countrySortKey) { entry in
                 HStack(spacing: 4) {
@@ -278,7 +288,7 @@ struct LogbookTableView: View {
                     }
                 }
             }
-            .width(min: 120)
+            .width(min: LogbookInsights.tableColumnMinWidths[8])
 
             TableColumn("Activation", value: \.activationSortKey) { entry in
                 if let reference = entry.mySigInfo, !reference.isEmpty {
@@ -291,7 +301,7 @@ struct LogbookTableView: View {
                     .help(Text("Show only this activation"))
                 }
             }
-            .width(min: 80)
+            .width(min: LogbookInsights.tableColumnMinWidths[9])
         } rows: {
             ForEach(sorted) { entry in
                 TableRow(entry)
@@ -312,7 +322,7 @@ struct LogbookTableView: View {
         Rectangle()
             .fill(isHoveringHandle || dragStartWidth != nil ? Color.accentColor : Color(.separator))
             .frame(width: isHoveringHandle || dragStartWidth != nil ? 3 : 1)
-            .frame(width: 11)
+            .frame(width: LogbookInsights.resizeHandleWidth)
             .contentShape(Rectangle())
             .onHover { isHoveringHandle = $0 }
             .gesture(
