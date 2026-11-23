@@ -57,6 +57,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableStatisticsV2) },
+                    set: { flags.setOverride(.enableStatisticsV2, value: $0) }
+                )) {
+                    Label("Statistics Dashboard", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {

@@ -43,6 +43,9 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Premium Statistics: tabbed dashboard with band, mode and station
+    /// filters and tap-to-see-QSOs. Off: the single-scroll screen of 1.3.
+    case enableStatisticsV2
 
     var defaultValue: Bool {
         switch self {
@@ -73,7 +76,7 @@ enum FeatureFlag: String, CaseIterable {
             #else
             return false
             #endif
-        case .enableBandHopping, .enableICloudSync, .enablePresence:
+        case .enableBandHopping, .enableICloudSync, .enablePresence, .enableStatisticsV2:
             #if DEBUG
             return true
             #else

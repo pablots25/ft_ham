@@ -37,6 +37,8 @@ enum AnalyticsScreen: String {
     case settingsTutorials = "settings_tutorials"
     case settingsDebug = "settings_debug"
     case settingsLegal = "settings_legal"
+    case statistics
+    case statisticsQSOs = "statistics_qsos"
 }
 
 enum RadioActivityType: String {
