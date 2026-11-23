@@ -44,7 +44,9 @@ enum FeatureFlag: String, CaseIterable {
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
     /// Premium Statistics: tabbed dashboard with band, mode and station
-    /// filters and tap-to-see-QSOs. Off: the single-scroll screen of 1.3.
+    /// filters, map and tap-to-see-QSOs. On by default: it ships enabled with
+    /// the update (user decision). Turning it off remotely brings back the
+    /// single-scroll screen of 1.3.
     case enableStatisticsV2
 
     var defaultValue: Bool {
@@ -76,7 +78,8 @@ enum FeatureFlag: String, CaseIterable {
             #else
             return false
             #endif
-        case .enableBandHopping, .enableICloudSync, .enablePresence, .enableStatisticsV2:
+        case .enableStatisticsV2: return true
+        case .enableBandHopping, .enableICloudSync, .enablePresence:
             #if DEBUG
             return true
             #else
