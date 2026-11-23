@@ -707,7 +707,7 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
             dxCallsign: dxCallsign,
             dxLocator: dxLocator,
             snrToSend: lastSentSNR,
-            cqModifier: UserDefaults.standard.string(forKey: "cqModifier") ?? "NONE",
+            cqModifier: CQModifierRule.resolve().cacheKey,
             cqIncludeGrid: UserDefaults.standard.object(forKey: "cqIncludeGrid") as? Bool ?? true
         )
 

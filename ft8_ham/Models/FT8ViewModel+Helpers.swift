@@ -255,7 +255,7 @@ extension FT8ViewModel{
             dxCallsign: dxCallsign,
             dxLocator: dxLocator,
             snrToSend: lastSentSNR,
-            cqModifier: UserDefaults.standard.string(forKey: "cqModifier") ?? "NONE",
+            cqModifier: CQModifierRule.resolve().cacheKey,
             cqIncludeGrid: includeGrid
         )
         
