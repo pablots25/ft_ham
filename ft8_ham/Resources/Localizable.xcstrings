@@ -824,6 +824,41 @@
         }
       }
     },
+    "Use 1 to 4 letters, or 3 digits for the frequency you listen on. Until then, CQ is sent without a modifier." : {
+      "comment" : "Shown under the custom CQ modifier field when the value cannot be sent in FT8 or FT4, for example 5B or DX1.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwende 1 bis 4 Buchstaben oder 3 Ziffern für die Frequenz, auf der du hörst. Bis dahin wird CQ ohne Zusatz gesendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use 1 to 4 letters, or 3 digits for the frequency you listen on. Until then, CQ is sent without a modifier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa de 1 a 4 letras, o 3 dígitos para la frecuencia en la que escuchas. Mientras tanto, el CQ se envía sin modificador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez 1 à 4 lettres, ou 3 chiffres pour la fréquence sur laquelle vous écoutez. En attendant, le CQ est envoyé sans modificateur."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa da 1 a 4 lettere, oppure 3 cifre per la frequenza su cui ascolti. Nel frattempo il CQ viene inviato senza modificatore."
+          }
+        }
+      }
+    },
     "Where is your signal heard?" : {
       "comment" : "Premium prompt shown at a usage milestone (QSO logged, ADIF export, transmit).",
       "localizations" : {

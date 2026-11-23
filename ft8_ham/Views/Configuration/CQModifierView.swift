@@ -136,17 +136,40 @@ struct CQModifierView: View {
     @ViewBuilder
     private var referenceFieldView: some View {
         if cqModifier == .other {
-            HStack {
-                Text(String(localized: "Custom modifier:"))
-                TextField(
-                    String(localized: "e.g. WWA"),
-                    text: $cqModifierOther
-                )
-                .textFieldStyle(.roundedBorder)
-                .textCase(.uppercase)
-                .autocapitalization(.allCharacters)
-                .onChange(of: cqModifierOther) { value in
-                    cqModifierOther = sanitizeCustomModifier(value)
+            let needsHint = CQModifierRule.needsFormatHint(cqModifierOther)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(String(localized: "Custom modifier:"))
+                    TextField(
+                        String(localized: "e.g. WWA"),
+                        text: $cqModifierOther
+                    )
+                    .textFieldStyle(.roundedBorder)
+                    .textCase(.uppercase)
+                    .autocapitalization(.allCharacters)
+                    .onChange(of: cqModifierOther) { value in
+                        let sanitized = sanitizeCustomModifier(value)
+                        if sanitized != value {
+                            cqModifierOther = sanitized
+                        }
+                    }
+
+                    if needsHint {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundStyle(.red)
+                            .accessibilityHidden(true)
+                    }
+                }
+
+                if needsHint {
+                    Text(String(
+                        localized: "Use 1 to 4 letters, or 3 digits for the frequency you listen on. Until then, CQ is sent without a modifier.",
+                        comment: "Shown under the custom CQ modifier field when the value cannot be sent in FT8 or FT4, for example 5B or DX1."
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .transition(.opacity)
                 }
             }
         }
@@ -206,9 +229,7 @@ struct CQModifierView: View {
     }
 
     private func sanitizeCustomModifier(_ value: String) -> String {
-        let upper = value.uppercased().trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = upper.filter { $0.isLetter || $0.isNumber || $0 == "/" }
-        return String(filtered.prefix(4))
+        CQModifierRule.sanitizedInput(value)
     }
 
     /// Sanitizes activation references — allows letters, digits, hyphens, slashes and commas (for multiple POTA refs).
