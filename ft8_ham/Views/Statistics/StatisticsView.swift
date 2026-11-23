@@ -34,7 +34,7 @@ struct StatisticsView: View {
     private var content: some View {
         if flags.isEnabled(.enableStatisticsV2) {
             FTHamPremium.StatisticsDashboardView(
-                entries: entries.map { $0.toStatisticsQSO() },
+                loadEntries: { [entries] in entries.map { $0.toStatisticsQSO() } },
                 myGrid: myGrid,
                 onShowQSOs: { request in
                     drillDown = request
@@ -60,7 +60,8 @@ struct StatisticsView: View {
 /// event. Only kinds and tab names are sent, never the tapped value.
 enum StatisticsAnalytics {
     @MainActor
-    static func record(_ event: StatisticsUIEvent, analytics: UsageAnalytics = .shared) {
+    static func record(_ event: StatisticsUIEvent, analytics: UsageAnalytics? = nil) {
+        let analytics = analytics ?? .shared
         switch event {
         case .tabSelected(let tab):
             analytics.recordActionOncePerSession(.statistics, .selected, source: "tab_\(tab)")
@@ -74,13 +75,18 @@ enum StatisticsAnalytics {
             analytics.recordActionOncePerSession(.statistics, .selected, source: kind)
         case .drillDownOpened(let kind):
             analytics.recordAction(.statistics, .used, source: "show_qsos_\(kind)")
+        case .mapLayerToggled(let layer):
+            analytics.recordAction(.statistics, .configured, source: "map_\(layer)")
+        case .mapColorModeSelected(let mode):
+            analytics.recordAction(.statistics, .configured, source: "map_color_\(mode)")
         }
     }
 }
 
-private extension LogEntry {
+extension LogEntry {
     func toStatisticsQSO() -> StatisticsQSO {
-        StatisticsQSO(
+        let countryLocation = Self.statisticsCountryLocation(for: callsign)
+        return StatisticsQSO(
             id: id,
             callsign: callsign,
             grid: grid,
@@ -94,8 +100,19 @@ private extension LogEntry {
             cqModifier: cqModifier,
             mySigInfo: mySigInfo,
             country: country,
-            flag: flag
+            flag: flag,
+            confirmedLoTW: lotwStatus == .confirmed,
+            confirmedQRZ: qrzStatus == .confirmed,
+            countryLatitude: countryLocation?.latitude,
+            countryLongitude: countryLocation?.longitude
         )
+    }
+
+    /// Country (DXCC entity) location for the Statistics map, east-positive.
+    /// cty.dat stores longitude west-positive; `Coordinates` already flips it.
+    static func statisticsCountryLocation(for callsign: String) -> (latitude: Double, longitude: Double)? {
+        guard let coordinates = CountryResolver.countryAndCoordinates(for: callsign).coordinates else { return nil }
+        return (coordinates.lat, coordinates.lon)
     }
 }
 #else
