@@ -79,6 +79,10 @@ enum StatisticsAnalytics {
             analytics.recordAction(.statistics, .configured, source: "map_\(layer)")
         case .mapColorModeSelected(let mode):
             analytics.recordAction(.statistics, .configured, source: "map_color_\(mode)")
+        case .summaryShared:
+            analytics.recordAction(.statistics, .shared, source: "summary")
+        case .chartShared(let section):
+            analytics.recordAction(.statistics, .shared, source: "chart_\(section)")
         }
     }
 }

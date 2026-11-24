@@ -128,6 +128,8 @@ enum FeatureAction: String, CaseIterable {
     case reset
     /// Other operators seen on the air this session (`count`, the most at once).
     case seen
+    /// The share sheet for something was opened (what in `source`).
+    case shared
 }
 
 /// Services whose uploads are counted in `sync_upload`.
