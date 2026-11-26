@@ -3,7 +3,8 @@
 # Sets the marketing version and build number.
 #   * VERSION (tracked, read by the Release workflow) gets the marketing version.
 #   * ft8_ham.xcodeproj (not tracked) gets MARKETING_VERSION and CURRENT_PROJECT_VERSION
-#     when it is present. Debug configurations keep their "-debug" suffix.
+#     when it is present. Debug configurations keep their "-debug" suffix, and
+#     Release builds made outside Archive report "-dev".
 #
 # Usage:
 #   ./scripts/bump_version.sh <marketing_version> <build_number>
@@ -45,17 +46,16 @@ fi
 
 echo "Bumping version to $MARKETING_VERSION (build $BUILD_NUMBER) in $XCODEPROJ"
 
-# Release configurations use a bare version, Debug ones "X.Y.Z-debug".
+# Debug configurations use "X.Y.Z-debug". Release ones report "X.Y.Z" only
+# from Archive and "X.Y.Z-dev" from Run, Test or Profile, so development
+# crashes and events never mix with the shipped version (see the script).
 # agvtool new-marketing-version would overwrite both, so edit the project directly.
-sed -i '' -E \
-  -e "s/MARKETING_VERSION = \"[0-9]+\\.[0-9]+\\.[0-9]+-debug\";/MARKETING_VERSION = \"$MARKETING_VERSION-debug\";/" \
-  -e "s/MARKETING_VERSION = [0-9]+\\.[0-9]+\\.[0-9]+;/MARKETING_VERSION = $MARKETING_VERSION;/" \
-  "$XCODEPROJ"
+python3 -I "$SCRIPT_DIR/set_marketing_version.py" "$XCODEPROJ" "$MARKETING_VERSION"
 
 # agvtool works from the directory that contains the .xcodeproj
 cd "$PROJECT_ROOT"
 xcrun agvtool new-version -all "$BUILD_NUMBER"
 
 echo "Done. Versions set:"
-echo "  MARKETING_VERSION         = $MARKETING_VERSION (Debug: $MARKETING_VERSION-debug)"
+echo "  MARKETING_VERSION         = $MARKETING_VERSION (Release outside Archive: $MARKETING_VERSION-dev, Debug: $MARKETING_VERSION-debug)"
 echo "  CURRENT_PROJECT_VERSION   = $BUILD_NUMBER"
