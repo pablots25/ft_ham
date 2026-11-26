@@ -44,12 +44,35 @@ struct SeparatedTransmissionDashboardView: View {
             TransmissionButtonsBar()
             
             messagesRow
-            
-            HStack(spacing: LayoutConstants.standardSpacing) {
-                QSOStatusView()
-                MessageSelector()
+
+            if RunningPlatform.isMac {
+                macFooter
+            } else {
+                HStack(spacing: LayoutConstants.standardSpacing) {
+                    QSOStatusView()
+                    MessageSelector()
+                }
             }
         }
+    }
+
+    /// Mac: a bar of its own under the lists. The QSO status on the left and
+    /// the next message, the one about to go out, large in the rest.
+    private var macFooter: some View {
+        HStack(spacing: LayoutConstants.standardSpacing) {
+            QSOStatusView()
+                .frame(maxWidth: 360, alignment: .leading)
+            Divider()
+                .frame(height: 36)
+            MessageSelector()
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: LayoutConstants.standardCornerRadius, style: .continuous)
+                .fill(Color(.secondarySystemBackground))
+        )
     }
 
     private var messagesRow: some View {

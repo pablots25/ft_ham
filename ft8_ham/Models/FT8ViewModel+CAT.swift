@@ -180,10 +180,27 @@ extension FT8ViewModel {
         catPollingTimer = nil
     }
 
+    /// Whether a frequency poll goes out now. Not while disconnected: the
+    /// controller reconnects by itself with backoff, and a poll every 2 s on
+    /// top of that only opened more failing connections and filled the log.
+    nonisolated static func shouldPollCatFrequency(
+        isEnabled: Bool,
+        syncsFrequency: Bool,
+        isTransmitting: Bool,
+        isConnected: Bool
+    ) -> Bool {
+        isEnabled && syncsFrequency && !isTransmitting && isConnected
+    }
+
     /// Queries the rig frequency and updates the app if the radio was tuned externally.
     @MainActor
     private func pollCatFrequency() {
-        guard catEnabled, catSyncFrequency, !isTransmitting else { return }
+        guard Self.shouldPollCatFrequency(
+            isEnabled: catEnabled,
+            syncsFrequency: catSyncFrequency,
+            isTransmitting: isTransmitting,
+            isConnected: catController.isConnected
+        ) else { return }
         // Suppress poll for 1.5 s after the app sent a frequency to avoid echoing it back
         if let sendDate = lastCatSendDate, Date().timeIntervalSince(sendDate) < 1.5 { return }
 

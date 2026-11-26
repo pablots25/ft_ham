@@ -56,6 +56,7 @@ final class UsageAnalytics {
     private var catConnectedAt: Date?
     private var pskBaseline: (sent: Int, failed: Int) = (0, 0)
     private var lastPremium: Bool?
+    private var lastPlatform: AnalyticsPlatform?
 
     private var cancellables = Set<AnyCancellable>()
     private var isStarted = false
@@ -85,6 +86,12 @@ final class UsageAnalytics {
         guard isOptedIn(), lastPremium != isPremium else { return }
         lastPremium = isPremium
         logger.setUserProperty(isPremium ? "true" : "false", forName: AnalyticsUserProperty.isPremium)
+    }
+
+    func setPlatform(_ platform: AnalyticsPlatform) {
+        guard isOptedIn(), lastPlatform != platform else { return }
+        lastPlatform = platform
+        logger.setUserProperty(platform.rawValue, forName: AnalyticsUserProperty.platform)
     }
 
     // MARK: - Feature actions
@@ -276,6 +283,10 @@ extension UsageAnalytics {
         case .active:
             start()
             setPremium(PremiumManager.shared.isPremiumUnlocked)
+            setPlatform(.resolve(
+                isMac: RunningPlatform.isMac,
+                isPad: UIDevice.current.userInterfaceIdiom == .pad
+            ))
             recordFeatureStates(FeatureStateCollector.current())
             recordBandInUse(FeatureStateCollector.currentBand(defaults: .standard))
         case .background:

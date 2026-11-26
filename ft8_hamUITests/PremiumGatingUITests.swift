@@ -46,7 +46,7 @@ final class PremiumGatingUITests: XCTestCase {
     /// Opens the Configuration tab (labelled "Configuration" in the tab bar).
     @MainActor
     private func openSettingsTab() {
-        let settingsTab = app.tabBars.buttons["Configuration"]
+        let settingsTab = app.tabButton("Configuration")
         if settingsTab.waitForExistence(timeout: 5) {
             settingsTab.tap()
         }

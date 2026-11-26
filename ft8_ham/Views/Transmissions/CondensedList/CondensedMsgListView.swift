@@ -80,6 +80,9 @@ struct CondensedMsgListView: View {
                                         .lineLimit(1)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .background(backgroundColor(for: msg, isNewCallsign: viewModel.isNewCQCallsign(msg), highlight: highlight, colors: rowColors))
+                                        .overlay {
+                                            KeyboardSelectionOutline(isSelected: msg.id == viewModel.keyboardSelectedMessageID)
+                                        }
                                         .swipeToReply(
                                             allowReply: allowReply && msg.allowsReply,
                                             messageID: msg.id,
@@ -111,6 +114,11 @@ struct CondensedMsgListView: View {
                             proxy.scrollTo(lastID, anchor: .bottom)
                         }
                     }
+                }
+                // Keep the keyboard selection in view
+                .onChange(of: viewModel.keyboardSelectedMessageID) { id in
+                    guard let id, filtered.contains(where: { $0.id == id }) else { return }
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(id, anchor: .center) }
                 }
                 // Scroll to last message on appear
                 .onAppear {

@@ -262,8 +262,13 @@ extension FullScreenWaterfallView {
     /// tab bar picks its icon contrast from what is behind it, and it cannot
     /// read the Metal layer on device, so its icons vanished over the
     /// waterfall. Only `tabBarBackdrop` sits under the tab bar.
-    static func waterfallEdges(isLandscape: Bool) -> Edge.Set {
-        isLandscape ? [.top, .leading, .trailing] : [.leading, .trailing]
+    /// On a Mac the sidebar floats over the detail column, and its edge is
+    /// the leading safe area: running the waterfall past it put the left
+    /// part of the spectrum under the sidebar. There it keeps to the safe
+    /// area on every side.
+    static func waterfallEdges(isLandscape: Bool, isMac: Bool = false) -> Edge.Set {
+        if isMac { return [] }
+        return isLandscape ? [.top, .leading, .trailing] : [.leading, .trailing]
     }
 
     /// Plain fill behind the tab bar. The system background, as on every
@@ -288,7 +293,7 @@ private extension FullScreenWaterfallView {
                 isSettingFrequency: $isSettingFrequency
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea(.container, edges: Self.waterfallEdges(isLandscape: false))
+            .ignoresSafeArea(.container, edges: Self.waterfallEdges(isLandscape: false, isMac: RunningPlatform.isMac))
             // On the waterfall itself, not the stack: it only reaches down
             // under the tab bar, and not into the gap above the waterfall.
             .background(Self.tabBarBackdrop)
@@ -303,7 +308,7 @@ private extension FullScreenWaterfallView {
                 isSettingFrequency: $isSettingFrequency
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea(.container, edges: Self.waterfallEdges(isLandscape: true))
+            .ignoresSafeArea(.container, edges: Self.waterfallEdges(isLandscape: true, isMac: RunningPlatform.isMac))
             .background(Self.tabBarBackdrop)
 
             controlPanel
@@ -343,7 +348,8 @@ private extension FullScreenWaterfallView {
 
             TransmissionButtonsBar()
                 .padding(.horizontal)
-                .padding(.bottom, 4)
+                .padding(.top, MacLayoutPolicy.buttonBarPadding(isMac: RunningPlatform.isMac).top)
+                .padding(.bottom, MacLayoutPolicy.buttonBarPadding(isMac: RunningPlatform.isMac).bottom)
         }
         .background(Color(UIColor.systemBackground))
     }

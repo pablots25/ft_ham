@@ -30,7 +30,7 @@ final class ICloudSyncUITests: XCTestCase {
 
     @MainActor
     func testICloudSyncScreenOpensWithoutCrashing() throws {
-        let settingsTab = app.tabBars.buttons["Configuration"]
+        let settingsTab = app.tabButton("Configuration")
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 5))
         settingsTab.tap()
 

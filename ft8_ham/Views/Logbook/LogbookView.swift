@@ -16,6 +16,8 @@ struct LogbookView: View {
     @AppStorage("logbookTimeDisplayLocal") private var displayLocalTime: Bool = false
     @State private var showingImportSheet = false
     @State private var searchText = ""
+    /// Cmd-F in the Mac table moves the keyboard to the search field.
+    @State private var isSearchPresented = false
     @State private var filteredQSOs: [LogEntry] = []
     @State private var editingEntry: LogEntry?
     @State private var lastImportResult: ImportResult?
@@ -52,6 +54,10 @@ struct LogbookView: View {
     /// `availableActivations` scans the whole logbook; cache it and refresh it
     /// together with the filtered list instead of computing it in `body`.
     @State private var cachedActivations: [(modifier: String, reference: String)] = []
+    /// The "first DXCC / first grid" QSOs, worked out with the filtered list.
+    /// Computing them in `body` walked the whole logbook every time the view
+    /// model published, which it does on every decode.
+    @State private var cachedFirsts = LogbookInsights.Firsts()
 
     // Statistics / Premium
     @State private var showStatistics = false
@@ -61,6 +67,7 @@ struct LogbookView: View {
 
     private func applyFilter() {
         cachedActivations = availableActivations
+        cachedFirsts = LogbookInsights.firsts(in: viewModel.qsoList)
         var source = viewModel.sortedQSOList
 
         // Date range filter
@@ -114,91 +121,14 @@ struct LogbookView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            List(selection: isSelecting ? $selectedIDs : nil) {
-                // Date range filter banner
-                if filterStartDate != nil || filterEndDate != nil {
-                    HStack {
-                        Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                            .foregroundStyle(.blue)
-                        if let start = filterStartDate, let end = filterEndDate {
-                            Text("\(start, format: .dateTime.day().month().year()) – \(end, format: .dateTime.day().month().year())")
-                                .font(.caption)
-                        } else if let start = filterStartDate {
-                            Text("From \(start, format: .dateTime.day().month().year())")
-                                .font(.caption)
-                        } else if let end = filterEndDate {
-                            Text("Until \(end, format: .dateTime.day().month().year())")
-                                .font(.caption)
-                        }
-                        Spacer()
-                        Button {
-                            filterStartDate = nil
-                            filterEndDate = nil
-                            applyFilter()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Clear Filter"))
-                    }
-                    .listRowBackground(Color.blue.opacity(0.08))
-                }
-
-                // Activation filter banner
-                if let filter = activationFilter {
-                    HStack {
-                        Image(systemName: "antenna.radiowaves.left.and.right")
-                            .foregroundStyle(.orange)
-                        Text("Activation: \(filter)")
-                            .font(.caption)
-                        Spacer()
-                        Button {
-                            activationFilter = nil
-                            applyFilter()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Clear Filter"))
-                    }
-                    .listRowBackground(Color.orange.opacity(0.08))
-                }
-
-                ForEach(filteredQSOs) { entry in
-                    LogbookRowCell(
-                        entry: entry,
-                        isExpanded: expandedIDs.contains(entry.id),
-                        displayLocalTime: displayLocalTime,
-                        onTap: {
-                            guard !isSelecting else { return }
-                            withAnimation(.easeInOut(duration: 0.25)) {
-                                if expandedIDs.contains(entry.id) {
-                                    expandedIDs.remove(entry.id)
-                                } else {
-                                    expandedIDs.insert(entry.id)
-                                }
-                            }
-                        },
-                        onEdit: { editingEntry = entry },
-                        onDelete: {
-                            confirmAndDeleteSingle(entry)
-                        },
-                        onActivationTap: { reference in
-                            activationFilter = activationFilter == reference ? nil : reference
-                            if activationFilter != nil {
-                                UsageAnalytics.shared.recordAction(.logbook, .filtered, source: "activation")
-                            }
-                            applyFilter()
-                        }
-                    )
-                    .tag(entry.id)
+            Group {
+                if RunningPlatform.isMac {
+                    macTable
+                } else {
+                    entriesList
                 }
             }
-            .listStyle(.plain)
-            .environment(\.editMode, isSelecting ? .constant(.active) : .constant(.inactive))
-            .searchable(text: $searchText, prompt: "Callsign, grid, country, mode, band…")
+            .logbookSearchable(text: $searchText, isPresented: $isSearchPresented)
             .refreshable { applyFilter() }
             .onChange(of: searchText) { text in
                 if !text.isEmpty {
@@ -600,6 +530,156 @@ struct LogbookView: View {
         }
     }
 
+    // MARK: - Entries
+
+    /// iPhone and iPad: the expandable list.
+    private var entriesList: some View {
+        let firsts = cachedFirsts
+        return List(selection: isSelecting ? $selectedIDs : nil) {
+            filterBanners
+
+            ForEach(filteredQSOs) { entry in
+                LogbookRowCell(
+                    entry: entry,
+                    isExpanded: expandedIDs.contains(entry.id),
+                    displayLocalTime: displayLocalTime,
+                    onTap: {
+                        guard !isSelecting else { return }
+                        withAnimation(LogbookRowCell.disclosureAnimation) {
+                            if expandedIDs.contains(entry.id) {
+                                expandedIDs.remove(entry.id)
+                            } else {
+                                expandedIDs.insert(entry.id)
+                            }
+                        }
+                    },
+                    onEdit: { editingEntry = entry },
+                    onDelete: {
+                        confirmAndDeleteSingle(entry)
+                    },
+                    onActivationTap: { reference in
+                        activationFilter = activationFilter == reference ? nil : reference
+                        if activationFilter != nil {
+                            UsageAnalytics.shared.recordAction(.logbook, .filtered, source: "activation")
+                        }
+                        applyFilter()
+                    },
+                    status: firsts.status(for: entry.id)
+                )
+                .tag(entry.id)
+            }
+        }
+        .listStyle(.plain)
+        .macDenseListRows()
+        .environment(\.editMode, isSelecting ? .constant(.active) : .constant(.inactive))
+    }
+
+    /// Mac: a sortable table, with the filter banners above it.
+    private var macTable: some View {
+        VStack(spacing: 0) {
+            if filterStartDate != nil || filterEndDate != nil || activationFilter != nil {
+                List { filterBanners }
+                    .listStyle(.plain)
+                    .macDenseListRows()
+                    .frame(height: (filterStartDate != nil || filterEndDate != nil) && activationFilter != nil ? 64 : 34)
+                    .scrollDisabled(true)
+            }
+            LogbookTableView(
+                entries: filteredQSOs,
+                allEntries: viewModel.qsoList,
+                firsts: cachedFirsts,
+                displayLocalTime: $displayLocalTime,
+                selection: $selectedIDs,
+                onEdit: { editingEntry = $0 },
+                onDelete: { confirmAndDeleteSingle($0) },
+                onDeleteSelection: { showBatchDeleteConfirmation = true },
+                onExportSelection: { showSelectionExport = true },
+                onActivationTap: { reference in
+                    activationFilter = activationFilter == reference ? nil : reference
+                    if activationFilter != nil {
+                        UsageAnalytics.shared.recordAction(.logbook, .filtered, source: "activation")
+                    }
+                    applyFilter()
+                },
+                onShowCallsign: { callsign in
+                    searchText = callsign
+                    applyFilter()
+                },
+                onFocusSearch: { isSearchPresented = true },
+                adifFile: { Self.dragFile(for: $0, manager: viewModel.logbookManager) }
+            )
+        }
+    }
+
+    /// Writes the QSOs to an ADIF file in the temporary folder, so a drag
+    /// does not leave export files in Documents.
+    static func dragFile(for entries: [LogEntry], manager: LogbookManaging) -> URL? {
+        guard !entries.isEmpty, let exported = manager.exportToADIF(entries) else { return nil }
+        let target = FileManager.default.temporaryDirectory.appendingPathComponent(exported.lastPathComponent)
+        try? FileManager.default.removeItem(at: target)
+        do {
+            try FileManager.default.moveItem(at: exported, to: target)
+            return target
+        } catch {
+            return exported
+        }
+    }
+
+    /// The date range and activation filter banners.
+    @ViewBuilder
+    private var filterBanners: some View {
+        // Date range filter banner
+        if filterStartDate != nil || filterEndDate != nil {
+            HStack {
+                Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                    .foregroundStyle(.blue)
+                if let start = filterStartDate, let end = filterEndDate {
+                    Text("\(start, format: .dateTime.day().month().year()) – \(end, format: .dateTime.day().month().year())")
+                        .font(.caption)
+                } else if let start = filterStartDate {
+                    Text("From \(start, format: .dateTime.day().month().year())")
+                        .font(.caption)
+                } else if let end = filterEndDate {
+                    Text("Until \(end, format: .dateTime.day().month().year())")
+                        .font(.caption)
+                }
+                Spacer()
+                Button {
+                    filterStartDate = nil
+                    filterEndDate = nil
+                    applyFilter()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear Filter"))
+            }
+            .listRowBackground(Color.blue.opacity(0.08))
+        }
+
+        // Activation filter banner
+        if let filter = activationFilter {
+            HStack {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .foregroundStyle(.orange)
+                Text("Activation: \(filter)")
+                    .font(.caption)
+                Spacer()
+                Button {
+                    activationFilter = nil
+                    applyFilter()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear Filter"))
+            }
+            .listRowBackground(Color.orange.opacity(0.08))
+        }
+    }
+
     // MARK: - Selection Title
 
     private var selectionTitle: String {
@@ -705,4 +785,18 @@ struct DateRangeFilterView: View {
     vm.qsoList = PreviewMocks.qsoList
     return LogbookView()
         .environmentObject(vm)
+}
+
+
+private extension View {
+    /// The logbook search field. From iOS 17 it can be given the keyboard
+    /// focus, which the Mac table uses for Cmd-F.
+    @ViewBuilder
+    func logbookSearchable(text: Binding<String>, isPresented: Binding<Bool>) -> some View {
+        if #available(iOS 17.0, *) {
+            searchable(text: text, isPresented: isPresented, prompt: "Callsign, grid, country, mode, band…")
+        } else {
+            searchable(text: text, prompt: "Callsign, grid, country, mode, band…")
+        }
+    }
 }

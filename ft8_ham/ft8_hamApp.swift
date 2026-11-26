@@ -145,7 +145,19 @@ struct ft8_hamApp: App {
                 .environmentObject(premiumManager)
                 .modifier(QSOLogConfirmationModifier(manager: viewModel))
                 .inAppPrompts()
-                .onAppear { radioCommands.attach(to: viewModel) }
+                .macTextSize()
+                .onAppear {
+                    radioCommands.attach(to: viewModel)
+                    MacWindowPolicy.apply()
+                    MacWindowTitle.apply(viewModel.macWindowTitle)
+                }
+                // Published changes arrive before the value is stored, so the
+                // title is read on the next run loop turn. Unchanged titles
+                // are skipped, so a decode costs a string comparison.
+                .onReceive(viewModel.objectWillChange.receive(on: RunLoop.main)) { _ in
+                    guard RunningPlatform.isMac else { return }
+                    MacWindowTitle.apply(viewModel.macWindowTitle)
+                }
                 .task {
 #if canImport(TipKit)
                     if #available(iOS 17.0, *) {
@@ -156,6 +168,8 @@ struct ft8_hamApp: App {
         }
         .commands {
             RadioCommands(model: radioCommands)
+            MacTextSizeCommands(textSize: MacTextSize.shared)
+            MacViewCommands(settings: MacViewSettings.shared)
         }
         .onChange(of: scenePhase) { newPhase in
             AnalyticsManager.shared.flushAllOnBackground(scenePhase: newPhase)

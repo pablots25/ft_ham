@@ -28,7 +28,7 @@ final class MapTabBarUITests: XCTestCase {
     /// Taps the Map tab and waits for the transition to settle.
     @MainActor
     private func navigateToMapTab() {
-        let mapTab = app.tabBars.buttons["Map"]
+        let mapTab = app.tabButton("Map")
         XCTAssertTrue(
             mapTab.waitForExistence(timeout: 5),
             "Map tab bar button should exist"
@@ -43,6 +43,7 @@ final class MapTabBarUITests: XCTestCase {
     /// and making it non-interactive (regression seen on iOS 18.5 simulator).
     @MainActor
     func testTabBarIsVisibleOnMapTab() throws {
+        try XCTSkipUnless(app.usesBottomTabBar, "iPad shows the tabs at the top, not in a tab bar")
         navigateToMapTab()
 
         let tabBar = app.tabBars.firstMatch
@@ -63,7 +64,7 @@ final class MapTabBarUITests: XCTestCase {
 
         let expectedTabs = ["TX/RX", "Waterfall", "Map", "Logbook", "Configuration"]
         for tabName in expectedTabs {
-            let button = app.tabBars.buttons[tabName]
+            let button = app.tabButton(tabName)
             XCTAssertTrue(
                 button.waitForExistence(timeout: 5),
                 "Tab bar button '\(tabName)' should exist"
@@ -80,7 +81,7 @@ final class MapTabBarUITests: XCTestCase {
     func testCanSwitchAwayFromMapTab() throws {
         navigateToMapTab()
 
-        let logbookTab = app.tabBars.buttons["Logbook"]
+        let logbookTab = app.tabButton("Logbook")
         XCTAssertTrue(
             logbookTab.waitForExistence(timeout: 5),
             "Logbook tab button should exist while on Map tab"

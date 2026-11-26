@@ -44,7 +44,19 @@ struct MessageListView: View {
             ScrollViewReader { scrollProxy in
                 List {
                     if filtered.isEmpty {
-                        Text("No messages")
+                        Group {
+                            if MacLayoutPolicy.showsStartRXHint(
+                                isMac: RunningPlatform.isMac,
+                                isReceivedList: allowReply,
+                                isReceiving: viewModel.isSequencerRunning
+                            ) {
+                                Text("Press Start RX or ⌘R to start receiving.")
+                                    .multilineTextAlignment(.center)
+                                    .padding(.top, 8)
+                            } else {
+                                Text("No messages")
+                            }
+                        }
                             .foregroundStyle(.gray)
                             .frame(maxWidth: .infinity, minHeight: 30)
                             .listRowInsets(EdgeInsets())
@@ -85,7 +97,11 @@ struct MessageListView: View {
                                         Haptics.light()
                                         viewModel.reply(to: msg)
                                     }
+                                    .macHoverHighlight(msg.allowsReply && allowReply)
                                     .accessibilityIdentifier("decodeRow_\(msg.callsign ?? "")")
+                                    .overlay {
+                                        KeyboardSelectionOutline(isSelected: msg.id == viewModel.keyboardSelectedMessageID)
+                                    }
                                     .swipeActionsIfNeeded(allowReply: msg.allowsReply && allowReply) {
                                         viewModel.reply(to: msg)
                                     }
@@ -100,6 +116,7 @@ struct MessageListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .macDenseListRows()
                 .scrollContentBackground(.hidden)
                 // Defer the scroll to the next runloop turn: scrolling synchronously
                 // while SwiftUI is still applying the List diff makes UIKit target a
@@ -112,6 +129,10 @@ struct MessageListView: View {
                             scrollProxy.scrollTo(lastId, anchor: .bottom)
                         }
                     }
+                }
+                .onChange(of: viewModel.keyboardSelectedMessageID) { id in
+                    guard let id, filtered.contains(where: { $0.id == id }) else { return }
+                    withAnimation { scrollProxy.scrollTo(id, anchor: .center) }
                 }
                 .onAppear {
                     if let lastId = filtered.last?.id {
