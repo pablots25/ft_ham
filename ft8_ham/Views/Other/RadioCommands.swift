@@ -93,6 +93,28 @@ final class RadioCommandsModel: ObservableObject {
         Task { await viewModel.stopSequencer() }
     }
 
+    // MARK: Keyboard message selection
+
+    func selectMessage(_ direction: KeyboardMessageSelection.Direction) {
+        guard let viewModel, availability.settingsLoaded else { return }
+        viewModel.keyboardSelectedMessageID = KeyboardMessageSelection.move(
+            from: viewModel.keyboardSelectedMessageID,
+            in: viewModel.receivedMessages,
+            direction
+        )
+    }
+
+    func replyToSelectedMessage() {
+        guard let viewModel, availability.settingsLoaded,
+              let message = KeyboardMessageSelection.message(
+                for: viewModel.keyboardSelectedMessageID,
+                in: viewModel.receivedMessages
+              )
+        else { return }
+        viewModel.reply(to: message)
+        viewModel.keyboardSelectedMessageID = nil
+    }
+
     func open(_ tab: AppTab) {
         TabRouter.shared.open(tab)
     }
@@ -126,6 +148,20 @@ struct RadioCommands: Commands {
             Button("Stop all") { model.stopAll() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
                 .disabled(!state.canStopAll)
+
+            Divider()
+
+            Button("Select Previous Message") { model.selectMessage(.previous) }
+                .keyboardShortcut(.upArrow, modifiers: .option)
+                .disabled(!state.settingsLoaded)
+
+            Button("Select Next Message") { model.selectMessage(.next) }
+                .keyboardShortcut(.downArrow, modifiers: .option)
+                .disabled(!state.settingsLoaded)
+
+            Button("Reply to Selected Message") { model.replyToSelectedMessage() }
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!state.settingsLoaded)
         }
 
         CommandGroup(after: .sidebar) {

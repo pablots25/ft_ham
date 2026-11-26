@@ -17,6 +17,9 @@ struct WaterfallView: View {
 
     @State private var cursorX: CGFloat? = nil
     @State private var cursorFrequency: Double = 0
+    /// Last frequency under the mouse pointer. Not cleared when the pointer
+    /// leaves, because opening the context menu ends the hover.
+    @State private var pointerFrequency: Double?
     /// Hides the cursor a while after the finger lifts.
     @State private var cursorTimeout: Task<Void, Never>?
     @State private var touchStart: (time: Date, location: CGPoint)?
@@ -80,6 +83,28 @@ struct WaterfallView: View {
             .onAppear { syncSlotContextFlag() }
             .onChange(of: flags.values) { _ in syncSlotContextFlag() }
             .contentShape(Rectangle())
+            // With a mouse or trackpad (Mac, iPad) the cursor follows the
+            // pointer, so the frequency under it reads without a click.
+            .onContinuousHover { phase in
+                guard touchStart == nil else { return }
+                switch phase {
+                case .active(let location):
+                    cursorTimeout?.cancel()
+                    let w = max(geo.size.width, 1)
+                    let x = min(max(location.x, 0), w)
+                    cursorX = x
+                    cursorFrequency = viewModel.frequencyAtPixel(x: x, width: w)
+                    pointerFrequency = cursorFrequency
+                case .ended:
+                    cursorX = nil
+                }
+            }
+            .modifier(WaterfallPointerMenu(
+                isEnabled: RunningPlatform.isMac,
+                frequency: pointerFrequency,
+                isFT4: ft8ViewModel.isFT4,
+                setTXFrequency: { ft8ViewModel.frequency = $0 }
+            ))
             .gesture(
                 // One gesture, three outcomes: a drag shows the cursor (and,
                 // in adjust mode, moves the TX frequency with it); a tap
@@ -215,6 +240,40 @@ struct WaterfallView: View {
         Haptics.medium()
         ft8ViewModel.reply(to: message)
         return true
+    }
+}
+
+/// The secondary-click menu of the waterfall on a Mac: move the TX
+/// frequency to where the pointer is. On iPhone and iPad a long press on the
+/// waterfall replies to a label, so the menu is not added there.
+struct WaterfallPointerMenu: ViewModifier {
+    let isEnabled: Bool
+    /// The frequency under the pointer, if it is over the waterfall.
+    let frequency: Double?
+    let isFT4: Bool
+    let setTXFrequency: (Double) -> Void
+
+    /// The TX frequency for a pointer at `hz`, kept inside the passband so
+    /// the whole signal is decoded, and rounded to whole hertz.
+    static func txFrequency(forHz hz: Double, isFT4: Bool) -> Double {
+        hz.clamped(to: WaterfallViewModel.txFrequencyRange(isFT4: isFT4)).rounded()
+    }
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.contextMenu {
+                if let frequency {
+                    let tx = Self.txFrequency(forHz: frequency, isFT4: isFT4)
+                    Button {
+                        setTXFrequency(tx)
+                    } label: {
+                        Label("Set TX Frequency to \(Int(tx)) Hz", systemImage: "scope")
+                    }
+                }
+            }
+        } else {
+            content
+        }
     }
 }
 

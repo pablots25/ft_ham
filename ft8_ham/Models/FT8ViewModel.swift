@@ -120,6 +120,11 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     /// Whether TX audio may start while the app is in the background. Only a
     /// Mac keeps the audio engine running there. Tests replace it.
     internal var keepsRadioRunningInBackground: @MainActor () -> Bool = { BackgroundOperationPolicy.current }
+    /// Holds off App Nap and idle sleep on a Mac while RX or TX runs.
+    /// Tests replace it.
+    @MainActor internal lazy var systemActivity = SystemActivityAssertion()
+    /// Set once the "built-in microphone" warning has been shown.
+    internal var hasWarnedAboutMacAudioInput = false
 
     // MARK: - Free-text TX loop
     /// Transmit `freeTextMessage` on every my-turn slot until stopped.
@@ -167,6 +172,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     // MARK: - Published Properties
     @Published var decodedMessage: FT8Message?
     @Published var receivedMessages: [FT8Message] = []
+    /// The received message picked with the keyboard (Option-Up/Down),
+    /// replied to with Command-Return. See `KeyboardMessageSelection`.
+    @Published var keyboardSelectedMessageID: UUID?
     @Published var transmittedMessages: [FT8Message] = []
     @Published var qsoList: [LogEntry] = []
     @Published var audioError: String?
@@ -295,7 +303,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     
     
     // MARK: - AppStorage Properties
-    @AppStorage("viewType") var selectedViewMode = ViewMode.vertical
+    @AppStorage("viewType") var selectedViewMode = ViewMode.defaultMode(
+        isMac: RunningPlatform.isMac
+    )
     @AppStorage("autoRXAtStart") var autoRXAtStart = false
     @AppStorage("autoSequencingEnabled") var autoSequencingEnabled: Bool = true
     @AppStorage("decodeSelfTXMessages") var decodeSelfTXMessages: Bool = false
@@ -823,10 +833,26 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
 
         if enabled {
             configureLocationManager()
+            // Turning the switch on is the user asking for their location, so
+            // ask for access here. Before, nothing asked unless onboarding had.
+            if Self.shouldRequestLocationAuthorization(
+                autoLocator: enabled,
+                status: locationManager.authorizationStatus
+            ) {
+                appLogger.info("Requesting location authorization for auto locator")
+                locationManager.requestWhenInUseAuthorization()
+            }
         } else {
             locationManager.stopUpdatingLocation()
             appLogger.info("Switched locator source to manual")
         }
+    }
+
+    nonisolated static func shouldRequestLocationAuthorization(
+        autoLocator: Bool,
+        status: CLAuthorizationStatus
+    ) -> Bool {
+        autoLocator && status == .notDetermined
     }
 
     // MARK: - CLLocationManagerDelegate

@@ -40,6 +40,11 @@ actor SlotManager {
     /// Minimum safe distance (seconds) from a slot boundary to allow scheduling.
     /// If we are closer than this to the NEXT boundary, we skip an entire slot.
     private let boundaryJitterThreshold: Double = 0.05
+
+    /// Residual wall-clock sleeps after an early monotonic wake-up.
+    static let maxResidualSleeps = 5
+    /// Extra time added to each residual sleep so it lands just past the target.
+    static let residualSleepPadding: Double = 0.001
     
     // MARK: - Core Logic
     
@@ -131,6 +136,20 @@ actor SlotManager {
         // Sleep using monotonic clock for stability
         try await monotonicClock.sleep(until: targetInstant)
         
+        // The monotonic and wall clocks drift apart (NTP slews the wall
+        // clock), so the anchored instant can come a few ms before the wall
+        // clock reaches the target. Returning early makes the caller compute
+        // the same slot again and spin until the boundary, so sleep the rest
+        // on the wall clock and re-anchor.
+        var remaining = targetWallClock.timeIntervalSince(AppClock.now())
+        var attempts = 0
+        while remaining > 0, attempts < Self.maxResidualSleeps {
+            anchor = nil
+            try await Task.sleep(nanoseconds: UInt64((remaining + Self.residualSleepPadding) * 1_000_000_000))
+            remaining = targetWallClock.timeIntervalSince(AppClock.now())
+            attempts += 1
+        }
+
         // Verify we didn't drift too much
         let actualWallClock = AppClock.now()
         let drift = actualWallClock.timeIntervalSince(targetWallClock)
@@ -142,6 +161,23 @@ actor SlotManager {
         }
     }
     
+    /// The slot to wait for when `candidate` is not after the last handled
+    /// slot, or nil when `candidate` is already a new slot.
+    nonisolated static func slot(after lastHandled: Int, ifNotPast candidate: SlotInfo) -> Int? {
+        candidate.slotIndex > lastHandled ? nil : lastHandled + 1
+    }
+
+    /// Slot info for a given slot index.
+    func slotInfo(forIndex index: Int, isFT4: Bool) -> SlotInfo {
+        let cycleDuration: Double = isFT4 ? 7.5 : 15.0
+        return SlotInfo(
+            startTime: Date(timeIntervalSince1970: Double(index) * cycleDuration),
+            slotIndex: index,
+            isEven: index % 2 == 0,
+            isFT4: isFT4
+        )
+    }
+
     /// Manually reset the time anchor (useful for testing or after long suspend)
     func resetAnchor() {
         anchor = nil

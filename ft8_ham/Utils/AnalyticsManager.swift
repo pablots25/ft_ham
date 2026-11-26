@@ -96,6 +96,21 @@ enum AnalyticsParam {
 /// GA4 user properties. Values are at most 36 characters.
 enum AnalyticsUserProperty {
     static let isPremium = "is_premium"
+    /// Where the app runs: see `AnalyticsPlatform`.
+    static let platform = "platform"
+}
+
+/// Value of the `platform` user property. A Mac running the iPad build
+/// reports the `.pad` idiom, so it is told apart with `isiOSAppOnMac`.
+enum AnalyticsPlatform: String {
+    case iphone
+    case ipad
+    case mac
+
+    static func resolve(isMac: Bool, isPad: Bool) -> AnalyticsPlatform {
+        if isMac { return .mac }
+        return isPad ? .ipad : .iphone
+    }
 }
 
 /// Event names shared by the prompt helpers and their tests.

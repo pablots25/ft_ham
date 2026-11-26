@@ -22,6 +22,8 @@ final class RootUIState: ObservableObject {
     @Published var showFreeTextSheet: Bool = false
     @Published var settingsLoaded: Bool = false
     @Published var isFT4: Bool = false
+    /// Microphone access is off: RX runs but hears nothing.
+    @Published var showMicrophoneAccessAlert: Bool = false
 }
 
 /// State backing the "Confirm QSO logging" alert. Observed only by

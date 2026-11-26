@@ -76,3 +76,19 @@ extension View {
         ))
     }
 }
+
+// MARK: - Keyboard selection
+
+/// Outline drawn around the row picked with Option-Up/Down.
+struct KeyboardSelectionOutline: View {
+    let isSelected: Bool
+
+    var body: some View {
+        if isSelected {
+            RoundedRectangle(cornerRadius: 4)
+                .strokeBorder(Color.accentColor, lineWidth: 2)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}

@@ -20,6 +20,7 @@ struct ContentView: View {
     @EnvironmentObject private var flags: FeatureFlagManager
     @StateObject private var progressVM = ProgressViewModel()
     @ObservedObject private var prompts = InAppPrompts.shared
+    @ObservedObject private var macView = MacViewSettings.shared
     private let mapSettings = MapSettingsModel.shared
 
     init(viewModel: FT8ViewModel) {
@@ -77,6 +78,16 @@ struct ContentView: View {
                 MessageColorLegendView()
             }
             // 4) Premium revocation alert
+            .alert("Microphone access is off", isPresented: $root.showMicrophoneAccessAlert) {
+                Button("Open Settings") {
+                    if let url = MicrophonePermission.settingsURL(isMac: RunningPlatform.isMac) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("FT Ham needs the microphone to hear your radio. Turn on microphone access for FT Ham in Settings.")
+            }
             .alert("Premium Access Removed", isPresented: $isPresentingRevocationAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -229,58 +240,56 @@ struct ContentView: View {
             let isIPad = UIDevice.current.userInterfaceIdiom == .pad
             let isLandscape = geo.size.width > geo.size.height
 
-            VStack(spacing: 0) {
-                // MARK: - Header
-
-                if isIPad {
-                    headerIPad
-                } else if isLandscape {
-                    headerLandscape
+            Group {
+                if MacLayoutPolicy.usesSidebar(isMac: RunningPlatform.isMac) {
+                    // On a Mac: a sidebar instead of the tab bar, with the
+                    // header above the selected section only.
+                    // The sidebar collapses with its own toggle, the View
+                    // menu (Ctrl-Cmd-S) or the header button, and the detail
+                    // column takes the full width. The detail navigation bar
+                    // stays hidden to give the header and dashboard the full
+                    // height, so the header offers the way back.
+                    NavigationSplitView(columnVisibility: sidebarVisibility) {
+                        List(AppTab.allCases, selection: sidebarSelection) { tab in
+                            Label(tab.title, systemImage: tab.systemImage)
+                                .tag(tab)
+                        }
+                        .navigationTitle("FT Ham")
+                        .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
+                    } detail: {
+                        VStack(spacing: 0) {
+                            headerMac
+                            tabContent(AppTab(rawValue: selectedTab) ?? .transmissions)
+                        }
+                        .toolbar(.hidden, for: .navigationBar)
+                    }
+                    .navigationSplitViewStyle(.balanced)
                 } else {
-                    headerPortrait(geo: geo)
-                }
+                    VStack(spacing: 0) {
+                        // MARK: - Header
 
-                // MARK: - TabView
-                // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
-                // toolbar items, or deep navigation (Logbook, Configuration) are wrapped.
-                // Tabs 0-2 use direct views without navigation chrome.
-                
-                TabView(selection: $selectedTab) {
-                    
-                    TransmissionRootView()
-                        .tabItem {
-                            Label("TX/RX", systemImage: "antenna.radiowaves.left.and.right")
-                        }
-                        .tag(0)
-                        .environmentObject(mapSettings)
-
-                    FullScreenWaterfallView()
-                        .tabItem { Label("Waterfall", systemImage: "waveform") }
-                        .tag(1)
-                    MapTabView(isSelected: selectedTab == 2)
-                    .tabItem { Label("Map", systemImage: "map.fill") }
-                    .tag(2)
-                    
-                    NavigationStack {
-                        LogbookView()
-                    }
-                    .tabItem { Label("Logbook", systemImage: "book") }
-                    .tag(3)
-                    NavigationStack {
-                        if flags.isEnabled(.newConfigView) {
-                            ConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
-                                .navigationTitle("Configuration")
-                                .navigationBarTitleDisplayMode(.inline)
+                        if isIPad {
+                            headerIPad
+                        } else if isLandscape {
+                            headerLandscape
                         } else {
-                            LegacyConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
-                                .navigationTitle("Configuration")
-                                .navigationBarTitleDisplayMode(.inline)
+                            headerPortrait(geo: geo)
+                        }
+
+                        // MARK: - TabView
+                        // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
+                        // toolbar items, or deep navigation (Logbook, Configuration) are wrapped.
+                        // Tabs 0-2 use direct views without navigation chrome.
+
+                        TabView(selection: $selectedTab) {
+                            ForEach(AppTab.allCases) { tab in
+                                tabContent(tab)
+                                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                                    .tag(tab.rawValue)
+                            }
                         }
                     }
-                    .tabItem { Label("Configuration", systemImage: "gearshape") }
-                    .tag(4)
                 }
-
             }
             .alert("Callsign and Locator not configured", isPresented: $showConfigAlert) {
                 Button("OK") {
@@ -307,6 +316,56 @@ struct ContentView: View {
         }
     }
     
+    /// The Mac sidebar's visibility, kept in `MacViewSettings` so the View
+    /// menu can toggle it and the choice survives a relaunch.
+    private var sidebarVisibility: Binding<NavigationSplitViewVisibility> {
+        Binding(
+            get: { MacLayoutPolicy.splitVisibility(showsSidebar: macView.showsSidebar) },
+            set: { macView.showsSidebar = MacLayoutPolicy.showsSidebar(for: $0) }
+        )
+    }
+
+    /// The sidebar selection, stored as the same tab index the tab bar uses.
+    private var sidebarSelection: Binding<AppTab?> {
+        Binding(
+            get: { AppTab(rawValue: selectedTab) },
+            set: { if let tab = $0 { selectedTab = tab.rawValue } }
+        )
+    }
+
+    /// One section of the app, shared by the tab bar and the Mac sidebar.
+    /// Its `screen_view` comes from `trackSelectedTab`, driven by
+    /// `selectedTab` (the sidebar sets it too), not from each section's
+    /// `onAppear`.
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .transmissions:
+            TransmissionRootView()
+                .environmentObject(mapSettings)
+        case .waterfall:
+            FullScreenWaterfallView()
+        case .map:
+            MapTabView(isSelected: selectedTab == AppTab.map.rawValue)
+        case .logbook:
+            NavigationStack {
+                LogbookView()
+            }
+        case .configuration:
+            NavigationStack {
+                if flags.isEnabled(.newConfigView) {
+                    ConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
+                        .navigationTitle("Configuration")
+                        .navigationBarTitleDisplayMode(.inline)
+                } else {
+                    LegacyConfigurationView(shouldScrollToDonations: $shouldScrollToDonations)
+                        .navigationTitle("Configuration")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+            }
+        }
+    }
+
     // MARK: - Prompt sequencing helpers
     /// Anything on screen, or due, that a first-run tutorial must not cover:
     /// launch covers, the settings alert, the Messages Guide (shown or still
@@ -491,6 +550,10 @@ struct ContentView: View {
                     // Its screen_view comes from the tab (`trackSelectedTab`).
                     IpadDashboardView()
                         .environmentObject(mapSettings)
+                } else if ViewMode.dashboardFallback(isMac: RunningPlatform.isMac) == .vertical {
+                    // Mac without Premium (or with the flag off): the wide
+                    // vertical layout.
+                    TransmissionView()
                 } else {
                     // Fallback to separated view if dashboard is disabled
                     SeparatedTransmissionRootView()
@@ -604,6 +667,35 @@ struct ContentView: View {
     
     // MARK: - Header iPad
     
+    /// The Mac header: no app name (the window title and the sidebar
+    /// already show it), compact, and the slot bar takes the free width.
+    private var headerMac: some View {
+        HStack(spacing: LayoutConstants.largePadding) {
+            if !macView.showsSidebar {
+                Button {
+                    withAnimation { macView.showsSidebar = true }
+                } label: {
+                    Image(systemName: "sidebar.left")
+                }
+                .buttonStyle(.borderless)
+                .help(Text("Show Sidebar"))
+                .accessibilityLabel(Text("Show Sidebar"))
+            }
+
+            StatusView()
+                .fixedSize()
+
+            progressBar
+                .frame(maxWidth: .infinity)
+
+            ClockView()
+                .fixedSize()
+        }
+        .padding(.horizontal, LayoutConstants.largePadding)
+        .padding(.vertical, 10)
+        .operatingChromeTypeSize()
+    }
+
     private var headerIPad: some View {
         HStack(spacing: LayoutConstants.largePadding) {
             Text("FT Ham")
