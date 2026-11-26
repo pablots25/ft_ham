@@ -85,6 +85,9 @@ final class LogSyncManager: ObservableObject {
     private let logger = AppLogger(category: "SYNC")
     private var qrzConfirmationTimer: Task<Void, Never>?
     private var lotwConfirmationTimer: Task<Void, Never>?
+    /// Latest confirmation checks, kept so unit tests can await them.
+    private(set) var confirmationCheckTask: Task<Void, Never>?
+    private(set) var lotwConfirmationCheckTask: Task<Void, Never>?
 
     private init() {
         loadPendingIDs()
@@ -221,21 +224,33 @@ final class LogSyncManager: ObservableObject {
     }
 
     /// QRZ and eQSL look back over the QRZ confirmation interval.
+    /// A service without credentials is skipped, so the check never reports
+    /// a `no_credentials` error for a service the user did not set up.
     private func checkQRZAndEQSLConfirmations() {
         let since = Date(timeIntervalSinceNow: -Double(qrzConfirmIntervalHours) * 3600)
-        Task {
-            let qrz = await qrzService.fetchConfirmations(since: since)
-            recordConfirmations(.qrzLogbook, response: qrz)
-            let eqsl = await eqslService.fetchConfirmations(since: since)
-            recordConfirmations(.eqslSync, response: eqsl)
+        let checkQRZ = qrzService.hasAPIKey
+        let checkEQSL = eqslService.hasCredentials
+        guard checkQRZ || checkEQSL else { return }
+        confirmationCheckTask = Task {
+            if checkQRZ {
+                let qrz = await qrzService.fetchConfirmations(since: since)
+                recordConfirmations(.qrzLogbook, response: qrz)
+            }
+            if checkEQSL {
+                let eqsl = await eqslService.fetchConfirmations(since: since)
+                recordConfirmations(.eqslSync, response: eqsl)
+            }
             logger.info("QRZ and eQSL confirmation check completed")
         }
     }
 
     /// LoTW looks back over its own confirmation interval.
+    /// Uploads only need the certificate, but confirmations need the LoTW
+    /// account login, so a certificate-only setup skips this check.
     private func checkLoTWConfirmations() {
+        guard lotwService.hasAccountCredentials else { return }
         let since = Date(timeIntervalSinceNow: -Double(lotwConfirmIntervalHours) * 3600)
-        Task {
+        lotwConfirmationCheckTask = Task {
             let lotw = await lotwService.fetchConfirmations(since: since)
             recordConfirmations(.lotwSync, response: lotw)
             logger.info("LoTW confirmation check completed")

@@ -663,6 +663,11 @@ struct DateRangeFilterView: View {
     @State private var localEnd: Date = Date()
 
     var body: some View {
+        screenContent.trackScreen(.logbookDateFilter)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             Form {
                 Section("Date Range") {

@@ -35,6 +35,11 @@ struct FreeTextTXView: View {
     }
 
     var body: some View {
+        screenContent.trackScreen(.freeTextTX)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             Form {
                 Section {
