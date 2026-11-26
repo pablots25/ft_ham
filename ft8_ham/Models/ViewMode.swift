@@ -17,10 +17,12 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
 
     var textKey: LocalizedStringKey { LocalizedStringKey(rawValue) }
 
-    /// The mode used until the operator picks one. iPad and Mac (the iPad
-    /// build reports the `.pad` idiom there) have room for the dashboard.
-    static func defaultMode(isPadOrMac: Bool) -> ViewMode {
-        isPadOrMac ? .dashboard : .vertical
+    /// The mode used until the operator picks one. A Mac window has room for
+    /// the dashboard. iPhone and iPad keep the vertical view they always had:
+    /// on an iPad without Premium (or with the flag off) a dashboard default
+    /// would fall back to the separated view, changing the layout on update.
+    static func defaultMode(isMac: Bool) -> ViewMode {
+        isMac ? .dashboard : .vertical
     }
 
     var isIPadOnly: Bool {

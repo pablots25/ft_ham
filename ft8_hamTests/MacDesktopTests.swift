@@ -458,6 +458,18 @@ final class CatConnectionStuckTests: XCTestCase {
         XCTAssertEqual(FTHamPremium.CatRigController.connectOutcome(for: .cancelled), false)
     }
 
+    /// The app stopped polling the rig while disconnected, so the backoff
+    /// alone brings CAT back after rigctld restarts. It used to grow to 60 s.
+    func testReconnectBackoffIsCappedAtTenSeconds() {
+        let delays = (0..<8).map { FTHamPremium.CatRigController.reconnectDelay(afterAttempts: $0) }
+        XCTAssertEqual(delays, [2, 4, 8, 10, 10, 10, 10, 10])
+        XCTAssertEqual(FTHamPremium.CatRigController.maxReconnectDelay, 10)
+    }
+
+    func testReconnectBackoffClampsNegativeAttempts() {
+        XCTAssertEqual(FTHamPremium.CatRigController.reconnectDelay(afterAttempts: -3), 2)
+    }
+
     func testInProgressStatesKeepWaiting() {
         XCTAssertNil(FTHamPremium.CatRigController.connectOutcome(for: .setup))
         XCTAssertNil(FTHamPremium.CatRigController.connectOutcome(for: .preparing))
@@ -562,12 +574,15 @@ final class MacTextSizeTests: XCTestCase {
 
 final class DefaultViewModeTests: XCTestCase {
 
-    func testIPadAndMacDefaultToDashboard() {
-        XCTAssertEqual(ViewMode.defaultMode(isPadOrMac: true), .dashboard)
+    func testMacDefaultsToDashboard() {
+        XCTAssertEqual(ViewMode.defaultMode(isMac: true), .dashboard)
     }
 
-    func testIPhoneKeepsVertical() {
-        XCTAssertEqual(ViewMode.defaultMode(isPadOrMac: false), .vertical)
+    /// iPhone and iPad keep the vertical default. A dashboard default on an
+    /// iPad without Premium fell back to the separated view, so free iPad
+    /// users who never picked a view saw a new layout after updating.
+    func testIPhoneAndIPadKeepVertical() {
+        XCTAssertEqual(ViewMode.defaultMode(isMac: false), .vertical)
     }
 }
 

@@ -54,6 +54,10 @@ struct LogbookView: View {
     /// `availableActivations` scans the whole logbook; cache it and refresh it
     /// together with the filtered list instead of computing it in `body`.
     @State private var cachedActivations: [(modifier: String, reference: String)] = []
+    /// The "first DXCC / first grid" QSOs, worked out with the filtered list.
+    /// Computing them in `body` walked the whole logbook every time the view
+    /// model published, which it does on every decode.
+    @State private var cachedFirsts = LogbookInsights.Firsts()
 
     // Statistics / Premium
     @State private var showStatistics = false
@@ -63,6 +67,7 @@ struct LogbookView: View {
 
     private func applyFilter() {
         cachedActivations = availableActivations
+        cachedFirsts = LogbookInsights.firsts(in: viewModel.qsoList)
         var source = viewModel.sortedQSOList
 
         // Date range filter
@@ -529,7 +534,7 @@ struct LogbookView: View {
 
     /// iPhone and iPad: the expandable list.
     private var entriesList: some View {
-        let firsts = LogbookInsights.firsts(in: viewModel.qsoList)
+        let firsts = cachedFirsts
         return List(selection: isSelecting ? $selectedIDs : nil) {
             filterBanners
 
@@ -582,6 +587,7 @@ struct LogbookView: View {
             LogbookTableView(
                 entries: filteredQSOs,
                 allEntries: viewModel.qsoList,
+                firsts: cachedFirsts,
                 displayLocalTime: $displayLocalTime,
                 selection: $selectedIDs,
                 onEdit: { editingEntry = $0 },

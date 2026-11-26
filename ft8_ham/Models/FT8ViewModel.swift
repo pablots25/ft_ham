@@ -304,7 +304,7 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     
     // MARK: - AppStorage Properties
     @AppStorage("viewType") var selectedViewMode = ViewMode.defaultMode(
-        isPadOrMac: UIDevice.current.userInterfaceIdiom == .pad
+        isMac: RunningPlatform.isMac
     )
     @AppStorage("autoRXAtStart") var autoRXAtStart = false
     @AppStorage("autoSequencingEnabled") var autoSequencingEnabled: Bool = true

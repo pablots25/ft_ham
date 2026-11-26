@@ -173,8 +173,10 @@ enum LogbookInsights {
 struct LogbookTableView: View {
     /// The QSOs shown, after search and filters.
     let entries: [LogEntry]
-    /// The whole logbook, for the summary and the "first" badges.
+    /// The whole logbook, for the summary.
     let allEntries: [LogEntry]
+    /// The "first" badges, worked out by the logbook with its filtered list.
+    let firsts: LogbookInsights.Firsts
     @Binding var displayLocalTime: Bool
     @Binding var selection: Set<UUID>
     let onEdit: (LogEntry) -> Void
@@ -197,7 +199,6 @@ struct LogbookTableView: View {
     @State private var isHoveringHandle = false
 
     var body: some View {
-        let firsts = LogbookInsights.firsts(in: allEntries)
         let sorted = entries.sorted(using: sortOrder)
 
         VStack(spacing: 0) {
