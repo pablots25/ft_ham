@@ -185,6 +185,14 @@ if ! $EXPORT_ONLY; then
     -destination 'generic/platform=iOS' \
     -archivePath "$ARCHIVE" \
     -allowProvisioningUpdates
+
+  # Release builds outside Archive report "X.Y.Z-dev" (set_marketing_version.py).
+  # An archive must carry the bare version, or App Store Connect rejects it.
+  if ! $DRY_RUN; then
+    archived="$(plutil -extract ApplicationProperties.CFBundleShortVersionString raw "$ARCHIVE/Info.plist")"
+    [[ "$archived" == "$VERSION" ]] || fail "the archive reports version $archived, expected $VERSION"
+    echo "Archive version: $archived"
+  fi
 else
   if [[ ! -d "$ARCHIVE" ]]; then
     found="$(ls -d "$HOME"/Library/Developer/Xcode/Archives/*/"ft8_ham-$VERSION-$BUILD.xcarchive" 2>/dev/null | tail -n 1 || true)"
