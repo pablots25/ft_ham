@@ -257,11 +257,15 @@ struct ContentView: View {
                         .navigationTitle("FT Ham")
                         .navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 260)
                     } detail: {
-                        VStack(spacing: 0) {
-                            headerMac
-                            tabContent(AppTab(rawValue: selectedTab) ?? .transmissions)
-                        }
-                        .toolbar(.hidden, for: .navigationBar)
+                        // The header is a bar the content scrolls under, as
+                        // a toolbar is. Stacked above it, scrolled rows were
+                        // cut flat at its edge.
+                        tabContent(AppTab(rawValue: selectedTab) ?? .transmissions)
+                            .safeAreaInset(edge: .top, spacing: 0) {
+                                headerMac
+                                    .background(.bar)
+                            }
+                            .toolbar(.hidden, for: .navigationBar)
                     }
                     .navigationSplitViewStyle(.balanced)
                 } else {
