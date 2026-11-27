@@ -32,6 +32,7 @@ struct GridMapViewWrapper: View {
     @State private var showMapLegend: Bool = false
     @State private var showHeardMeList: Bool = false
     @State private var showLocationAccessAlert: Bool = false
+    @State private var zoomStep: MapZoomStep?
     @Environment(\.openURL) private var openURL
 
     @ViewBuilder
@@ -76,12 +77,19 @@ struct GridMapViewWrapper: View {
                 isActive: isActive,
                 homeLocator: myLocator,
                 userTrackingMode: $userTrackingMode,
+                zoomStep: zoomStep,
                 onUserLocator: onUserLocator
             )
             .modifier(MapSafeAreaModifier())
 
             mapControlBar
                 .padding(10)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if RunningPlatform.isMac {
+                zoomButtons
+                    .padding(10)
+            }
         }
         .onAppear {
             if isHeardMeEnabled {
@@ -167,6 +175,33 @@ struct GridMapViewWrapper: View {
         .contentShape(Rectangle())
         .accessibilityLabel("Operators Online")
         .accessibilityIdentifier("button_presence")
+    }
+
+    /// Zoom buttons on a Mac, as in Maps. A mouse has no pinch.
+    private var zoomButtons: some View {
+        VStack(spacing: 0) {
+            Button {
+                zoomStep = MapZoomStep(zoomIn: true)
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 30, height: 28)
+            }
+            .help(Text("Zoom In"))
+            .accessibilityLabel(Text("Zoom In"))
+            Divider().frame(width: 20)
+            Button {
+                zoomStep = MapZoomStep(zoomIn: false)
+            } label: {
+                Image(systemName: "minus")
+                    .frame(width: 30, height: 28)
+            }
+            .help(Text("Zoom Out"))
+            .accessibilityLabel(Text("Zoom Out"))
+        }
+        .buttonStyle(.borderless)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.primary)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var mapControlBar: some View {
