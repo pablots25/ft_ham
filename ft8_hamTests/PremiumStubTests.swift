@@ -127,36 +127,33 @@ final class PSKReporterStubTests: XCTestCase {
         super.tearDown()
     }
 
-    // MARK: - report(_:testMode:)
+    // MARK: - submit(_:receiver:)
 
-    func test_report_doesNotCrash() {
-        let report = PSKReporterReport(
-            receiverCallsign: "EA4IQL",
+    private let receiver = PSKReporterReceiver(callsign: "EA4IQL", locator: "IN80", antenna: nil)
+
+    private func reception(snr: Int?) -> PSKReporterReception {
+        PSKReporterReception(
             senderCallsign: "K1ABC",
-            receiverLocator: "IN76",
-            frequencyHz: 14_074_000,
+            senderLocator: nil,
+            frequencyHz: 14_075_000,
             mode: .ft8,
-            snr: -10
+            snr: snr,
+            receivedAt: Date(),
+            band: "20m"
         )
-        // Should complete without crash or exception
-        sut.report(report, testMode: false)
     }
 
-    func test_report_doesNotIncrementStats() {
+    func test_submit_doesNotCrash() {
+        // Should complete without crash or exception
+        sut.submit([reception(snr: -10)], receiver: receiver)
+        sut.sendTestPacket(receiver: receiver)
+    }
+
+    func test_submit_doesNotIncrementStats() {
         let before = sut.stats
-        let report = PSKReporterReport(
-            receiverCallsign: "EA4IQL",
-            senderCallsign: "K1ABC",
-            receiverLocator: "IN76",
-            frequencyHz: 14_074_000,
-            mode: .ft8,
-            snr: 5
-        )
-        sut.report(report)
-        // Stats must remain unchanged — stub is a no-op
-        XCTAssertEqual(sut.stats.sent,       before.sent)
-        XCTAssertEqual(sut.stats.successful, before.successful)
-        XCTAssertEqual(sut.stats.errors,     before.errors)
+        sut.submit([reception(snr: 5), reception(snr: nil)], receiver: receiver)
+        // Stats must remain unchanged, the stub is a no-op
+        XCTAssertEqual(sut.stats, before)
     }
 
     // MARK: - flushPendingReports()

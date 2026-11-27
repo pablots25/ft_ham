@@ -150,8 +150,8 @@ final class UsageAnalytics {
             recordAction(event.service.feature, .configured)
         case .deleteCredentials, .deleteCertificate:
             recordAction(event.service.feature, .cleared)
-        case .connect, .upload, .fetchConfirmations:
-            // Successes are counted elsewhere (sync_upload, cat_session).
+        case .connect, .upload, .fetchConfirmations, .send:
+            // Successes are counted elsewhere (sync_upload, cat_session, psk_report_batch).
             break
         }
     }

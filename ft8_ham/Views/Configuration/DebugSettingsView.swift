@@ -194,7 +194,11 @@ struct DebugSettingsView: View {
                     .font(.headline)
 
                 #if canImport(FTHamPremium)
-                PSKReporterDebugView(isEnabled: viewModel.pskReporterEnabled, callsign: viewModel.callsign)
+                PSKReporterDebugView(
+                    isEnabled: viewModel.pskReporterEnabled,
+                    callsign: viewModel.callsign,
+                    receiver: viewModel.pskReporterReceiver.map(PremiumFeatures.premiumReceiver)
+                )
                 #else
                 PSKReporterDebugViewStub()
                 #endif

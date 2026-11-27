@@ -386,6 +386,13 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     internal var bandHopGateChanges: AnyPublisher<Void, Never> = FT8ViewModel.defaultBandHopGateChanges()
 
     @AppStorage("pskReporterEnabled") var pskReporterEnabled: Bool = false
+    /// Report FT8 / FT4 decodes. Both on by default once reporting is on.
+    @AppStorage("pskReporterFT8") var pskReporterFT8: Bool = true
+    @AppStorage("pskReporterFT4") var pskReporterFT4: Bool = true
+    /// Optional antenna description shown on the PSK Reporter map.
+    @AppStorage("pskReporterAntenna") var pskReporterAntenna: String = ""
+    /// The operator confirmed what reporting publishes.
+    @AppStorage("pskReporterPrivacyAccepted") var pskReporterPrivacyAccepted: Bool = false
     @AppStorage("cqIncludeGrid") var cqIncludeGrid: Bool = true
 
     // MARK: - QRZ Logbook Integration (Premium)

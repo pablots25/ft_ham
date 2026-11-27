@@ -29,11 +29,15 @@ public final class PSKReporterStub: @preconcurrency PSKReporterProtocol {
 
     nonisolated private init() {}
     
-    public func report(_ report: PSKReporterReport, testMode: Bool = false) {
+    public func submit(_ receptions: [PSKReporterReception], receiver: PSKReporterReceiver) {
         // NO-OP - premium feature not available
     }
     
     public func flushPendingReports() {
+        // NO-OP - premium feature not available
+    }
+
+    public func sendTestPacket(receiver: PSKReporterReceiver) {
         // NO-OP - premium feature not available
     }
 }
