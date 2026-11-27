@@ -1114,8 +1114,8 @@ final class LogbookInsightsTests: XCTestCase {
 
     func testTableDateLeavesOutTheUTCSuffix() {
         let date = Date(timeIntervalSince1970: 1_794_830_400)
-        XCTAssertEqual(LogbookInsights.dateText(date, local: false), "16 Nov 2026  12:00:00")
-        XCTAssertFalse(LogbookInsights.dateText(date, local: true).contains("UTC"))
+        XCTAssertEqual(LogbookInsights.timeText(date, local: false), "12:00:00")
+        XCTAssertFalse(LogbookInsights.timeText(date, local: true).contains("UTC"))
     }
 
     /// The expanded row on iPhone and iPad shows the map only for a QSO
@@ -1143,7 +1143,7 @@ final class LogbookInsightsTests: XCTestCase {
             LogbookInsights.minTableWidth,
             accuracy: 0.5
         )
-        XCTAssertEqual(LogbookInsights.minTableWidth, 948)
+        XCTAssertEqual(LogbookInsights.minTableWidth, 962)
     }
 
     func testDetailPanelPlacesAValidGridOnTheMap() {
@@ -1151,5 +1151,23 @@ final class LogbookInsightsTests: XCTestCase {
         XCTAssertNotNil(coordinate)
         XCTAssertEqual(coordinate?.latitude ?? 0, 40.5, accuracy: 0.6)
         XCTAssertNil(LogbookDetailPanel.coordinate(of: ""))
+    }
+}
+
+
+// MARK: - Mouse wheel zoom on the map
+
+final class MapWheelZoomTests: XCTestCase {
+    func testWheelUpZoomsIn() {
+        XCTAssertLessThan(GridMapView.wheelZoomDistance(1_000_000, wheelDelta: 20), 1_000_000)
+    }
+
+    func testWheelDownZoomsOut() {
+        XCTAssertGreaterThan(GridMapView.wheelZoomDistance(1_000_000, wheelDelta: -20), 1_000_000)
+    }
+
+    func testZoomStaysBetweenStreetAndWholeEarth() {
+        XCTAssertEqual(GridMapView.wheelZoomDistance(600, wheelDelta: 10_000), 500)
+        XCTAssertEqual(GridMapView.wheelZoomDistance(30_000_000, wheelDelta: -10_000), 40_000_000)
     }
 }
