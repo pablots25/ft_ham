@@ -28152,6 +28152,380 @@
           }
         }
       }
+    },
+    "Report FT8" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report FT8"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT8 melden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reportar FT8"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler FT8"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala FT8"
+          }
+        }
+      }
+    },
+    "Report FT4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report FT4"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT4 melden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reportar FT4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler FT4"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala FT4"
+          }
+        }
+      }
+    },
+    "Antenna (optional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antenna (optional)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antenne (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antena (opcional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antenne (facultatif)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antenna (facoltativo)"
+          }
+        }
+      }
+    },
+    "e.g. Dipole at 10 m" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Dipole at 10 m"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. Dipol auf 10 m"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p. ej. Dipolo a 10 m"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p. ex. Dipôle à 10 m"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "es. Dipolo a 10 m"
+          }
+        }
+      }
+    },
+    "Shown next to your station on the PSK Reporter map." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown next to your station on the PSK Reporter map."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird neben deiner Station auf der PSK-Reporter-Karte angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se muestra junto a tu estación en el mapa de PSK Reporter."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché à côté de votre station sur la carte PSK Reporter."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrato accanto alla tua stazione sulla mappa di PSK Reporter."
+          }
+        }
+      }
+    },
+    "Set your callsign and grid in Settings to send reports." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set your callsign and grid in Settings to send reports."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege Rufzeichen und Locator in den Einstellungen fest, um Berichte zu senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configura tu indicativo y tu locator en Ajustes para enviar reportes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définissez votre indicatif et votre locator dans les réglages pour envoyer des rapports."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta nominativo e locatore nelle Impostazioni per inviare i rapporti."
+          }
+        }
+      }
+    },
+    "Last sent %@ ago, %lld reports this session" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last sent %@ ago, %lld reports this session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt vor %1$@ gesendet, %2$lld Berichte in dieser Sitzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último envío hace %1$@, %2$lld reportes en esta sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernier envoi il y a %1$@, %2$lld rapports pendant cette session"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo invio %1$@ fa, %2$lld rapporti in questa sessione"
+          }
+        }
+      }
+    },
+    "Reports are sent every 5 minutes while you receive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reports are sent every 5 minutes while you receive."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berichte werden während des Empfangs alle 5 Minuten gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los reportes se envían cada 5 minutos mientras recibes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les rapports sont envoyés toutes les 5 minutes pendant la réception."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I rapporti vengono inviati ogni 5 minuti durante la ricezione."
+          }
+        }
+      }
+    },
+    "Share your receptions?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your receptions?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Empfänge teilen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Compartir tus recepciones?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager vos réceptions ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividere le tue ricezioni?"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva"
+          }
+        }
+      }
+    },
+    "FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham sendet die Stationen, die du dekodierst, an PSK Reporter: ihre Rufzeichen, Frequenz, Betriebsart und Signalstärke, zusammen mit deinem Rufzeichen, Locator und der App-Version. Jeder kann diese Berichte auf pskreporter.info sehen. Du kannst das jederzeit ausschalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham enviará a PSK Reporter las estaciones que decodifiques: sus indicativos, frecuencia, modo e intensidad de señal, junto con tu indicativo, tu locator y la versión de la app. Cualquiera puede ver estos reportes en pskreporter.info. Puedes desactivarlo en cualquier momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham enverra à PSK Reporter les stations que vous décodez : leurs indicatifs, fréquence, mode et force du signal, ainsi que votre indicatif, votre locator et la version de l'app. Tout le monde peut voir ces rapports sur pskreporter.info. Vous pouvez désactiver cette option à tout moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FT Ham invierà a PSK Reporter le stazioni che decodifichi: nominativi, frequenza, modo e intensità del segnale, insieme al tuo nominativo, al locatore e alla versione dell'app. Chiunque può vedere questi rapporti su pskreporter.info. Puoi disattivarlo in qualsiasi momento."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
