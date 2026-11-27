@@ -21,6 +21,10 @@ final class HeardMeStore: ObservableObject {
     static let maxInterval: TimeInterval = 30 * 60
     /// Keep the list usable on a 24 h query that returns thousands of rows.
     static let maxStations = 500
+    /// What every query asks for. The shown window filters it.
+    static let fetchWindow: HeardMeWindow = .twentyFourHours
+    /// `action` of the `service_error` event when a query fails.
+    static let fetchAction = "fetch"
 
     @Published private(set) var stations: [HeardMeStation] = []
     @Published private(set) var isLoading = false
@@ -32,28 +36,34 @@ final class HeardMeStore: ObservableObject {
     var window: HeardMeWindow {
         get { HeardMeWindow(rawValue: defaults.integer(forKey: Self.windowKey)) ?? .fifteenMinutes }
         set {
+            let changed = newValue != window
             objectWillChange.send()
             defaults.set(newValue.rawValue, forKey: Self.windowKey)
-            // A narrower window is a client-side filter over what we already have.
+            if changed {
+                analytics.recordAction(.heardMe, .selected, source: newValue.analyticsSource)
+            }
+            // Every query covers 24 h, so any window is a filter over what we have.
             stations = Self.filter(allStations, window: newValue, now: Date())
         }
     }
 
     private let fetcher: any ReceptionReportFetching
     private let defaults: UserDefaults
+    private let analytics: UsageAnalytics
     private let baseInterval: TimeInterval
     private var currentInterval: TimeInterval
     /// Everything from the last successful fetch, before the window filter.
     private var allStations: [HeardMeStation] = []
-    private var fetchedWindow: HeardMeWindow?
 
     init(
         fetcher: any ReceptionReportFetching = PSKReporterRetrieveClient(),
         defaults: UserDefaults = .standard,
-        minInterval: TimeInterval = 5 * 60
+        minInterval: TimeInterval = 5 * 60,
+        analytics: UsageAnalytics = .shared
     ) {
         self.fetcher = fetcher
         self.defaults = defaults
+        self.analytics = analytics
         self.baseInterval = minInterval
         self.currentInterval = minInterval
         // Survive relaunches so a restart cannot bypass the rate limit.
@@ -97,24 +107,24 @@ final class HeardMeStore: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        // The window we ask for must cover the one shown; 24 h covers both.
-        let requested = window
         let now = Date()
         lastFetch = now
         defaults.set(now, forKey: Self.lastFetchKey)
 
         do {
-            let reports = try await fetcher.fetch(senderCallsign: call, window: requested)
+            // Always ask for the widest window: switching windows is then a
+            // client-side filter, and widening never waits for the rate limit.
+            let reports = try await fetcher.fetch(senderCallsign: call, window: Self.fetchWindow)
             currentInterval = baseInterval
             allStations = Self.group(reports, myLocator: myLocator, now: now)
-            fetchedWindow = requested
             stations = Self.filter(allStations, window: window, now: now)
             lastError = nil
-        } catch PSKReporterRetrieveError.rateLimited {
-            currentInterval = min(currentInterval * 2, Self.maxInterval)
-            lastError = String(localized: "PSK Reporter is busy, trying again later")
         } catch {
-            lastError = String(describing: error)
+            if case PSKReporterRetrieveError.rateLimited = error {
+                currentInterval = min(currentInterval * 2, Self.maxInterval)
+            }
+            lastError = Self.message(for: error)
+            analytics.recordServiceError(.heardMe, action: Self.fetchAction, error: error)
         }
         nextAllowedFetch = now.addingTimeInterval(currentInterval)
     }
@@ -163,6 +173,24 @@ final class HeardMeStore: ObservableObject {
         let cutoff = now.addingTimeInterval(-window.seconds)
         return stations.filter { $0.lastHeard >= cutoff }
     }
+
+    /// What the list shows when a query fails. Never the raw error text.
+    static func message(for error: Error) -> String {
+        switch error {
+        case PSKReporterRetrieveError.rateLimited:
+            return String(localized: "PSK Reporter is busy, trying again later")
+        case PSKReporterRetrieveError.noCallsign:
+            return String(localized: "Set your callsign to see who hears you")
+        case let urlError as URLError where Self.offlineCodes.contains(urlError.code):
+            return String(localized: "No internet connection")
+        default:
+            return String(localized: "Could not reach PSK Reporter, try again later")
+        }
+    }
+
+    private static let offlineCodes: Set<URLError.Code> = [
+        .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff,
+    ]
 
     static func format(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded(.up))

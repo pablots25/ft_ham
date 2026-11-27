@@ -134,17 +134,17 @@ struct GridMapViewWrapper: View {
                 Label(mapSettings.showHeardMe ? "Hide stations that heard me" : "Show stations that heard me",
                       systemImage: mapSettings.showHeardMe ? "eye.slash" : "eye")
             }
-            ForEach(HeardMeWindow.allCases) { window in
-                Button {
-                    heardMe.window = window
-                } label: {
-                    if heardMe.window == window {
-                        Label(window.title, systemImage: "checkmark")
-                    } else {
-                        Text(window.title)
-                    }
+            Picker(selection: Binding(
+                get: { heardMe.window },
+                set: { heardMe.window = $0 }
+            )) {
+                ForEach(HeardMeWindow.allCases) { window in
+                    Text(window.title).tag(window)
                 }
+            } label: {
+                Label("Window", systemImage: "clock")
             }
+            .pickerStyle(.menu)
         }
         .accessibilityLabel("Stations that heard you")
         .accessibilityIdentifier("button_heardMe")

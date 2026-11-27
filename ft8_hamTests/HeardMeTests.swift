@@ -104,20 +104,30 @@ final class MaidenheadGridCenterTests: XCTestCase {
 final class HeardMeStoreTests: XCTestCase {
 
     private var defaults: UserDefaults!
+    private var logger: MockAnalyticsLogger!
+    private var analytics: UsageAnalytics!
 
     override func setUp() {
         super.setUp()
         defaults = UserDefaults(suiteName: "HeardMeStoreTests")!
         defaults.removePersistentDomain(forName: "HeardMeStoreTests")
+        logger = MockAnalyticsLogger()
+        analytics = UsageAnalytics(logger: logger, isOptedIn: { true }, defaults: defaults, now: { Date() })
     }
 
     override func tearDown() {
         defaults.removePersistentDomain(forName: "HeardMeStoreTests")
+        analytics = nil
+        logger = nil
         super.tearDown()
     }
 
     private func store(_ fetcher: MockReceptionReportFetcher, minInterval: TimeInterval = 300) -> HeardMeStore {
-        HeardMeStore(fetcher: fetcher, defaults: defaults, minInterval: minInterval)
+        HeardMeStore(fetcher: fetcher, defaults: defaults, minInterval: minInterval, analytics: analytics)
+    }
+
+    private var serviceErrors: [MockAnalyticsLogger.Event] {
+        logger.events(named: "service_error")
     }
 
     func test_group_aggregatesByReceiverSortedByDistance() {
@@ -210,6 +220,179 @@ final class HeardMeStoreTests: XCTestCase {
         XCTAssertEqual(s.stations.map(\.callsign), ["NEW"])
         XCTAssertEqual(fetcher.calls.count, 1)
         XCTAssertEqual(defaults.integer(forKey: HeardMeStore.windowKey), HeardMeWindow.fifteenMinutes.rawValue)
+    }
+
+    // MARK: - Window always fetched at 24 h
+
+    func test_refresh_alwaysAsksForTheWidestWindow() async {
+        let fetcher = MockReceptionReportFetcher(result: .success([]))
+        let s = store(fetcher)
+        s.window = .fifteenMinutes
+        await s.refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(fetcher.calls.map(\.window), [.twentyFourHours])
+    }
+
+    func test_widenWindowAfterNarrowFetch_showsOlderStationsWithoutRefetch() async {
+        let fetcher = MockReceptionReportFetcher(result: .success([
+            report("OLD", locator: "JO62", age: 3600),
+            report("NEW", locator: "IO91", age: 60),
+        ]))
+        let s = store(fetcher)
+        s.window = .fifteenMinutes
+        await s.refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(s.stations.map(\.callsign), ["NEW"])
+
+        s.window = .twentyFourHours
+        XCTAssertEqual(Set(s.stations.map(\.callsign)), ["OLD", "NEW"])
+        XCTAssertEqual(fetcher.calls.count, 1, "widening must not need another query")
+    }
+
+    // MARK: - Adjustable window
+
+    func test_windows_areOrderedAndWithin24Hours() {
+        let seconds = HeardMeWindow.allCases.map(\.rawValue)
+        XCTAssertEqual(seconds, seconds.sorted(), "menu order is shortest first")
+        XCTAssertEqual(HeardMeWindow.allCases.last, HeardMeStore.fetchWindow, "the fetch covers every window")
+        XCTAssertEqual(seconds, [900, 1_800, 3_600, 10_800, 21_600, 43_200, 86_400])
+    }
+
+    func test_storedWindowsFromOlderVersions_stillLoad() {
+        XCTAssertEqual(HeardMeWindow(rawValue: 900), .fifteenMinutes)
+        XCTAssertEqual(HeardMeWindow(rawValue: 86_400), .twentyFourHours)
+    }
+
+    func test_unknownStoredWindow_fallsBackTo15Minutes() {
+        defaults.set(1234, forKey: HeardMeStore.windowKey)
+        XCTAssertEqual(store(MockReceptionReportFetcher(result: .success([]))).window, .fifteenMinutes)
+    }
+
+    func test_eachWindow_filtersByItsOwnCutoff() async {
+        let fetcher = MockReceptionReportFetcher(result: .success([
+            report("M20", locator: "JO62", age: 20 * 60),
+            report("H2", locator: "IO91", age: 2 * 3600),
+            report("H10", locator: "JN58", age: 10 * 3600),
+            report("H20", locator: "IN73", age: 20 * 3600),
+        ]))
+        let s = store(fetcher)
+        await s.refresh(callsign: "EA4IQL", myLocator: "IN80")
+
+        let expected: [HeardMeWindow: Set<String>] = [
+            .fifteenMinutes: [],
+            .thirtyMinutes: ["M20"],
+            .oneHour: ["M20"],
+            .threeHours: ["M20", "H2"],
+            .sixHours: ["M20", "H2"],
+            .twelveHours: ["M20", "H2", "H10"],
+            .twentyFourHours: ["M20", "H2", "H10", "H20"],
+        ]
+        for window in HeardMeWindow.allCases {
+            s.window = window
+            XCTAssertEqual(Set(s.stations.map(\.callsign)), expected[window], "\(window)")
+        }
+        XCTAssertEqual(fetcher.calls.count, 1)
+    }
+
+    func test_window_persists() {
+        let s = store(MockReceptionReportFetcher(result: .success([])))
+        s.window = .sixHours
+        XCTAssertEqual(store(MockReceptionReportFetcher(result: .success([]))).window, .sixHours)
+    }
+
+    func test_changingWindow_sendsSelectedAction() {
+        let s = store(MockReceptionReportFetcher(result: .success([])))
+        s.window = .threeHours
+
+        let actions = logger.events(named: "feature_action")
+        XCTAssertEqual(actions.count, 1)
+        XCTAssertEqual(actions.first?.string("feature"), AnalyticsFeature.heardMe.rawValue)
+        XCTAssertEqual(actions.first?.string("action"), FeatureAction.selected.rawValue)
+        XCTAssertEqual(actions.first?.string("source"), "3h")
+    }
+
+    func test_pickingTheSameWindow_sendsNothing() {
+        let s = store(MockReceptionReportFetcher(result: .success([])))
+        s.window = .fifteenMinutes
+        XCTAssertTrue(logger.events(named: "feature_action").isEmpty)
+    }
+
+    func test_analyticsSources_areUniqueAndShort() {
+        let sources = HeardMeWindow.allCases.map(\.analyticsSource)
+        XCTAssertEqual(Set(sources).count, sources.count)
+        XCTAssertTrue(sources.allSatisfy { $0.count <= 3 })
+    }
+
+    // MARK: - Error messages
+
+    func test_httpError_showsFriendlyMessageNotRawError() async {
+        let fetcher = MockReceptionReportFetcher(result: .failure(PSKReporterRetrieveError.http(500)))
+        let s = store(fetcher)
+        await s.refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(s.lastError, String(localized: "Could not reach PSK Reporter, try again later"))
+        XCTAssertFalse(s.lastError?.contains("http") ?? true)
+    }
+
+    func test_offline_showsNoInternetMessage() async {
+        let fetcher = MockReceptionReportFetcher(result: .failure(URLError(.notConnectedToInternet)))
+        let s = store(fetcher)
+        await s.refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(s.lastError, String(localized: "No internet connection"))
+    }
+
+    func test_message_mapsEveryErrorToCopy() {
+        XCTAssertEqual(HeardMeStore.message(for: PSKReporterRetrieveError.rateLimited),
+                       String(localized: "PSK Reporter is busy, trying again later"))
+        XCTAssertEqual(HeardMeStore.message(for: PSKReporterRetrieveError.noCallsign),
+                       String(localized: "Set your callsign to see who hears you"))
+        let generic = String(localized: "Could not reach PSK Reporter, try again later")
+        XCTAssertEqual(HeardMeStore.message(for: PSKReporterRetrieveError.parse), generic)
+        XCTAssertEqual(HeardMeStore.message(for: URLError(.timedOut)), generic)
+        XCTAssertEqual(HeardMeStore.message(for: NSError(domain: "x", code: 1)), generic)
+        XCTAssertEqual(HeardMeStore.message(for: URLError(.networkConnectionLost)),
+                       String(localized: "No internet connection"))
+    }
+
+    // MARK: - Service error telemetry
+
+    func test_failedFetch_sendsServiceError() async {
+        let fetcher = MockReceptionReportFetcher(result: .failure(PSKReporterRetrieveError.http(502)))
+        await store(fetcher).refresh(callsign: "EA4IQL", myLocator: "IN80")
+
+        XCTAssertEqual(serviceErrors.count, 1)
+        let event = serviceErrors.first
+        XCTAssertEqual(event?.string("feature"), AnalyticsFeature.heardMe.rawValue)
+        XCTAssertEqual(event?.string("action"), HeardMeStore.fetchAction)
+        XCTAssertEqual(event?.string("error_code"), UsageErrorCode.server)
+    }
+
+    func test_rateLimitedFetch_sendsRateLimitedCode() async {
+        let fetcher = MockReceptionReportFetcher(result: .failure(PSKReporterRetrieveError.rateLimited))
+        await store(fetcher).refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(serviceErrors.first?.string("error_code"), UsageErrorCode.rateLimited)
+    }
+
+    func test_networkFailure_sendsNetworkCode() async {
+        let fetcher = MockReceptionReportFetcher(result: .failure(URLError(.timedOut)))
+        await store(fetcher).refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertEqual(serviceErrors.first?.string("error_code"), UsageErrorCode.network)
+    }
+
+    func test_successfulFetch_sendsNoServiceError() async {
+        let fetcher = MockReceptionReportFetcher(result: .success([report("DL1ABC", locator: "JO62")]))
+        await store(fetcher).refresh(callsign: "EA4IQL", myLocator: "IN80")
+        XCTAssertTrue(serviceErrors.isEmpty)
+    }
+
+    func test_emptyCallsign_sendsNoServiceError() async {
+        let fetcher = MockReceptionReportFetcher(result: .success([]))
+        await store(fetcher).refresh(callsign: " ", myLocator: "IN80")
+        XCTAssertTrue(serviceErrors.isEmpty)
+    }
+
+    func test_errorCodes_forRetrieveErrors() {
+        XCTAssertEqual(UsageErrorCode.code(for: PSKReporterRetrieveError.noCallsign as Error), UsageErrorCode.notConfigured)
+        XCTAssertEqual(UsageErrorCode.code(for: PSKReporterRetrieveError.http(404) as Error), UsageErrorCode.server)
+        XCTAssertEqual(UsageErrorCode.code(for: PSKReporterRetrieveError.rateLimited as Error), UsageErrorCode.rateLimited)
+        XCTAssertEqual(UsageErrorCode.code(for: PSKReporterRetrieveError.parse as Error), UsageErrorCode.invalidResponse)
     }
 
     func test_format_isMinutesAndSeconds() {

@@ -179,6 +179,9 @@ enum UsageErrorCode {
     static let noPurchaseToRestore = "no_purchase_to_restore"
     static let storeError = "store_error"
     static let unknown = "unknown"
+    static let rateLimited = "rate_limited"
+    static let invalidResponse = "invalid_response"
+    static let notConfigured = "not_configured"
 
     static func code(for error: CloudLogbookSyncError) -> String {
         switch error {
@@ -197,6 +200,15 @@ enum UsageErrorCode {
         }
     }
 
+    static func code(for error: PSKReporterRetrieveError) -> String {
+        switch error {
+        case .noCallsign: return notConfigured
+        case .http: return server
+        case .rateLimited: return rateLimited
+        case .parse: return invalidResponse
+        }
+    }
+
     static func code(for error: PremiumError) -> String {
         switch error {
         case .productNotLoaded: return productNotLoaded
@@ -208,11 +220,12 @@ enum UsageErrorCode {
         }
     }
 
-    /// Any error thrown by iCloud sync, presence or the store.
+    /// Any error thrown by iCloud sync, presence, the store or PSK Reporter queries.
     static func code(for error: Error) -> String {
         if let error = error as? CloudLogbookSyncError { return code(for: error) }
         if let error = error as? PresenceError { return code(for: error) }
         if let error = error as? PremiumError { return code(for: error) }
+        if let error = error as? PSKReporterRetrieveError { return code(for: error) }
         if let error = error as? StoreKitError {
             if case .userCancelled = error { return userCancelled }
             return storeError
