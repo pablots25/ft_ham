@@ -1166,6 +1166,22 @@ final class MapWheelZoomTests: XCTestCase {
         XCTAssertGreaterThan(GridMapView.wheelZoomDistance(1_000_000, wheelDelta: -20), 1_000_000)
     }
 
+    func testZoomButtonsHalveOrDoubleTheDistance() {
+        XCTAssertEqual(GridMapView.steppedZoomDistance(1_000_000, zoomIn: true), 500_000)
+        XCTAssertEqual(GridMapView.steppedZoomDistance(1_000_000, zoomIn: false), 2_000_000)
+        XCTAssertEqual(GridMapView.steppedZoomDistance(30_000_000, zoomIn: false), 40_000_000)
+    }
+
+    func testOptionDragTurnsTheHeadingWithinACircle() {
+        XCTAssertEqual(GridMapView.rotatedHeading(10, dragDelta: 40), 350)
+        XCTAssertEqual(GridMapView.rotatedHeading(350, dragDelta: -40), 10)
+        XCTAssertEqual(GridMapView.rotatedHeading(90, dragDelta: 0), 90)
+    }
+
+    func testEachZoomPressIsNew() {
+        XCTAssertNotEqual(MapZoomStep(zoomIn: true), MapZoomStep(zoomIn: true))
+    }
+
     func testZoomStaysBetweenStreetAndWholeEarth() {
         XCTAssertEqual(GridMapView.wheelZoomDistance(600, wheelDelta: 10_000), 500)
         XCTAssertEqual(GridMapView.wheelZoomDistance(30_000_000, wheelDelta: -10_000), 40_000_000)
