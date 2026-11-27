@@ -3090,7 +3090,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "%1$lld QSO(s) imported, %2$lld skipped (duplicates)."
           }
         },
@@ -7867,7 +7867,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Delete %1$lld QSO%2$@?"
           }
         },
@@ -12124,7 +12124,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Import %1$lld QSO%2$@"
           }
         },
