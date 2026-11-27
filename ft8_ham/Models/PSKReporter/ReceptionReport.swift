@@ -25,7 +25,13 @@ struct ReceptionReport: Identifiable, Hashable, Sendable {
 
 /// How far back to ask PSK Reporter.
 enum HeardMeWindow: Int, CaseIterable, Identifiable {
+    // Raw values are seconds and are stored in UserDefaults: never renumber.
     case fifteenMinutes = 900
+    case thirtyMinutes = 1_800
+    case oneHour = 3_600
+    case threeHours = 10_800
+    case sixHours = 21_600
+    case twelveHours = 43_200
     case twentyFourHours = 86_400
 
     var id: Int { rawValue }
@@ -34,7 +40,25 @@ enum HeardMeWindow: Int, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .fifteenMinutes: return "Last 15 min"
+        case .thirtyMinutes: return "Last 30 min"
+        case .oneHour: return "Last hour"
+        case .threeHours: return "Last 3 h"
+        case .sixHours: return "Last 6 h"
+        case .twelveHours: return "Last 12 h"
         case .twentyFourHours: return "Last 24 h"
+        }
+    }
+
+    /// Coarse label for analytics (`source` of `feature_action`).
+    var analyticsSource: String {
+        switch self {
+        case .fifteenMinutes: return "15m"
+        case .thirtyMinutes: return "30m"
+        case .oneHour: return "1h"
+        case .threeHours: return "3h"
+        case .sixHours: return "6h"
+        case .twelveHours: return "12h"
+        case .twentyFourHours: return "24h"
         }
     }
 }
