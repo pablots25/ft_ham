@@ -400,3 +400,32 @@ final class MockAudioManagerTests: XCTestCase {
         XCTAssertEqual(sut.getCurrentInputGain(), 1.5, accuracy: 1e-9)
     }
 }
+
+/// Tests for `AudioManager.peakMagnitude(of:count:)`, the mic tap's peak meter.
+/// It returns the peak as a value so the tap block no longer captures a
+/// mutable `var` inside the `@Sendable` lock closure (Swift 6 error).
+final class AudioManagerPeakMagnitudeTests: XCTestCase {
+    func test_peakMagnitude_returnsLargestAbsoluteSample() {
+        let samples: [Float] = [0.1, -0.8, 0.5, -0.2]
+        let peak = samples.withUnsafeBufferPointer {
+            AudioManager.peakMagnitude(of: $0.baseAddress!, count: $0.count)
+        }
+        XCTAssertEqual(peak, 0.8, accuracy: 1e-6)
+    }
+
+    func test_peakMagnitude_onlyReadsTheGivenCount() {
+        let samples: [Float] = [0.1, 0.2, 0.9]
+        let peak = samples.withUnsafeBufferPointer {
+            AudioManager.peakMagnitude(of: $0.baseAddress!, count: 2)
+        }
+        XCTAssertEqual(peak, 0.2, accuracy: 1e-6)
+    }
+
+    func test_peakMagnitude_isZeroForSilenceAndEmptyBuffers() {
+        let silence = [Float](repeating: 0, count: 64)
+        silence.withUnsafeBufferPointer {
+            XCTAssertEqual(AudioManager.peakMagnitude(of: $0.baseAddress!, count: $0.count), 0)
+            XCTAssertEqual(AudioManager.peakMagnitude(of: $0.baseAddress!, count: 0), 0)
+        }
+    }
+}

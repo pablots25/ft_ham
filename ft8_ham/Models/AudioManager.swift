@@ -399,6 +399,15 @@ final class AudioManager: NSObject, AudioManaging {
         mode != sessionMode
     }
 
+    /// Largest absolute sample value in `samples[0..<count]`, or 0 when empty.
+    /// Returned as a value so the tap block captures an immutable `let`.
+    static func peakMagnitude(of samples: UnsafePointer<Float>, count: Int) -> Float {
+        guard count > 0 else { return 0 }
+        var peak: Float = 0
+        vDSP_maxmgv(samples, 1, &peak, vDSP_Length(count))
+        return peak
+    }
+
     /// `true` when the preferred sample rate differs from the app's.
     static func sessionSampleRateNeedsUpdate(preferredSampleRate: Double) -> Bool {
         preferredSampleRate != preferredSessionSampleRate
@@ -1032,8 +1041,7 @@ final class AudioManager: NSObject, AudioManaging {
                     let ptr = buffer.floatChannelData
                 else { return }
                 self.tapBufferCount.withLock { $0 &+= 1 }
-                var rawPeak: Float = 0
-                vDSP_maxmgv(ptr[0], 1, &rawPeak, vDSP_Length(buffer.frameLength))
+                let rawPeak = Self.peakMagnitude(of: ptr[0], count: Int(buffer.frameLength))
                 self.tapPeakLevel.withLock { $0 = max($0, rawPeak) }
 
                 let frameLength = Int(buffer.frameLength)
