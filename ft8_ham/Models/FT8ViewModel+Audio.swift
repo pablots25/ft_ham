@@ -273,49 +273,10 @@ extension FT8ViewModel {
             firstLoopRX = false
         }
         
-        // PSK Reporter integration: Report decoded RX messages
+        // PSK Reporter: queue this slot's valid receptions (sent later, off the main actor).
         if pskReporterEnabled {
-            reportToPSKReporterIfNeeded(from: result.messages)
+            reportToPSKReporter(result.messages)
         }
-    }
-    
-    // MARK: - PSK Reporter Integration
-    private func reportToPSKReporterIfNeeded(from messages: [FT8Message]) {
-        guard !callsign.isEmpty else {
-            rxLogger.debug("PSK Reporter: Skipping (no callsign configured)")
-            return
-        }
-        
-        let reportableMessages = messages.filter { !$0.isTX && $0.msgType != .internalTimestamp && $0.callsign != nil }
-        guard !reportableMessages.isEmpty else {
-            rxLogger.debug("PSK Reporter: No reportable messages in batch")
-            return
-        }
-        
-        rxLogger.info("PSK Reporter: Processing \(reportableMessages.count) messages for upload")
-        
-        for message in reportableMessages {
-            guard let senderCallsign = message.callsign, !senderCallsign.isEmpty else { continue }
-            
-            let frequencyHz = selectedBand.frequency(for: isFT4 ? .ft4 : .ft8) ?? 0
-            let offsetHz = UInt64(message.frequency)
-            let totalFreq = UInt64(frequencyHz) + offsetHz
-            
-            let mode: PSKReporterMode = isFT4 ? .ft4 : .ft8
-            let report = PSKReporterReport(
-                receiverCallsign: callsign,
-                senderCallsign: senderCallsign,
-                receiverLocator: locator,
-                frequencyHz: totalFreq,
-                mode: mode,
-                snr: Int(message.measuredSNR.rounded())
-            )
-            
-//            rxLogger.debug("PSK Reporter: Submitting \(senderCallsign) on \(band) @ \(totalFreq) Hz, SNR \(Int(message.measuredSNR.rounded()))")
-            PremiumFeatures.pskReporter.report(report, testMode: false)
-        }
-        
-        rxLogger.info("PSK Reporter: Submitted \(reportableMessages.count) reports")
     }
     
     /// Applies a QSO state-machine action.
