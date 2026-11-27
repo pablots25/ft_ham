@@ -126,6 +126,18 @@ struct GridMapView: UIViewRepresentable {
 
         context.coordinator.configureLocationManager()
 
+        // A mouse wheel zooms, as in Maps on a Mac. Trackpad scrolling and
+        // pinching keep the map's own pan and zoom.
+        if RunningPlatform.isMac {
+            let wheel = UIPanGestureRecognizer(
+                target: context.coordinator,
+                action: #selector(Coordinator.handleWheelZoom(_:))
+            )
+            wheel.allowedScrollTypesMask = .discrete
+            wheel.allowedTouchTypes = []
+            mapView.addGestureRecognizer(wheel)
+        }
+
         // MARK: - Native map buttons
 
         // Compass only — tracking is handled by the SwiftUI toolbar button via userTrackingMode binding
@@ -229,6 +241,18 @@ struct GridMapView: UIViewRepresentable {
 
         func attachMapView(_ mapView: MKMapView) {
             self.mapView = mapView
+        }
+
+        /// Zooms the map for a mouse wheel turn: up zooms in, down zooms out.
+        @objc func handleWheelZoom(_ recognizer: UIPanGestureRecognizer) {
+            guard let mapView, recognizer.state == .changed else { return }
+            let delta = recognizer.translation(in: mapView).y
+            recognizer.setTranslation(.zero, in: mapView)
+            let camera = mapView.camera.copy() as? MKMapCamera ?? mapView.camera
+            camera.centerCoordinateDistance = GridMapView.wheelZoomDistance(
+                camera.centerCoordinateDistance, wheelDelta: delta
+            )
+            mapView.setCamera(camera, animated: false)
         }
 
         func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -666,6 +690,16 @@ private extension Array {
 /// fully edge-to-edge behind it (Apple Maps pattern). On iOS 17 and earlier the tab bar
 /// is an opaque, fixed bar, so extending behind it causes UIKit layout conflicts; we
 /// limit expansion to the top and side edges only.
+extension GridMapView {
+    /// Camera distance after a mouse wheel turn of `wheelDelta` points.
+    /// Positive (wheel up) zooms in. Kept between street level and the
+    /// whole Earth.
+    static func wheelZoomDistance(_ distance: CLLocationDistance, wheelDelta: CGFloat) -> CLLocationDistance {
+        let factor = exp(-Double(wheelDelta) * 0.01)
+        return min(max(distance * factor, 500), 40_000_000)
+    }
+}
+
 struct MapSafeAreaModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
