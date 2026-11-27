@@ -148,6 +148,11 @@ enum FeatureStateCollector {
             states[.heardMe] = onOff(bool(Keys.mapShowHeardMe, default: true))
         }
 
+        // A screen, not a switch: available (`on`) or behind the paywall.
+        if context.isFlagEnabled(.enablePSKReporterDashboard) {
+            states[.pskReporterDashboard] = context.isPremium ? .on : .locked
+        }
+
         for (feature, state) in states {
             guard let premium = feature.premiumFeature else { continue }
             // A feature the remote flag hides is not reported at all.

@@ -41,6 +41,9 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Premium: PSK Reporter dashboard (who hears us, with a map) and the
+    /// main-screen reporting chip.
+    case enablePSKReporterDashboard
 
     var defaultValue: Bool {
         switch self {
@@ -69,7 +72,7 @@ enum FeatureFlag: String, CaseIterable {
             #else
             return false
             #endif
-        case .enableBandHopping, .enableICloudSync, .enablePresence:
+        case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePSKReporterDashboard:
             #if DEBUG
             return true
             #else

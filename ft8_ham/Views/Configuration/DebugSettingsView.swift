@@ -85,6 +85,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enablePSKReporterDashboard) },
+                    set: { flags.setOverride(.enablePSKReporterDashboard, value: $0) }
+                )) {
+                    Label("PSK Reporter Dashboard", systemImage: "chart.bar.doc.horizontal")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.controlsSheet) },
                     set: { flags.setOverride(.controlsSheet, value: $0) }
                 )) {

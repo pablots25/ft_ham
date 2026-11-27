@@ -48,7 +48,9 @@ final class ReceptionReportXMLParserTests: XCTestCase {
 
     func test_parse_readsReportsAndSkipsMalformedOnes() throws {
         let reports = try ReceptionReportXMLParser.parse(Data(fixture.utf8))
-        XCTAssertEqual(reports.map(\.receiverCallsign), ["DL1ABC", "G4XYZ"])
+        // BAD sent an invalid grid: kept, without one. NOTIME has no time: dropped.
+        XCTAssertEqual(reports.map(\.receiverCallsign), ["DL1ABC", "G4XYZ", "BAD"])
+        XCTAssertNil(reports[2].receiverLocator)
 
         let first = reports[0]
         XCTAssertEqual(first.receiverLocator, "JO62QM")

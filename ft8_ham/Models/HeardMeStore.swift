@@ -14,7 +14,7 @@ import CoreLocation
 /// minutes, doubling the wait while it answers with 429/503.
 @MainActor
 final class HeardMeStore: ObservableObject {
-    static let shared = HeardMeStore()
+    static let shared = HeardMeStore(cacheURL: HeardMeStore.defaultCacheURL)
 
     static let lastFetchKey = "heardMeLastFetch"
     static let windowKey = "heardMeWindow"
@@ -25,8 +25,26 @@ final class HeardMeStore: ObservableObject {
     static let fetchWindow: HeardMeWindow = .twentyFourHours
     /// `action` of the `service_error` event when a query fails.
     static let fetchAction = "fetch"
+    /// Reports kept in memory and on disk.
+    static let maxReports = 3_000
+    /// Automatic refresh: soon after we transmit, rarely otherwise.
+    static let activeRefreshInterval: TimeInterval = 5 * 60
+    static let idleRefreshInterval: TimeInterval = 15 * 60
+    /// How long after a transmission the active interval applies.
+    static let recentTransmissionWindow: TimeInterval = 30 * 60
+
+    /// Where the shared store keeps the last query, so a relaunch shows it at once.
+    static var defaultCacheURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("heardme.json")
+    }
 
     @Published private(set) var stations: [HeardMeStation] = []
+    /// Every report from the last 24 h, newest first, receivers without a
+    /// grid included. The dashboard filters and groups these itself.
+    @Published private(set) var reports: [ReceptionReport] = []
+    /// The callsign `reports` belong to.
+    @Published private(set) var reportsCallsign: String?
     @Published private(set) var isLoading = false
     @Published private(set) var lastFetch: Date?
     @Published private(set) var lastError: String?
@@ -50,6 +68,7 @@ final class HeardMeStore: ObservableObject {
     private let fetcher: any ReceptionReportFetching
     private let defaults: UserDefaults
     private let analytics: UsageAnalytics
+    private let cacheURL: URL?
     private let baseInterval: TimeInterval
     private var currentInterval: TimeInterval
     /// Everything from the last successful fetch, before the window filter.
@@ -59,9 +78,12 @@ final class HeardMeStore: ObservableObject {
         fetcher: any ReceptionReportFetching = PSKReporterRetrieveClient(),
         defaults: UserDefaults = .standard,
         minInterval: TimeInterval = 5 * 60,
-        analytics: UsageAnalytics = .shared
+        analytics: UsageAnalytics = .shared,
+        cacheURL: URL? = nil,
+        now: Date = Date()
     ) {
         self.fetcher = fetcher
+        self.cacheURL = cacheURL
         self.defaults = defaults
         self.analytics = analytics
         self.baseInterval = minInterval
@@ -70,6 +92,9 @@ final class HeardMeStore: ObservableObject {
         if let last = defaults.object(forKey: Self.lastFetchKey) as? Date {
             lastFetch = last
             nextAllowedFetch = last.addingTimeInterval(minInterval)
+        }
+        if let cacheURL, let cache = HeardMeCache.load(from: cacheURL, now: now) {
+            apply(cache.reports, callsign: cache.callsign, myLocator: cache.myLocator, now: now)
         }
     }
 
@@ -87,6 +112,31 @@ final class HeardMeStore: ObservableObject {
     /// Fetches only if the rate limit allows it; silent otherwise.
     func refreshIfAllowed(callsign: String, myLocator: String) {
         guard canFetch, !isLoading else { return }
+        Task { await refresh(callsign: callsign, myLocator: myLocator) }
+    }
+
+    /// The automatic refresh interval: short while we are on the air.
+    static func autoRefreshInterval(lastTransmission: Date?, now: Date) -> TimeInterval {
+        if let tx = lastTransmission, now.timeIntervalSince(tx) < recentTransmissionWindow {
+            return activeRefreshInterval
+        }
+        return idleRefreshInterval
+    }
+
+    /// Whether an automatic refresh should run now: never inside the rate
+    /// limit, at once for a new callsign, otherwise after the interval.
+    func isRefreshDue(callsign: String, lastTransmission: Date?, now: Date = Date()) -> Bool {
+        if let next = nextAllowedFetch, now < next { return false }
+        let call = callsign.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !call.isEmpty else { return false }
+        guard let last = lastFetch, reportsCallsign == call else { return true }
+        return now.timeIntervalSince(last) >= Self.autoRefreshInterval(lastTransmission: lastTransmission, now: now)
+    }
+
+    /// Fetches when an automatic refresh is due (screen shown, app back in
+    /// the foreground, or a periodic tick while the dashboard is open).
+    func refreshIfDue(callsign: String, myLocator: String, lastTransmission: Date?) {
+        guard !isLoading, isRefreshDue(callsign: callsign, lastTransmission: lastTransmission) else { return }
         Task { await refresh(callsign: callsign, myLocator: myLocator) }
     }
 
@@ -116,9 +166,12 @@ final class HeardMeStore: ObservableObject {
             // client-side filter, and widening never waits for the rate limit.
             let reports = try await fetcher.fetch(senderCallsign: call, window: Self.fetchWindow)
             currentInterval = baseInterval
-            allStations = Self.group(reports, myLocator: myLocator, now: now)
-            stations = Self.filter(allStations, window: window, now: now)
+            apply(reports, callsign: call, myLocator: myLocator, now: now)
             lastError = nil
+            if let cacheURL {
+                let cache = HeardMeCache(callsign: call, myLocator: myLocator, fetchedAt: now, reports: self.reports)
+                Task.detached(priority: .utility) { cache.save(to: cacheURL) }
+            }
         } catch {
             if case PSKReporterRetrieveError.rateLimited = error {
                 currentInterval = min(currentInterval * 2, Self.maxInterval)
@@ -127,6 +180,17 @@ final class HeardMeStore: ObservableObject {
             analytics.recordServiceError(.heardMe, action: Self.fetchAction, error: error)
         }
         nextAllowedFetch = now.addingTimeInterval(currentInterval)
+    }
+
+    private func apply(_ newReports: [ReceptionReport], callsign: String, myLocator: String, now: Date) {
+        let cutoff = now.addingTimeInterval(-Self.fetchWindow.seconds)
+        reports = Array(newReports
+            .filter { $0.flowStart >= cutoff }
+            .sorted { $0.flowStart > $1.flowStart }
+            .prefix(Self.maxReports))
+        reportsCallsign = callsign
+        allStations = Self.group(reports, myLocator: myLocator, now: now)
+        stations = Self.filter(allStations, window: window, now: now)
     }
 
     // MARK: - Pure helpers
@@ -142,13 +206,16 @@ final class HeardMeStore: ObservableObject {
         var stations: [HeardMeStation] = []
         stations.reserveCapacity(byReceiver.count)
         for (callsign, rows) in byReceiver {
-            // Use the most recent report's locator (portable receivers move).
+            // Use the most recent grid (portable receivers move). A receiver
+            // that never sent one cannot go on the map.
             guard let latest = rows.max(by: { $0.flowStart < $1.flowStart }),
-                  let center = MaidenheadGrid.center(for: latest.receiverLocator) else { continue }
+                  let located = rows.filter({ $0.receiverLocator != nil }).max(by: { $0.flowStart < $1.flowStart }),
+                  let locator = located.receiverLocator,
+                  let center = MaidenheadGrid.center(for: locator) else { continue }
             let distance = myCoordinate.map { distanceBetween($0, center) / 1000 }
             stations.append(HeardMeStation(
                 callsign: callsign,
-                locator: latest.receiverLocator,
+                locator: locator,
                 latitude: center.latitude,
                 longitude: center.longitude,
                 bestSNR: rows.compactMap(\.snr).max(),
@@ -195,5 +262,28 @@ final class HeardMeStore: ObservableObject {
     static func format(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded(.up))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// The last successful query, kept in Caches so a relaunch shows it at once.
+struct HeardMeCache: Codable, Equatable, Sendable {
+    var callsign: String
+    var myLocator: String
+    var fetchedAt: Date
+    var reports: [ReceptionReport]
+
+    /// Reads the cache, dropping reports older than the query window. Nil
+    /// when there is none, it cannot be read, or nothing in it is recent.
+    static func load(from url: URL, now: Date) -> HeardMeCache? {
+        guard let data = try? Data(contentsOf: url),
+              var cache = try? JSONDecoder().decode(HeardMeCache.self, from: data) else { return nil }
+        let cutoff = now.addingTimeInterval(-HeardMeWindow.twentyFourHours.seconds)
+        cache.reports.removeAll { $0.flowStart < cutoff }
+        return cache.reports.isEmpty ? nil : cache
+    }
+
+    func save(to url: URL) {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 }

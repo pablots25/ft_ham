@@ -337,6 +337,15 @@ struct SelectedTXMessageField: View {
 
 struct StatusView: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
+    @ObservedObject private var flags = FeatureFlagManager.shared
+    @ObservedObject private var premium = PremiumManager.shared
+
+    /// The chip opens a Premium screen, and says nothing while reporting is off.
+    private var showsPSKReporterChip: Bool {
+        flags.isEnabled(.enablePSKReporterDashboard)
+            && premium.isPremiumUnlocked
+            && viewModel.pskReporterEnabled
+    }
 
     // private var statusText: String {
     //     if viewModel.isTransmitting {
@@ -389,6 +398,11 @@ struct StatusView: View {
             // platform: it is about the radio link, not the current QSO.
             if viewModel.catEnabled {
                 CATStatusChip()
+                    .padding(.leading, 4)
+            }
+
+            if showsPSKReporterChip {
+                PSKReporterStatusChip()
                     .padding(.leading, 4)
             }
         }
