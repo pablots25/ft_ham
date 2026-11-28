@@ -243,7 +243,8 @@ struct GridMapView: UIViewRepresentable {
         // MARK: - Mouse and trackpad (Mac)
 
         /// The gestures of Maps on a Mac that an iPad map does not have:
-        /// - mouse wheel: zoom (trackpad scrolling still pans),
+        /// - scrolling zooms: a mouse wheel, a Magic Mouse swipe or two
+        ///   fingers up and down on a trackpad,
         /// - Option + double-click: zoom out (double-click zooms in),
         /// - Option + drag: rotate.
         /// Drag to pan, trackpad pinch to zoom and trackpad rotate are the
@@ -254,7 +255,7 @@ struct GridMapView: UIViewRepresentable {
 
         func installMacGestures(on mapView: MKMapView) {
             let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleWheelZoom(_:)))
-            wheel.allowedScrollTypesMask = .discrete
+            wheel.allowedScrollTypesMask = GridMapView.zoomScrollTypes
             wheel.allowedTouchTypes = []
             mapView.addGestureRecognizer(wheel)
 
@@ -274,8 +275,10 @@ struct GridMapView: UIViewRepresentable {
             for native in Self.gestureRecognizers(in: mapView) where native !== zoomOut && native !== rotate && native !== wheel {
                 if let tap = native as? UITapGestureRecognizer, tap.numberOfTapsRequired == 2 {
                     tap.require(toFail: zoomOut)
-                } else if native is UIPanGestureRecognizer {
-                    native.require(toFail: rotate)
+                } else if let pan = native as? UIPanGestureRecognizer {
+                    pan.require(toFail: rotate)
+                    // Scrolling zooms, so the map's own pans keep the drag.
+                    pan.allowedScrollTypesMask = []
                 }
             }
         }
@@ -773,6 +776,10 @@ extension GridMapView {
     static func wheelZoomDistance(_ distance: CLLocationDistance, wheelDelta: CGFloat) -> CLLocationDistance {
         clampedDistance(distance * exp(-Double(wheelDelta) * 0.01))
     }
+
+    /// The scrolling that zooms the map on a Mac: a mouse wheel sends
+    /// discrete steps, a Magic Mouse and a trackpad continuous ones.
+    static let zoomScrollTypes: UIScrollTypeMask = .all
 
     /// One step of the zoom buttons or Option + double-click: half or
     /// twice the distance.
