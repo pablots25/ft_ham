@@ -110,14 +110,22 @@ enum LogbookInsights {
     /// Minimum widths of the table columns, in column order. The panel can
     /// only grow into the room the table does not need.
     static let tableColumnMinWidths: [CGFloat] = [104, 80, 80, 50, 50, 124, 72, 72, 70, 120, 80]
-    /// Room the table needs besides its columns: cell padding and insets.
-    static let tableChromeWidth: CGFloat = 60
+    /// Room the table needs besides its columns: cell padding, the space
+    /// between columns and insets. Measured on a Mac: below this the table
+    /// centers its columns and cuts the first and the last.
+    static let tableChromeWidth: CGFloat = 120
     /// Width of the drag handle between the table and the panel.
     static let resizeHandleWidth: CGFloat = 11
 
     /// The narrowest the table can be with every column at its minimum.
     static var minTableWidth: CGFloat {
         tableColumnMinWidths.reduce(0, +) + tableChromeWidth
+    }
+
+    /// The width the table is laid out in: the room it has, or its
+    /// minimum width when that is more, and then it scrolls sideways.
+    static func tableContentWidth(available: CGFloat) -> CGFloat {
+        max(available, minTableWidth)
     }
 
     /// The panel width the operator asked for, kept between its minimum and
@@ -203,7 +211,7 @@ struct LogbookTableView: View {
         VStack(spacing: 0) {
             GeometryReader { geometry in
                 HStack(spacing: 0) {
-                    table(sorted, firsts: firsts)
+                    horizontallyScrolling(table(sorted, firsts: firsts))
                     if showsDetails {
                         resizeHandle(available: geometry.size.width)
                         LogbookDetailPanel(
@@ -328,6 +336,22 @@ struct LogbookTableView: View {
         // Editing is Return, the context menu or the detail panel.
         .contextMenu(forSelectionType: UUID.self) { ids in
             menu(for: ids)
+        }
+    }
+
+    /// Scrolls the table sideways when its columns do not fit, instead of
+    /// cutting the first and last columns. When they fit, the columns share
+    /// the width and nothing scrolls.
+    private func horizontallyScrolling<Content: View>(_ table: Content) -> some View {
+        GeometryReader { proxy in
+            ScrollView(.horizontal) {
+                table
+                    .frame(
+                        width: LogbookInsights.tableContentWidth(available: proxy.size.width),
+                        height: proxy.size.height
+                    )
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
     }
 
