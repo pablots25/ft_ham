@@ -266,6 +266,7 @@ struct ContentView: View {
                                     .background(.bar)
                             }
                             .toolbar(.hidden, for: .navigationBar)
+                            .macDetailBesideSidebar()
                     }
                     .navigationSplitViewStyle(.balanced)
                 } else {
