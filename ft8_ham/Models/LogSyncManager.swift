@@ -88,8 +88,13 @@ final class LogSyncManager: ObservableObject {
     /// Latest confirmation checks, kept so unit tests can await them.
     private(set) var confirmationCheckTask: Task<Void, Never>?
     private(set) var lotwConfirmationCheckTask: Task<Void, Never>?
+    /// True once StoreKit has answered and found no Premium. Uploads and
+    /// confirmation checks then stay idle even if their settings are still
+    /// on, as they are after Premium was lost while the app was closed.
+    private let isPremiumBlocked: @MainActor () -> Bool
 
     private init() {
+        isPremiumBlocked = { PremiumManager.shared.blocksPremiumFeatures }
         loadPendingIDs()
         qrzService = PremiumFeatures.qrzService
         lotwService = PremiumFeatures.lotwService
@@ -103,7 +108,13 @@ final class LogSyncManager: ObservableObject {
     /// (No default argument for `eqslService`: default-argument expressions are
     /// evaluated in the caller's nonisolated context, so referencing the
     /// MainActor-isolated stub singleton there is an error in Swift 6.)
-    init(qrzService: any QRZServiceProtocol, lotwService: any LoTWServiceProtocol, eqslService: any eQSLServiceProtocol) {
+    init(
+        qrzService: any QRZServiceProtocol,
+        lotwService: any LoTWServiceProtocol,
+        eqslService: any eQSLServiceProtocol,
+        isPremiumBlocked: @escaping @MainActor () -> Bool = { false }
+    ) {
+        self.isPremiumBlocked = isPremiumBlocked
         self.qrzService = qrzService
         self.lotwService = lotwService
         self.eqslService = eqslService
@@ -119,6 +130,7 @@ final class LogSyncManager: ObservableObject {
     /// Upload a newly logged QSO to enabled services.
     /// Called from `FT8ViewModel+QSOLogger` after appending to qsoList.
     func syncNewQSO(_ entry: LogEntry) {
+        guard !isPremiumBlocked() else { return }
         let adif = buildSingleEntryADIF(entry)
         let idString = entry.id.uuidString
 
@@ -171,6 +183,8 @@ final class LogSyncManager: ObservableObject {
 
     /// Retry all pending uploads using the current qsoList.
     func retryPendingUploads(_ allEntries: [LogEntry]) {
+        // Pending uploads are kept, so they go out if Premium comes back.
+        guard !isPremiumBlocked() else { return }
         pruneOrphanedPendingIDs(validIDs: Set(allEntries.map { $0.id.uuidString }))
 
         let pendingQRZ = allEntries.filter { pendingQRZIDs.contains($0.id.uuidString) }
@@ -227,6 +241,7 @@ final class LogSyncManager: ObservableObject {
     /// A service without credentials is skipped, so the check never reports
     /// a `no_credentials` error for a service the user did not set up.
     private func checkQRZAndEQSLConfirmations() {
+        guard !isPremiumBlocked() else { return }
         let since = Date(timeIntervalSinceNow: -Double(qrzConfirmIntervalHours) * 3600)
         let checkQRZ = qrzService.hasAPIKey
         let checkEQSL = eqslService.hasCredentials
@@ -248,6 +263,7 @@ final class LogSyncManager: ObservableObject {
     /// Uploads only need the certificate, but confirmations need the LoTW
     /// account login, so a certificate-only setup skips this check.
     private func checkLoTWConfirmations() {
+        guard !isPremiumBlocked() else { return }
         guard lotwService.hasAccountCredentials else { return }
         let since = Date(timeIntervalSinceNow: -Double(lotwConfirmIntervalHours) * 3600)
         lotwConfirmationCheckTask = Task {
