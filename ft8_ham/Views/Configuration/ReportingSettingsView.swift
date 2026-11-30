@@ -46,8 +46,12 @@ struct ReportingSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("PSK Reporter")
-                .font(.headline)
+            // The screen and its settings row are already called PSK Reporter.
+            // The heading only separates it from Community when that shows.
+            if flags.isEnabled(.enablePresence) {
+                Text("PSK Reporter")
+                    .font(.headline)
+            }
 
             ToggleRow(
                 labelKey: "PSK Reporter",
@@ -150,8 +154,13 @@ private struct PSKReporterStatusLine: View {
 }
 
 struct ReportingSettingsView: View {
+    /// The screen is named after the service it sets up. "Reporting" on its
+    /// own did not say what gets reported or where.
+    static let title: LocalizedStringKey = "PSK Reporter"
+    static var localizedTitle: String { String(localized: "PSK Reporter") }
+
     var body: some View {
-        SettingsScrollContainer(title: "Reporting", alignment: .leading, spacing: 10) {
+        SettingsScrollContainer(title: Self.title, alignment: .leading, spacing: 10) {
             ReportingSettingsContent()
         }
     }

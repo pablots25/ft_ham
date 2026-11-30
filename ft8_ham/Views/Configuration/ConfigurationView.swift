@@ -495,9 +495,9 @@ struct ConfigurationView: View {
                   keywords: ["waterfall", "spectrum", "palette", "color", "colour",
                              "gain", "zero", "level", "flatten", "noise"]),
             .init(.reporting,
-                  title: String(localized: "Reporting"),
+                  title: ReportingSettingsView.localizedTitle,
                   systemImage: "dot.radiowaves.up.forward",
-                  keywords: ["psk", "pskreporter", "spots", "map", "online",
+                  keywords: ["psk", "pskreporter", "reporting", "spots", "map", "online",
                              "presence", "community"],
                   premium: .pskReporter),
         ])
