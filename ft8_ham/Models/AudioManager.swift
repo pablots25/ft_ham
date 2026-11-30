@@ -73,6 +73,17 @@ enum AudioManagerError: LocalizedError {
         return "\(description) \(Self.codeTag(for: underlying))"
     }
 
+    /// `true` when iOS refused the session because another app with a higher
+    /// audio priority holds it (a phone or FaceTime call, Siri, a navigation
+    /// prompt): `AVAudioSession.ErrorCode.insufficientPriority`, `'!pri'`.
+    /// That is the system's choice, not an app fault, and it clears by itself.
+    var isInsufficientPriority: Bool {
+        guard let underlying = underlyingError else { return false }
+        let nsError = underlying as NSError
+        return nsError.domain == NSOSStatusErrorDomain
+            && nsError.code == AVAudioSession.ErrorCode.insufficientPriority.rawValue
+    }
+
     private var underlyingError: Error? {
         switch self {
         case .sessionCategoryConfiguration(let error),
@@ -1409,17 +1420,36 @@ final class AudioManager: NSObject, AudioManaging {
     /// A session that fails at launch is expected and only logs a warning. Failing
     /// again with the app active is what the user notices, so it records one
     /// non-fatal per failure run. An engine start failure has its own non-fatal.
+    /// A call or Siri holding the audio (`'!pri'`), or the app already back in
+    /// the background, is the system's doing: those only leave a warning and do
+    /// not use up the run's one report.
+    @MainActor
     private func reportActiveSessionFailureIfNeeded(_ error: Error) {
         guard Self.shouldReportActiveSessionFailure(
             isSessionConfigured: isSessionConfigured,
             alreadyReported: hasReportedActiveSessionFailure
         ) else { return }
 
-        hasReportedActiveSessionFailure = true
+        let level = Self.activeSessionFailureLevel(
+            for: error,
+            isAppActive: UIApplication.shared.applicationState == .active
+        )
+        if level == .error {
+            hasReportedActiveSessionFailure = true
+        }
         audioLogger.log(
-            .error,
+            level,
             "Audio session still unavailable with the app active: \(AudioManagerError.diagnosticDescription(of: error))"
         )
+    }
+
+    /// Exposed as `internal` for deterministic unit testing.
+    static func activeSessionFailureLevel(for error: Error, isAppActive: Bool) -> LogLevel {
+        guard isAppActive else { return .warning }
+        if let audioError = error as? AudioManagerError, audioError.isInsufficientPriority {
+            return .warning
+        }
+        return .error
     }
 
     /// Exposed as `internal` for deterministic unit testing.

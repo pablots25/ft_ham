@@ -345,6 +345,51 @@ final class CrashlyticsStabilityTests: XCTestCase {
             isSessionConfigured: true, alreadyReported: false))
     }
 
+    // MARK: - Active session failure level ('!pri' and background)
+
+    private let insufficientPriorityError = NSError(
+        domain: NSOSStatusErrorDomain,
+        code: 561_017_449, // '!pri', AVAudioSession.ErrorCode.insufficientPriority
+        userInfo: [NSLocalizedDescriptionKey: "Session activation failed"]
+    )
+
+    func test_insufficientPriority_isRecognized() {
+        let error = AudioManagerError.sessionActivationFailed(underlying: insufficientPriorityError)
+        XCTAssertTrue(error.isInsufficientPriority)
+        XCTAssertEqual(
+            insufficientPriorityError.code,
+            AVAudioSession.ErrorCode.insufficientPriority.rawValue
+        )
+    }
+
+    func test_insufficientPriority_needsTheOSStatusDomain() {
+        let other = NSError(domain: "test", code: 561_017_449)
+        XCTAssertFalse(AudioManagerError.sessionActivationFailed(underlying: other).isInsufficientPriority)
+        XCTAssertFalse(AudioManagerError.sessionActivationFailed(underlying: sessionError).isInsufficientPriority)
+        XCTAssertFalse(AudioManagerError.invalidAudioData.isInsufficientPriority)
+    }
+
+    /// A call or Siri holding the audio is the system's choice: a warning only.
+    func test_activeSessionFailure_insufficientPriority_isAWarning() {
+        let error = AudioManagerError.sessionActivationFailed(underlying: insufficientPriorityError)
+        XCTAssertEqual(AudioManager.activeSessionFailureLevel(for: error, isAppActive: true), .warning)
+    }
+
+    /// The Crashlytics sample was recorded with the app back in the background.
+    func test_activeSessionFailure_inTheBackground_isAWarning() {
+        let error = AudioManagerError.sessionActivationFailed(underlying: sessionError)
+        XCTAssertEqual(AudioManager.activeSessionFailureLevel(for: error, isAppActive: false), .warning)
+    }
+
+    func test_activeSessionFailure_otherErrorWithTheAppActive_isAnError() {
+        let error = AudioManagerError.sessionActivationFailed(underlying: sessionError)
+        XCTAssertEqual(AudioManager.activeSessionFailureLevel(for: error, isAppActive: true), .error)
+        XCTAssertEqual(
+            AudioManager.activeSessionFailureLevel(for: NSError(domain: "test", code: 1), isAppActive: true),
+            .error
+        )
+    }
+
     // MARK: - 3a. Lag after suspend/resume
 
     func test_isSuspensionGap_FT8_wholeSlotLate() {
