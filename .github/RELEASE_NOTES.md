@@ -46,7 +46,7 @@ FT Ham now feels at home on a Mac. On Apple silicon Macs the app gets a desktop 
 * Spots follow the PSK Reporter spec: batches every 5 minutes from one stable connection, with repeat spots of the same station left out
 * Only live decodes of real callsigns are reported, never free text, your own call or decodes from a recording
 * The reported frequency is the real RF frequency, dial plus audio offset, also on a custom band
-* Reporting settings explain what is shared the first time you turn it on, let you choose FT8 and FT4 separately, add an optional antenna and warn when your callsign or grid is missing
+* The Reporting screen in Settings is now called PSK Reporter. It explains what is shared the first time you turn it on, lets you choose FT8 and FT4 separately, adds an optional antenna and warns when your callsign or grid is missing
 * A crash when a decode had no valid SNR or frequency is fixed
 
 ## Fixed

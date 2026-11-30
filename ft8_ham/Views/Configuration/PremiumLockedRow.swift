@@ -17,7 +17,7 @@ struct PremiumLockedRow: View {
 
     /// `title` and `systemImage` default to the feature's own name and icon;
     /// pass them explicitly when the row groups several features under one
-    /// screen (e.g. "Reporting" gated by `.pskReporter`).
+    /// screen (e.g. "PSK Reporter" gated by `.pskReporter`).
     init(
         feature: PremiumFeature,
         title: String? = nil,
