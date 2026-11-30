@@ -219,6 +219,51 @@ final class CrashlyticsFollowupTests: XCTestCase {
         )
     }
 
+    /// iOS 27 rejects the banner with "Source is not authorized" instead of
+    /// `UNError.notificationsNotAllowed`. With notifications off it is the
+    /// user's choice, so it must stay a warning.
+    func test_notificationError_whenPermissionIsOff_isAWarningWhateverTheError() {
+        let iOS27Error = NSError(
+            domain: "UNErrorDomain",
+            code: 1_401,
+            userInfo: [NSLocalizedDescriptionKey: "Repository could not save notification. Source is not authorized."]
+        )
+        XCTAssertEqual(
+            FT8ViewModel.notificationErrorLevel(for: iOS27Error, authorizationStatus: .denied),
+            .warning
+        )
+        XCTAssertEqual(
+            FT8ViewModel.notificationErrorLevel(for: iOS27Error, authorizationStatus: .notDetermined),
+            .warning
+        )
+    }
+
+    func test_notificationError_whenPermissionIsOn_isAnError() {
+        let error = NSError(domain: "test", code: 1)
+        XCTAssertEqual(FT8ViewModel.notificationErrorLevel(for: error, authorizationStatus: .authorized), .error)
+        XCTAssertEqual(FT8ViewModel.notificationErrorLevel(for: error, authorizationStatus: .provisional), .error)
+    }
+
+    func test_notificationErrorDescription_includesDomainAndCode() {
+        let error = NSError(
+            domain: "UNErrorDomain",
+            code: 1_401,
+            userInfo: [NSLocalizedDescriptionKey: "Source is not authorized."]
+        )
+        XCTAssertEqual(
+            FT8ViewModel.notificationErrorDescription(error),
+            "Source is not authorized. [UNErrorDomain 1401]"
+        )
+    }
+
+    func test_canPostNotifications_onlyWhenAllowed() {
+        XCTAssertTrue(NotificationHelper.canPostNotifications(.authorized))
+        XCTAssertTrue(NotificationHelper.canPostNotifications(.provisional))
+        XCTAssertTrue(NotificationHelper.canPostNotifications(.ephemeral))
+        XCTAssertFalse(NotificationHelper.canPostNotifications(.denied))
+        XCTAssertFalse(NotificationHelper.canPostNotifications(.notDetermined))
+    }
+
     // MARK: - 4. Sanitizer
 
     private let logger = AppLogger(category: "TEST")

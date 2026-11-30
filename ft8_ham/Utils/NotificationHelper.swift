@@ -9,6 +9,18 @@ import UserNotifications
 
 enum NotificationHelper {
 
+    /// True when iOS shows the local notifications the app posts.
+    static func canPostNotifications(_ status: UNAuthorizationStatus) -> Bool {
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .denied, .notDetermined:
+            return false
+        @unknown default:
+            return false
+        }
+    }
+
     private static let sequencerPausedID = "sequencer_paused_background"
 
     /// Fires an immediate local notification informing the user that RX/TX was paused.
@@ -16,12 +28,7 @@ enum NotificationHelper {
         let center = UNUserNotificationCenter.current()
 
         center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                break
-            default:
-                return
-            }
+            guard canPostNotifications(settings.authorizationStatus) else { return }
 
             let content = UNMutableNotificationContent()
             content.title = String(localized: "bg_notification_title")
@@ -101,12 +108,7 @@ enum NotificationHelper {
         let center = UNUserNotificationCenter.current()
 
         center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .authorized, .provisional, .ephemeral:
-                break
-            default:
-                return
-            }
+            guard canPostNotifications(settings.authorizationStatus) else { return }
 
             let content = UNMutableNotificationContent()
             switch kind {

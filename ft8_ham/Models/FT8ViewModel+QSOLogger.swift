@@ -98,14 +98,30 @@ extension FT8ViewModel  {
     }
 
 
-    /// Notifications the user turned off ("Source is not authorized") are an
-    /// expected choice, so they only leave a breadcrumb. Anything else is a
-    /// non-fatal. Exposed as `internal` for deterministic unit testing.
-    nonisolated static func notificationErrorLevel(for error: Error) -> LogLevel {
+    /// Notifications the user turned off are an expected choice, so they only
+    /// leave a breadcrumb. iOS 27 reports them with a different error ("Source
+    /// is not authorized"), so the current permission counts too: when it no
+    /// longer allows notifications, the failure is a warning whatever the error.
+    /// Anything else is a non-fatal. Exposed as `internal` for deterministic
+    /// unit testing.
+    nonisolated static func notificationErrorLevel(
+        for error: Error,
+        authorizationStatus: UNAuthorizationStatus = .authorized
+    ) -> LogLevel {
         if let notificationError = error as? UNError, notificationError.code == .notificationsNotAllowed {
             return .warning
         }
+        if !NotificationHelper.canPostNotifications(authorizationStatus) {
+            return .warning
+        }
         return .error
+    }
+
+    /// Adds the error domain and code, so a new system error can be told apart
+    /// in Crashlytics. Exposed as `internal` for deterministic unit testing.
+    nonisolated static func notificationErrorDescription(_ error: Error) -> String {
+        let nsError = error as NSError
+        return "\(error.localizedDescription) [\(nsError.domain) \(nsError.code)]"
     }
 
     private func logQSO(qso: LogEntry) {
@@ -135,17 +151,31 @@ extension FT8ViewModel  {
             trigger: trigger
         )
 
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error = error {
-                self.appLogger.log(
-                    Self.notificationErrorLevel(for: error),
-                    "Error showing notification: \(error.localizedDescription)"
-                )
-            }
-        }
+        postQSOLoggedNotification(request)
 
         qsoManager.qsoAlreadyLogged = true // TODO - Review if needed
         finalizeQSOAfterLogging()
+    }
+
+    /// Posts the "QSO Completed" banner only when the user allows notifications.
+    /// Without permission iOS rejects it, which is the user's choice, not a fault.
+    private func postQSOLoggedNotification(_ request: UNNotificationRequest) {
+        let center = UNUserNotificationCenter.current()
+        let logger = appLogger
+        Task {
+            let status = await center.notificationSettings().authorizationStatus
+            guard NotificationHelper.canPostNotifications(status) else { return }
+            do {
+                try await center.add(request)
+            } catch {
+                // The permission can change between the check and the add.
+                let currentStatus = await center.notificationSettings().authorizationStatus
+                logger.log(
+                    Self.notificationErrorLevel(for: error, authorizationStatus: currentStatus),
+                    "Error showing notification: \(Self.notificationErrorDescription(error))"
+                )
+            }
+        }
     }
 
     
