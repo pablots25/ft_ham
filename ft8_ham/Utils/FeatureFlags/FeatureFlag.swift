@@ -41,6 +41,9 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Logbook: a statistics summary card above the QSO list that opens
+    /// Statistics (Premium) or the paywall (free users).
+    case logbookStatsCard
 
     var defaultValue: Bool {
         switch self {
@@ -63,7 +66,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard:
             #if DEBUG
             return true
             #else
