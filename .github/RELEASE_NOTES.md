@@ -28,7 +28,7 @@ FT Ham now feels at home on a Mac. On Apple silicon Macs the app gets a desktop 
 
 ## Setup and audio
 
-* The first run is four steps: Welcome, Station, Audio and Ready. The feature tour moved to Tutorials in Settings
+* The first run is four steps: Welcome, Your Station, What You Need and Ready to go. The feature tour moved to Tutorials in Settings
 * Notification access is asked the first time RX starts, when the "RX paused in the background" alert matters
 * Microphone access is asked when RX starts if it was never granted
 * Turning on the automatic locator asks for location access, and the map explains what to do when access is off
