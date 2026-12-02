@@ -62,6 +62,8 @@ enum AnalyticsFeature: String, CaseIterable {
     case macDashboardMap = "mac_dashboard_map"
     case macTextSize = "mac_text_size"
     case macLogbookTable = "mac_logbook_table"
+    /// The Quick config sheet next to the TX message. Sections go in `source`.
+    case quickConfig = "quick_config"
 
     init(_ premium: PremiumFeature) {
         switch premium {

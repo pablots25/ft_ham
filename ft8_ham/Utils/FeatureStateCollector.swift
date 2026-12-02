@@ -60,6 +60,8 @@ enum FeatureStateCollector {
         static let macShowsSidebar = "macShowsSidebar"
         /// `MacViewSettings.showsDashboardMapKey`
         static let macDashboardShowsMap = "macDashboardShowsMap"
+        /// `QuickConfigLayout.storageKey`
+        static let quickConfigLayout = "quickConfigLayout"
     }
 
     /// The band the app is on, as `FT8ViewModel.effectiveBand` works it out.
@@ -142,6 +144,13 @@ enum FeatureStateCollector {
 
         if context.isFlagEnabled(.enablePresence) {
             states[.mapPresence] = onOff(bool(Keys.mapShowPresence, default: true))
+        }
+
+        // Reported only while the sheet is reachable: on with the default
+        // sections, configured once the operator picked their own.
+        if context.isFlagEnabled(.controlsSheet) {
+            let layout = QuickConfigLayout(storage: defaults.string(forKey: Keys.quickConfigLayout) ?? "")
+            states[.quickConfig] = layout.isDefault ? .on : .configured
         }
 
         if context.isFlagEnabled(.enableHeardMe) {
