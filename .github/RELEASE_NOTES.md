@@ -25,6 +25,7 @@ FT Ham now feels at home on a Mac. On Apple silicon Macs the app gets a desktop 
 * On a Mac the logbook is a table with sortable columns, multiple selection, a resizable detail panel and a summary line. Date and time have their own columns, and the table scrolls sideways when the window is narrow, so no column is cut. Drag QSOs out of the table to export them as ADIF
 * On iPhone and iPad a QSO opens under its row, with first DXCC and first grid badges, the grid on a map and a link to QRZ.com
 * Edit moves to a small pencil in the corner of the open QSO, and stays in the context menu
+* A card at the top of the logbook sums up your QSOs and opens Statistics
 
 ## Setup and audio
 
