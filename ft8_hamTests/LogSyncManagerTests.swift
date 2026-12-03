@@ -397,9 +397,13 @@ final class LogSyncManagerTests: XCTestCase {
         UserDefaults.standard.set(3, forKey: "qrzConfirmationIntervalHours")
         // LoTW has its own interval setting.
         UserDefaults.standard.set(3, forKey: "lotwConfirmationIntervalHours")
+        mockQRZ.hasAPIKey = true
+        mockLoTW.hasAccountCredentials = true
+        mockEQSL.hasCredentials = true
 
         manager.checkConfirmations()
-        try await Task.sleep(for: .milliseconds(100))
+        await manager.confirmationCheckTask?.value
+        await manager.lotwConfirmationCheckTask?.value
 
         XCTAssertEqual(mockQRZ.fetchConfirmationsCallCount, 1)
         XCTAssertEqual(mockLoTW.fetchConfirmationsCallCount, 1)
@@ -421,6 +425,64 @@ final class LogSyncManagerTests: XCTestCase {
         XCTAssertEqual(mockEQSL.lastFetchDate?.timeIntervalSince1970 ?? 0,
                        expected.timeIntervalSince1970,
                        accuracy: tolerance)
+    }
+
+    // MARK: - checkConfirmations without credentials
+    // A confirmation check used to call every service, so LoTW reported a
+    // `no_credentials` service_error for users who upload with only the
+    // certificate (no account login).
+
+    func testCheckConfirmations_LoTWCertificateOnly_SkipsLoTWFetch() async {
+        mockLoTW.hasCertificate = true
+        mockLoTW.hasAccountCredentials = false
+
+        manager.checkConfirmations()
+        await manager.confirmationCheckTask?.value
+        await manager.lotwConfirmationCheckTask?.value
+
+        XCTAssertEqual(mockLoTW.fetchConfirmationsCallCount, 0)
+        XCTAssertNil(manager.lotwConfirmationCheckTask)
+    }
+
+    func testCheckConfirmations_LoTWWithAccount_Fetches() async {
+        mockLoTW.hasAccountCredentials = true
+
+        manager.checkConfirmations()
+        await manager.lotwConfirmationCheckTask?.value
+
+        XCTAssertEqual(mockLoTW.fetchConfirmationsCallCount, 1)
+    }
+
+    func testCheckConfirmations_NothingConfigured_FetchesNothing() async {
+        manager.checkConfirmations()
+        await manager.confirmationCheckTask?.value
+        await manager.lotwConfirmationCheckTask?.value
+
+        XCTAssertEqual(mockQRZ.fetchConfirmationsCallCount, 0)
+        XCTAssertEqual(mockLoTW.fetchConfirmationsCallCount, 0)
+        XCTAssertEqual(mockEQSL.fetchConfirmationsCallCount, 0)
+        XCTAssertNil(manager.confirmationCheckTask)
+        XCTAssertNil(manager.lotwConfirmationCheckTask)
+    }
+
+    func testCheckConfirmations_OnlyQRZKey_SkipsEQSL() async {
+        mockQRZ.hasAPIKey = true
+
+        manager.checkConfirmations()
+        await manager.confirmationCheckTask?.value
+
+        XCTAssertEqual(mockQRZ.fetchConfirmationsCallCount, 1)
+        XCTAssertEqual(mockEQSL.fetchConfirmationsCallCount, 0)
+    }
+
+    func testCheckConfirmations_OnlyEQSLCredentials_SkipsQRZ() async {
+        mockEQSL.hasCredentials = true
+
+        manager.checkConfirmations()
+        await manager.confirmationCheckTask?.value
+
+        XCTAssertEqual(mockQRZ.fetchConfirmationsCallCount, 0)
+        XCTAssertEqual(mockEQSL.fetchConfirmationsCallCount, 1)
     }
 
     // MARK: - Helper

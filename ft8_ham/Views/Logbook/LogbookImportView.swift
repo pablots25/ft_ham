@@ -27,6 +27,11 @@ struct LogbookImportView: View {
     private var isPreviewing: Bool { !previewEntries.isEmpty || previewSkipped > 0 }
 
     var body: some View {
+        screenContent.trackScreen(.logbookImport)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             Form {
                 // MARK: Instructions

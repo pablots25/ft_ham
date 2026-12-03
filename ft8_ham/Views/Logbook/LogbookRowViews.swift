@@ -89,6 +89,8 @@ struct LogbookExpandedRow: View {
     let displayLocalTime: Bool
     var onActivationTap: ((String) -> Void)? = nil
     var onEdit: (() -> Void)? = nil
+    /// Whether this QSO was the first with its country or its grid.
+    var status: NeededStatus = []
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -103,131 +105,114 @@ struct LogbookExpandedRow: View {
     }
 
     var body: some View {
-        let outerLayout = isStacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        outerLayout {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
+            details
+            extras
+        }
+    }
 
-                // Row 1: callsign + flag + country
-                pairLayout {
-                    Text(entry.callsign)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(isStacked ? 0.7 : 1)
-                    if !isStacked { Spacer(minLength: 8) }
-                    if let flag = entry.flag {
-                        Text(flag).font(.headline)
-                    }
-                    if let country = entry.country, !country.isEmpty {
-                        Text(country)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                }
-
-                // Row 2: grid + SNR
-                pairLayout {
-                    Text(entry.grid)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    if !isStacked { Spacer(minLength: 8) }
-                    // One Text so it wraps as a sentence when stacked
-                    // instead of truncating each piece.
-                    (Text("SNR:").foregroundColor(.primary)
-                     + Text(verbatim: " \(LogEntry.displayReport(entry.rstSent)) ").foregroundColor(.primary)
-                     + Text("(TX)").foregroundColor(.secondary)
-                     + Text(verbatim: " / \(LogEntry.displayReport(entry.rstRcvd)) ").foregroundColor(.primary)
-                     + Text("(RX)").foregroundColor(.secondary))
+    /// What the Mac shows in its detail panel: the "first" badges, the grid
+    /// on a map and the QRZ.com page.
+    @ViewBuilder
+    private var extras: some View {
+        NeededBadgeView(status: status, style: .full)
+        LogbookGridMap(entry: entry, isInteractive: false)
+            .frame(height: 150)
+        // Actions at the bottom: the link on the leading side and a quiet
+        // edit icon in the trailing corner. Edit is also in the context menu.
+        HStack {
+            if LogbookInsights.qrzURL(callsign: entry.callsign) != nil {
+                Button {
+                    LogbookInsights.openQRZ(callsign: entry.callsign)
+                } label: {
+                    Label("Open in QRZ.com", systemImage: "safari")
                         .font(.caption)
-                        .lineLimit(isStacked ? nil : 1)
                 }
+                .buttonStyle(.borderless)
+            }
+            Spacer(minLength: 8)
+            if let onEdit {
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 30, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .tint(.secondary)
+                .accessibilityLabel(Text("Edit"))
+                .accessibilityHint("Opens the QSO editor")
+            }
+        }
+    }
 
-                // Row 3: station + frequency
-                pairLayout {
-                    if let station = entry.stationCallsign, !station.isEmpty {
-                        Text("Station: \(station)")
+    /// What the compact row does not show: reports, frequency, station,
+    /// time and the activation. The callsign, grid, country and badges stay
+    /// in the compact row above, so opening a QSO only adds content below
+    /// it and nothing moves.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // Reports + frequency
+            pairLayout {
+                // One Text so it wraps as a sentence when stacked
+                // instead of truncating each piece.
+                (Text("SNR:").foregroundColor(.primary)
+                 + Text(verbatim: " \(LogEntry.displayReport(entry.rstSent)) ").foregroundColor(.primary)
+                 + Text("(TX)").foregroundColor(.secondary)
+                 + Text(verbatim: " / \(LogEntry.displayReport(entry.rstRcvd)) ").foregroundColor(.primary)
+                 + Text("(RX)").foregroundColor(.secondary))
+                    .font(.caption)
+                    .lineLimit(isStacked ? nil : 1)
+                if !isStacked { Spacer(minLength: 8) }
+                if let hz = entry.frequencyHz {
+                    Text(String(format: "%.3f MHz", hz / 1_000_000))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            // Station + time
+            pairLayout {
+                if let station = entry.stationCallsign, !station.isEmpty {
+                    Text("Station: \(station)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                if !isStacked { Spacer(minLength: 8) }
+                HStack(spacing: 4) {
+                    Text(LogbookRowFormatters.timeString(from: entry.date, local: displayLocalTime))
+                    if displayLocalTime { Text("(Local)") }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+
+            // Activation (conditional)
+            if let cqModifier = entry.cqModifier, !cqModifier.isEmpty {
+                if let sigInfo = entry.mySigInfo, !sigInfo.isEmpty {
+                    Button {
+                        onActivationTap?(sigInfo)
+                    } label: {
+                        Text("\(cqModifier): \(sigInfo)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.orange)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
-                    if !isStacked { Spacer(minLength: 8) }
-                    if let hz = entry.frequencyHz {
-                        Text(String(format: "%.3f MHz", hz / 1_000_000))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-
-                // Row 4: cq modifier (conditional)
-                if let cqModifier = entry.cqModifier, !cqModifier.isEmpty {
-                    HStack {
-                        if let sigInfo = entry.mySigInfo, !sigInfo.isEmpty {
-                            Button {
-                                onActivationTap?(sigInfo)
-                            } label: {
-                                Text("\(cqModifier): \(sigInfo)")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                                    .lineLimit(1)
-                                    .truncationMode(.tail)
-                            }
-                            .buttonStyle(.plain)
-                        } else {
-                            Text(cqModifier)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                        Spacer(minLength: 8)
-                    }
-                }
-
-                // Row 5: edit button + date/time (always visible)
-                HStack {
-                    if let onEdit {
-                        Button(action: onEdit) {
-                            Label("Edit", systemImage: "pencil")
-                                .font(.caption)
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityHint("Opens the QSO editor")
-                    }
-                    if !isStacked { Spacer(minLength: 8) }
-                    (isStacked
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                        : AnyLayout(HStackLayout(spacing: 4))) {
-                        Text(LogbookRowFormatters.dateString(from: entry.date, local: displayLocalTime))
-                        Text(LogbookRowFormatters.timeString(from: entry.date, local: displayLocalTime))
-                        if displayLocalTime { Text("(Local)") }
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .buttonStyle(.plain)
+                } else {
+                    Text(cqModifier)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
             }
-
-            // Badges column, or a row under the details when stacked
-            let badgeLayout = isStacked
-                ? AnyLayout(HStackLayout(spacing: 4))
-                : AnyLayout(VStackLayout(alignment: .trailing))
-            badgeLayout {
-                if !isStacked { Spacer(minLength: 0) }
-                if !entry.mode.isEmpty {
-                    LogbookBadge(text: entry.mode, color: LogbookBadgeColors.mode(entry.mode))
-                }
-                if !isStacked { Spacer(minLength: 0) }
-                if entry.band != "Unknown" && !entry.band.isEmpty {
-                    LogbookBadge(text: entry.band, color: LogbookBadgeColors.band(entry.band))
-                }
-                if !isStacked { Spacer(minLength: 0) }
-            }
-            .fixedSize(horizontal: true, vertical: false)
         }
     }
 }
@@ -344,31 +329,51 @@ struct LogbookRowCell: View {
     let onEdit: () -> Void
     var onDelete: (() -> Void)? = nil
     var onActivationTap: ((String) -> Void)? = nil
+    var status: NeededStatus = []
+
+    /// Opening and closing a QSO: a soft spring with no bounce, the same
+    /// for the row height and the chevron.
+    static let disclosureAnimation: Animation = .spring(response: 0.35, dampingFraction: 1)
+
+    /// Where the row content sits inside the list cell. The list grows the
+    /// cell to its new height before the content catches up, and centers
+    /// whatever is smaller. Pinned to the top, the callsign stays put while
+    /// the details open under it, instead of dropping to the middle of the
+    /// new space and climbing back over them.
+    static let contentAlignment: Alignment = .topLeading
 
     var body: some View {
         HStack(alignment: .top) {
-            Group {
+            // The compact row never changes: opening a QSO reveals the
+            // details under it, as a disclosure does.
+            VStack(alignment: .leading, spacing: 8) {
+                LogbookCompactRow(entry: entry, displayLocalTime: displayLocalTime, onActivationTap: onActivationTap)
+                    // The compact row does not move when the QSO opens, so it
+                    // takes no part in the animation. Otherwise it slides in
+                    // from where the list placed it while the cell grew.
+                    .transaction { $0.animation = nil }
                 if isExpanded {
                     LogbookExpandedRow(
                         entry: entry,
                         displayLocalTime: displayLocalTime,
                         onActivationTap: onActivationTap,
-                        onEdit: onEdit
+                        onEdit: onEdit,
+                        status: status
                     )
                     .transition(.opacity)
-                } else {
-                    LogbookCompactRow(entry: entry, displayLocalTime: displayLocalTime, onActivationTap: onActivationTap)
-                        .transition(.opacity)
                 }
             }
             Spacer(minLength: 4)
             Image(systemName: "chevron.down")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
+                .modifier(DisclosureChevronRotation(isExpanded: isExpanded))
                 .padding(.top, 4)
-                .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                .animation(.easeInOut(duration: 0.25), value: isExpanded)
+                // Only the rotation animates. The chevron stays in place, like
+                // the compact row next to it.
+                .transaction { $0.animation = nil }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Self.contentAlignment)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .listRowBackground(Color.clear)
@@ -403,6 +408,30 @@ struct LogbookRowCell: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(entry.callsign), \(entry.mode), \(entry.band)")
         .accessibilityHint(isExpanded ? "Tap to collapse" : "Tap to expand. Long-press or swipe right to edit.")
+    }
+}
+
+// MARK: - DisclosureChevronRotation
+
+/// Turns the chevron when a QSO opens or closes. The animation is scoped to
+/// the rotation so the chevron does not slide in from where the list placed
+/// it while the cell grew. Scoped animations need iOS 17. On iOS 16 the
+/// chevron turns without animation.
+struct DisclosureChevronRotation: ViewModifier {
+    let isExpanded: Bool
+
+    static func degrees(isExpanded: Bool) -> Double {
+        isExpanded ? 180 : 0
+    }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content.animation(LogbookRowCell.disclosureAnimation) {
+                $0.rotationEffect(.degrees(Self.degrees(isExpanded: isExpanded)))
+            }
+        } else {
+            content.rotationEffect(.degrees(Self.degrees(isExpanded: isExpanded)))
+        }
     }
 }
 

@@ -9,10 +9,8 @@
 // "Homebrew v5.6". The wrong format caused the "Using:" label to be absent
 // or unparseable on the PSK Reporter statistics page.
 //
-// Second bug fixed: PSKReporterReporter was creating a new NWConnection per
-// packet, giving every packet a different UDP source port. PSK Reporter caches
-// templates by IP+port; without a stable port the server cannot decode packets
-// that omit the template (sent after the first 3).
+// The stable UDP source port (one long-lived connection) is covered by
+// PSKReporterEngineTests.test_connectionIsReused_soTheSourcePortStaysTheSame.
 
 import XCTest
 @testable import ft8_ham

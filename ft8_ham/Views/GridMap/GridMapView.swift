@@ -94,6 +94,8 @@ struct GridMapView: UIViewRepresentable {
     /// device location when it is empty.
     var homeLocator: String = ""
     @Binding var userTrackingMode: MKUserTrackingMode
+    /// The last press of the Mac zoom buttons. A new `id` zooms once.
+    var zoomStep: MapZoomStep? = nil
     /// Invoked (on the main actor) when the device location resolves to a grid
     /// square that is not yet in `locators`.
     var onUserLocator: ((String) -> Void)? = nil
@@ -126,6 +128,10 @@ struct GridMapView: UIViewRepresentable {
 
         context.coordinator.configureLocationManager()
 
+        if RunningPlatform.isMac {
+            context.coordinator.installMacGestures(on: mapView)
+        }
+
         // MARK: - Native map buttons
 
         // Compass only — tracking is handled by the SwiftUI toolbar button via userTrackingMode binding
@@ -145,6 +151,9 @@ struct GridMapView: UIViewRepresentable {
     func updateUIView(_ uiView: MKMapView, context: Context) {
         if uiView.userTrackingMode != userTrackingMode {
             uiView.setUserTrackingMode(userTrackingMode, animated: true)
+        }
+        if let zoomStep {
+            context.coordinator.apply(zoomStep, to: uiView)
         }
         guard isActive else { return }
         context.coordinator.homeLocator = homeLocator
@@ -166,7 +175,7 @@ struct GridMapView: UIViewRepresentable {
 
     // MARK: - Coordinator
 
-    final class Coordinator: NSObject, MKMapViewDelegate, CLLocationManagerDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, CLLocationManagerDelegate, UIGestureRecognizerDelegate {
 
         /// Everything `updateMap` draws from. Arrays compare by storage
         /// identity first, so an unchanged input costs almost nothing.
@@ -231,6 +240,100 @@ struct GridMapView: UIViewRepresentable {
             self.mapView = mapView
         }
 
+        // MARK: - Mouse and trackpad (Mac)
+
+        /// The gestures of Maps on a Mac that an iPad map does not have:
+        /// - scrolling zooms: a mouse wheel, a Magic Mouse swipe or two
+        ///   fingers up and down on a trackpad,
+        /// - Option + double-click: zoom out (double-click zooms in),
+        /// - Option + drag: rotate.
+        /// Drag to pan, trackpad pinch to zoom and trackpad rotate are the
+        /// map's own.
+        private weak var optionDoubleClick: UITapGestureRecognizer?
+        private weak var optionDrag: UIPanGestureRecognizer?
+        private var lastZoomStepID: UUID?
+
+        func installMacGestures(on mapView: MKMapView) {
+            let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleWheelZoom(_:)))
+            wheel.allowedScrollTypesMask = GridMapView.zoomScrollTypes
+            wheel.allowedTouchTypes = []
+            mapView.addGestureRecognizer(wheel)
+
+            let zoomOut = UITapGestureRecognizer(target: self, action: #selector(handleOptionDoubleClick(_:)))
+            zoomOut.numberOfTapsRequired = 2
+            zoomOut.delegate = self
+            mapView.addGestureRecognizer(zoomOut)
+            optionDoubleClick = zoomOut
+
+            let rotate = UIPanGestureRecognizer(target: self, action: #selector(handleOptionDrag(_:)))
+            rotate.delegate = self
+            mapView.addGestureRecognizer(rotate)
+            optionDrag = rotate
+
+            // The map's own double-tap and pan wait for these to give up,
+            // which they do at once unless Option is held.
+            for native in Self.gestureRecognizers(in: mapView) where native !== zoomOut && native !== rotate && native !== wheel {
+                if let tap = native as? UITapGestureRecognizer, tap.numberOfTapsRequired == 2 {
+                    tap.require(toFail: zoomOut)
+                } else if let pan = native as? UIPanGestureRecognizer {
+                    pan.require(toFail: rotate)
+                    // Scrolling zooms, so the map's own pans keep the drag.
+                    pan.allowedScrollTypesMask = []
+                }
+            }
+        }
+
+        private static func gestureRecognizers(in view: UIView) -> [UIGestureRecognizer] {
+            (view.gestureRecognizers ?? []) + view.subviews.flatMap(gestureRecognizers(in:))
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard gestureRecognizer === optionDoubleClick || gestureRecognizer === optionDrag else { return true }
+            return gestureRecognizer.modifierFlags.contains(.alternate)
+        }
+
+        /// Zooms the map for a mouse wheel turn: up zooms in, down zooms out.
+        @objc func handleWheelZoom(_ recognizer: UIPanGestureRecognizer) {
+            guard let mapView, recognizer.state == .changed else { return }
+            let delta = recognizer.translation(in: mapView).y
+            recognizer.setTranslation(.zero, in: mapView)
+            zoom(mapView, distance: GridMapView.wheelZoomDistance(
+                mapView.camera.centerCoordinateDistance, wheelDelta: delta
+            ), animated: false)
+        }
+
+        @objc func handleOptionDoubleClick(_ recognizer: UITapGestureRecognizer) {
+            guard let mapView, recognizer.state == .ended else { return }
+            zoom(mapView, distance: GridMapView.steppedZoomDistance(
+                mapView.camera.centerCoordinateDistance, zoomIn: false
+            ), animated: true)
+        }
+
+        /// Option + drag turns the map, as in Maps on a Mac.
+        @objc func handleOptionDrag(_ recognizer: UIPanGestureRecognizer) {
+            guard let mapView, recognizer.state == .changed else { return }
+            let delta = recognizer.translation(in: mapView).x
+            recognizer.setTranslation(.zero, in: mapView)
+            let camera = mapView.camera.copy() as? MKMapCamera ?? mapView.camera
+            camera.heading = GridMapView.rotatedHeading(camera.heading, dragDelta: delta)
+            mapView.setCamera(camera, animated: false)
+        }
+
+        /// Applies a press of the zoom buttons once.
+        func apply(_ step: MapZoomStep, to mapView: MKMapView) {
+            guard step.id != lastZoomStepID else { return }
+            lastZoomStepID = step.id
+            zoom(mapView, distance: GridMapView.steppedZoomDistance(
+                mapView.camera.centerCoordinateDistance, zoomIn: step.zoomIn
+            ), animated: true)
+        }
+
+        private func zoom(_ mapView: MKMapView, distance: CLLocationDistance, animated: Bool) {
+            let camera = mapView.camera.copy() as? MKMapCamera ?? mapView.camera
+            camera.centerCoordinateDistance = distance
+            mapView.setCamera(camera, animated: animated)
+        }
+
         func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
             guard let mapView else { return }
 
@@ -244,6 +347,10 @@ struct GridMapView: UIViewRepresentable {
             @unknown default:
                 break
             }
+        }
+
+        func mapView(_ mapView: MKMapView, didFailToLocateUserWithError error: Error) {
+            AppLogger(category: "MAP").warning("Map could not locate the user: \(error.localizedDescription) (authorization \(locationManager.authorizationStatus.rawValue))")
         }
 
         func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
@@ -662,6 +769,41 @@ private extension Array {
 /// fully edge-to-edge behind it (Apple Maps pattern). On iOS 17 and earlier the tab bar
 /// is an opaque, fixed bar, so extending behind it causes UIKit layout conflicts; we
 /// limit expansion to the top and side edges only.
+extension GridMapView {
+    /// Camera distance after a mouse wheel turn of `wheelDelta` points.
+    /// Positive (wheel up) zooms in. Kept between street level and the
+    /// whole Earth.
+    static func wheelZoomDistance(_ distance: CLLocationDistance, wheelDelta: CGFloat) -> CLLocationDistance {
+        clampedDistance(distance * exp(-Double(wheelDelta) * 0.01))
+    }
+
+    /// The scrolling that zooms the map on a Mac: a mouse wheel sends
+    /// discrete steps, a Magic Mouse and a trackpad continuous ones.
+    static let zoomScrollTypes: UIScrollTypeMask = .all
+
+    /// One step of the zoom buttons or Option + double-click: half or
+    /// twice the distance.
+    static func steppedZoomDistance(_ distance: CLLocationDistance, zoomIn: Bool) -> CLLocationDistance {
+        clampedDistance(zoomIn ? distance / 2 : distance * 2)
+    }
+
+    /// Heading after an Option + drag of `dragDelta` points, 0 to 360.
+    static func rotatedHeading(_ heading: CLLocationDirection, dragDelta: CGFloat) -> CLLocationDirection {
+        let turned = (heading - Double(dragDelta) * 0.5).truncatingRemainder(dividingBy: 360)
+        return turned < 0 ? turned + 360 : turned
+    }
+
+    private static func clampedDistance(_ distance: CLLocationDistance) -> CLLocationDistance {
+        min(max(distance, 500), 40_000_000)
+    }
+}
+
+/// A press of the map's zoom buttons.
+struct MapZoomStep: Equatable {
+    let id = UUID()
+    let zoomIn: Bool
+}
+
 struct MapSafeAreaModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {

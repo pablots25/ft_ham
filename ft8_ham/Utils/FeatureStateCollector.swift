@@ -54,6 +54,12 @@ enum FeatureStateCollector {
         /// `FT8ViewModel.selectedBand`
         static let band = "band"
         static let customDialFrequencyHz = "customDialFrequencyHz"
+        /// `AudioInputPreference.storageKey`
+        static let preferredAudioInputUID = "preferredAudioInputUID"
+        /// `MacViewSettings.showsSidebarKey`
+        static let macShowsSidebar = "macShowsSidebar"
+        /// `MacViewSettings.showsDashboardMapKey`
+        static let macDashboardShowsMap = "macDashboardShowsMap"
     }
 
     /// The band the app is on, as `FT8ViewModel.effectiveBand` works it out.
@@ -71,6 +77,8 @@ enum FeatureStateCollector {
         var hasQRZKey: Bool
         var hasLoTWCertificate: Bool
         var hasEQSLCredentials: Bool
+        /// The Mac window options are reported only on a Mac.
+        var isMac = false
     }
 
     static func states(defaults: UserDefaults, context: Context) -> [AnalyticsFeature: FeatureUsageState] {
@@ -123,8 +131,14 @@ enum FeatureStateCollector {
                     || defaults.integer(forKey: Keys.rxFilterModeSeparated) != RXFilterMode.all.rawValue
             ),
             .waterfallTapToReply: onOff(bool(Keys.waterfallTapToReply, default: true)),
-            .replyDoubleTap: onOff(defaults.string(forKey: Keys.replyTapGesture) == ReplyTapGesture.double.rawValue)
+            .replyDoubleTap: onOff(defaults.string(forKey: Keys.replyTapGesture) == ReplyTapGesture.double.rawValue),
+            .audioInput: onOff(isSet(Keys.preferredAudioInputUID))
         ]
+
+        if context.isMac {
+            states[.macSidebar] = onOff(bool(Keys.macShowsSidebar, default: true))
+            states[.macDashboardMap] = onOff(bool(Keys.macDashboardShowsMap, default: true))
+        }
 
         if context.isFlagEnabled(.enablePresence) {
             states[.mapPresence] = onOff(bool(Keys.mapShowPresence, default: true))
@@ -155,7 +169,8 @@ enum FeatureStateCollector {
                 isFlagEnabled: { FeatureFlagManager.shared.isEnabled($0) },
                 hasQRZKey: PremiumFeatures.qrzService.hasAPIKey,
                 hasLoTWCertificate: PremiumFeatures.lotwService.hasCertificate,
-                hasEQSLCredentials: PremiumFeatures.eqslService.hasCredentials
+                hasEQSLCredentials: PremiumFeatures.eqslService.hasCredentials,
+                isMac: RunningPlatform.isMac
             )
         )
     }

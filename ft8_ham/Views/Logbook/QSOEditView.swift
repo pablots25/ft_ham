@@ -93,6 +93,11 @@ struct QSOEditView: View {
     // MARK: - Body
 
     var body: some View {
+        screenContent.trackScreen(.qsoEdit)
+    }
+
+    @ViewBuilder
+    private var screenContent: some View {
         NavigationStack {
             Form {
                 Section {

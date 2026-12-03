@@ -20,6 +20,9 @@ final class FT8ViewModelLoggingIntegrationTests: XCTestCase {
         viewModel.locator = "IM99"
         viewModel.autoSequencingEnabled = true
         viewModel.autoCQReplyEnabled = true
+        // Persisted in UserDefaults: pin it so another test's leftover value
+        // cannot turn automatic logging off here.
+        viewModel.autoQSOLogging = true
 
         viewModel.qsoList.removeAll()
         viewModel.resetQSOState()

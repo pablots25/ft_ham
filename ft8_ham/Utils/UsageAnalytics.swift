@@ -56,6 +56,7 @@ final class UsageAnalytics {
     private var catConnectedAt: Date?
     private var pskBaseline: (sent: Int, failed: Int) = (0, 0)
     private var lastPremium: Bool?
+    private var lastPlatform: AnalyticsPlatform?
 
     private var cancellables = Set<AnyCancellable>()
     private var isStarted = false
@@ -85,6 +86,12 @@ final class UsageAnalytics {
         guard isOptedIn(), lastPremium != isPremium else { return }
         lastPremium = isPremium
         logger.setUserProperty(isPremium ? "true" : "false", forName: AnalyticsUserProperty.isPremium)
+    }
+
+    func setPlatform(_ platform: AnalyticsPlatform) {
+        guard isOptedIn(), lastPlatform != platform else { return }
+        lastPlatform = platform
+        logger.setUserProperty(platform.rawValue, forName: AnalyticsUserProperty.platform)
     }
 
     // MARK: - Feature actions
@@ -143,8 +150,8 @@ final class UsageAnalytics {
             recordAction(event.service.feature, .configured)
         case .deleteCredentials, .deleteCertificate:
             recordAction(event.service.feature, .cleared)
-        case .connect, .upload, .fetchConfirmations:
-            // Successes are counted elsewhere (sync_upload, cat_session).
+        case .connect, .upload, .fetchConfirmations, .send:
+            // Successes are counted elsewhere (sync_upload, cat_session, psk_report_batch).
             break
         }
     }
@@ -269,6 +276,32 @@ extension UsageAnalytics {
             .removeDuplicates()
             .sink { [weak self] isPremium in self?.setPremium(isPremium) }
             .store(in: &cancellables)
+        // The snapshot taken when the app opens waits for the entitlement
+        // check. Taken earlier, a Premium user's features read as `locked`.
+        // A purchase or a revocation later on sends the changed states.
+        PremiumManager.shared.$hasLoadedPremiumStatus
+            .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+            .filter { hasLoaded, _ in hasLoaded }
+            .map { _, isPremium in isPremium }
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                self?.recordFeatureStatesIfPremiumStatusKnown(
+                    hasLoadedPremiumStatus: true,
+                    states: FeatureStateCollector.current
+                )
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Sends the `feature_state` snapshot only once the Premium status is
+    /// known, so Premium features are not reported as `locked` while
+    /// StoreKit is still answering.
+    func recordFeatureStatesIfPremiumStatusKnown(
+        hasLoadedPremiumStatus: Bool,
+        states: @MainActor () -> [AnalyticsFeature: FeatureUsageState]
+    ) {
+        guard hasLoadedPremiumStatus else { return }
+        recordFeatureStates(states())
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
@@ -276,10 +309,20 @@ extension UsageAnalytics {
         case .active:
             start()
             setPremium(PremiumManager.shared.isPremiumUnlocked)
-            recordFeatureStates(FeatureStateCollector.current())
+            setPlatform(.resolve(
+                isMac: RunningPlatform.isMac,
+                isPad: UIDevice.current.userInterfaceIdiom == .pad
+            ))
+            recordFeatureStatesIfPremiumStatusKnown(
+                hasLoadedPremiumStatus: PremiumManager.shared.hasLoadedPremiumStatus,
+                states: FeatureStateCollector.current
+            )
             recordBandInUse(FeatureStateCollector.currentBand(defaults: .standard))
         case .background:
-            recordFeatureStates(FeatureStateCollector.current())
+            recordFeatureStatesIfPremiumStatusKnown(
+                hasLoadedPremiumStatus: PremiumManager.shared.hasLoadedPremiumStatus,
+                states: FeatureStateCollector.current
+            )
             let stats = PremiumFeatures.pskReporter.stats
             flushPSKReporter(sent: stats.sent, failed: stats.errors)
             flush()

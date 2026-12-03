@@ -32,13 +32,20 @@ extension FT8ViewModel {
 
         // Track first-run milestone
         UserDefaults.standard.set(true, forKey: "hasStartedRX")
+        // The first RX start is when the "RX paused in the background"
+        // notification starts to matter, so permission is asked here.
+        if AppEnvironment.current.isProduction {
+            Task { await NotificationPermissionPrompt.requestIfNeeded() }
+        }
         
         sequencerTask = Task { [weak self] in
             guard let self else { return }
             
             self.firstLoopRX = true
+            await self.ensureMicrophoneAccess()
             self.audioManager.startMicInput()
             self.isListening = true
+            self.warnIfMacInputCannotHearRadio()
 
             AnalyticsManager.shared.startRadioActivity(.rx)
             
@@ -49,16 +56,24 @@ extension FT8ViewModel {
             self.updateScreenAlwaysOn()
             
             do {
+                var lastHandledSlotIndex: Int?
                 while !Task.isCancelled {
                     // 1. Calculate Next Slot Boundary
                     let now = AppClock.now()
-                    let nextSlot = await self.slotManager.getNextSlot(from: now, isFT4: self.isFT4)
+                    var nextSlot = await self.slotManager.getNextSlot(from: now, isFT4: self.isFT4)
+                    // Never handle a slot twice: an early wake-up would
+                    // otherwise harvest and reset the same slot in a loop.
+                    if let last = lastHandledSlotIndex,
+                       let after = SlotManager.slot(after: last, ifNotPast: nextSlot) {
+                        nextSlot = await self.slotManager.slotInfo(forIndex: after, isFT4: self.isFT4)
+                    }
                     
                     // 2. Wait for Boundary
                     try await self.slotManager.wait(until: nextSlot.startTime)
 
                     // 3. WAKE UP - CRITICAL SECTION
                     try Task.checkCancellation()
+                    lastHandledSlotIndex = nextSlot.slotIndex
 
                     // How late the loop got back to the main actor. The rest of
                     // any lag seen in determineAction is the harvest below.
@@ -157,6 +172,8 @@ extension FT8ViewModel {
             self.isListening = false
             self.isTransmitting = false
             self.freeTextLoopActive = false
+            // Lets App Nap and idle sleep back in on a Mac.
+            self.systemActivity.update(radioActive: false)
             self.sequencerTask = nil
             self.audioManager.stopPlayback()
             self.audioManager.stopMicInput()
@@ -531,7 +548,9 @@ extension FT8ViewModel {
         // The scenePhase handler stops the sequencer on backgrounding, but a TX
         // task already in flight can reach this point afterwards. Starting audio
         // in the background has no IO cycle and crashes AVAudioPlayerNode.
-        guard applicationState() != .background else {
+        // A Mac keeps the audio engine running while hidden, so the policy
+        // lets TX go ahead there.
+        guard applicationState() != .background || keepsRadioRunningInBackground() else {
             txLogger.warning("TX skipped for slot \(slot.slotIndex): app is in background")
             return
         }
@@ -566,3 +585,30 @@ extension FT8ViewModel {
     }
 }
 
+
+// MARK: - Microphone access
+
+extension FT8ViewModel {
+    /// Asks for microphone access the first time RX starts without it, and
+    /// says how to turn it back on when it was refused. Without access the
+    /// input delivers only silence and nothing decodes.
+    @MainActor
+    func ensureMicrophoneAccess() async {
+        guard AppEnvironment.current.isProduction else { return }
+        switch MicrophonePermission.action(for: MicrophonePermission.current) {
+        case .proceed:
+            return
+        case .ask:
+            appLogger.info("Asking for microphone access at RX start")
+            if !(await MicrophonePermission.request()) {
+                appLogger.warning("Microphone access refused at RX start")
+                UsageAnalytics.shared.recordServiceError(.audioInput, action: "microphone_access", errorCode: "refused")
+                rootState.showMicrophoneAccessAlert = true
+            }
+        case .explainSettings:
+            appLogger.warning("RX started without microphone access")
+            UsageAnalytics.shared.recordServiceError(.audioInput, action: "microphone_access", errorCode: "denied")
+            rootState.showMicrophoneAccessAlert = true
+        }
+    }
+}

@@ -18,6 +18,7 @@ struct PremiumServiceEvent: Equatable {
         case qrz
         case lotw
         case eqsl
+        case pskReporter = "psk_reporter"
 
         var feature: AnalyticsFeature {
             switch self {
@@ -25,6 +26,7 @@ struct PremiumServiceEvent: Equatable {
             case .qrz: return .qrzLogbook
             case .lotw: return .lotwSync
             case .eqsl: return .eqslSync
+            case .pskReporter: return .pskReporter
             }
         }
     }
@@ -37,6 +39,7 @@ struct PremiumServiceEvent: Equatable {
         case deleteCredentials = "delete_credentials"
         case importCertificate = "import_certificate"
         case deleteCertificate = "delete_certificate"
+        case send
     }
 
     let service: Service

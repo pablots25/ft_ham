@@ -83,6 +83,18 @@ final class InAppPrompts: ObservableObject {
         observeAppLifecycle()
     }
 
+    /// UI tests launch the app many times on the same simulator, so the
+    /// launch counter crosses the rating threshold and the system "Enjoying
+    /// FT Ham?" sheet covers the screen under test. Rating, share, donation
+    /// and premium prompts never show while UI testing.
+    static func arePromptsSuppressed(in environment: AppEnvironment) -> Bool {
+        environment.isUITest
+    }
+
+    private var arePromptsSuppressed: Bool {
+        Self.arePromptsSuppressed(in: AppEnvironment.current)
+    }
+
     // MARK: - Lifecycle handling
     private func observeAppLifecycle() {
         NotificationCenter.default.addObserver(
@@ -101,6 +113,7 @@ final class InAppPrompts: ObservableObject {
 
     // MARK: - Public API
     func checkPrompts() {
+        guard !arePromptsSuppressed else { return }
         guard !hasPresentedPromptThisSession else { return }
 
         let defaults = UserDefaults.standard
@@ -160,6 +173,7 @@ final class InAppPrompts: ObservableObject {
 
     // MARK: - Donation triggers
     func recordQSOLogged() {
+        guard !arePromptsSuppressed else { return }
         if requestReviewAfterQSOIfDue() { return }
         recordDonationTrigger(.qsoLogged)
     }
@@ -226,6 +240,7 @@ final class InAppPrompts: ObservableObject {
     }
 
     private func recordDonationTrigger(_ trigger: DonationTrigger) {
+        guard !arePromptsSuppressed else { return }
         if FeatureFlagManager.shared.isEnabled(.premiumMoments) {
             recordPremiumMoment(trigger)
             return
@@ -265,6 +280,7 @@ final class InAppPrompts: ObservableObject {
         guard FeatureFlagManager.shared.isEnabled(.premiumMoments) else { return }
         if let reason = PromptMomentPolicy.premiumMomentSkipReason(
             isPremium: PremiumManager.shared.isPremiumUnlocked,
+            premiumStatusLoaded: PremiumManager.shared.hasLoadedPremiumStatus,
             presentedThisSession: hasPresentedPromptThisSession,
             shareSheetActive: shareItem != nil
         ) {
@@ -303,16 +319,7 @@ final class InAppPrompts: ObservableObject {
     private func processDonationTrigger(_ trigger: DonationTrigger, offeringPremium: Bool = false) async {
         let defaults = UserDefaults.standard
         let launches = defaults.integer(forKey: Keys.appLaunches)
-        let lastPromptLaunch = defaults.integer(forKey: Keys.donationLastPromptLaunch)
-
-        if launches - lastPromptLaunch < donationCooldownLaunches {
-            if offeringPremium {
-                logPremiumMomentSkipped(trigger: trigger, reason: .cooldown)
-            } else {
-                logDonationPromptSkipped(trigger: trigger, reason: "cooldown")
-            }
-            return
-        }
+        let lastPromptLaunch = defaults.object(forKey: Keys.donationLastPromptLaunch) as? Int
 
         let (countKey, threshold): (String, Int) = {
             switch trigger {
@@ -325,8 +332,23 @@ final class InAppPrompts: ObservableObject {
             }
         }()
 
+        // Counted before the cooldown check, so QSOs made while it runs
+        // still count toward the next prompt.
         let newCount = defaults.integer(forKey: countKey) + 1
         defaults.set(newCount, forKey: countKey)
+
+        if PromptMomentPolicy.isInMilestoneCooldown(
+            launches: launches,
+            lastPromptLaunch: lastPromptLaunch,
+            cooldown: donationCooldownLaunches
+        ) {
+            if offeringPremium {
+                logPremiumMomentSkipped(trigger: trigger, reason: .cooldown)
+            } else {
+                logDonationPromptSkipped(trigger: trigger, reason: "cooldown")
+            }
+            return
+        }
 
         guard newCount >= threshold else { return }
 

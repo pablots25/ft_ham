@@ -56,9 +56,8 @@ final class AutomationSettingsUITests: XCTestCase {
     /// Navigates from the app's root to the settings screen named `row`.
     @MainActor
     private func navigateToSettings(row: String) {
-        // The tab bar item for Settings/Configuration is labelled "Settings"
-        let settingsTab = app.tabBars.buttons["Settings"]
-        if settingsTab.exists {
+        let settingsTab = app.tabButton("Configuration")
+        if settingsTab.waitForExistence(timeout: 5) {
             settingsTab.tap()
         }
 
@@ -72,6 +71,12 @@ final class AutomationSettingsUITests: XCTestCase {
     @MainActor
     private func navigateToAutomationSettings() {
         navigateToSettings(row: "Behavior")
+    }
+
+    /// "Show TX messages in RX list" lives on the Display screen.
+    @MainActor
+    private func navigateToDisplaySettings() {
+        navigateToSettings(row: "Display")
     }
 
     // MARK: - Visibility Tests
@@ -215,10 +220,10 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "1" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "0", "Toggle should be off before tapping")
+        XCTAssertTrue(toggle.waitForValue("0"), "Toggle should be off before tapping")
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "1", "Auto RX at start toggle should be on after tapping")
+        XCTAssertTrue(toggle.waitForValue("1"), "Auto RX at start toggle should be on after tapping")
     }
 
     @MainActor
@@ -236,15 +241,15 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "1" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertTrue(toggle.waitForValue("0"))
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "1", "Reply to CQ received toggle should be on after tapping")
+        XCTAssertTrue(toggle.waitForValue("1"), "Reply to CQ received toggle should be on after tapping")
     }
 
     @MainActor
     func testShowTXMessagesToggleCanBeEnabled() throws {
-        navigateToAutomationSettings()
+        navigateToDisplaySettings()
 
         let toggle = app.switches["Show TX messages in RX list"]
         guard toggle.waitForExistence(timeout: 5) else {
@@ -257,10 +262,10 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "1" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertTrue(toggle.waitForValue("0"))
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "1", "Show TX messages toggle should be on after tapping")
+        XCTAssertTrue(toggle.waitForValue("1"), "Show TX messages toggle should be on after tapping")
     }
 
     @MainActor
@@ -278,10 +283,10 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "1" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertTrue(toggle.waitForValue("0"))
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "1", "Hold TX frequency toggle should be on after tapping")
+        XCTAssertTrue(toggle.waitForValue("1"), "Hold TX frequency toggle should be on after tapping")
     }
 
     @MainActor
@@ -300,10 +305,10 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "0" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "1", "Auto QSO logging should default to on")
+        XCTAssertTrue(toggle.waitForValue("1"), "Auto QSO logging should default to on")
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "0", "Auto QSO logging toggle should be off after tapping")
+        XCTAssertTrue(toggle.waitForValue("0"), "Auto QSO logging toggle should be off after tapping")
     }
 
     @MainActor
@@ -322,10 +327,10 @@ final class AutomationSettingsUITests: XCTestCase {
         if toggle.value as? String == "0" {
             toggle.tap()
         }
-        XCTAssertEqual(toggle.value as? String, "1", "Auto-sequence should default to on")
+        XCTAssertTrue(toggle.waitForValue("1"), "Auto-sequence should default to on")
 
         toggle.tap()
-        XCTAssertEqual(toggle.value as? String, "0", "Auto-sequence toggle should be off after tapping")
+        XCTAssertTrue(toggle.waitForValue("0"), "Auto-sequence toggle should be off after tapping")
     }
 
     // MARK: - Help Button Tests

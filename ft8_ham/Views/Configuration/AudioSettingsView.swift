@@ -26,6 +26,9 @@ struct AudioSettingsContent: View {
     @State private var txSliderTempValue: Float = 1.0
     @State private var activeHelp: HelpTip?
     @StateObject private var deviceVolume = DeviceVolumeMonitor()
+    @StateObject private var audioRoute = AudioRouteMonitor()
+    private let isMac = RunningPlatform.isMac
+    @Environment(\.openURL) private var openURL
 
     private let minInputGain = Float(AudioGainLimits.minInput)
     private let maxInputGain = Float(AudioGainLimits.maxInput)
@@ -70,9 +73,16 @@ struct AudioSettingsContent: View {
 
             txOutputGainView
 
-            Text("RX Gain: adjust microphone sensitivity for decoding. TX Output: raise if your radio's VOX won't activate (also ensure phone volume is at maximum).")
+            Text(AudioGuidance.levelsFootnote(isMac: isMac))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
+            Divider()
+            if isMac {
+                macAudioDeviceView
+            } else {
+                inputDeviceView
+            }
         }
         .onAppear {
             frequencyText = Self.frequencyFormatter.string(
@@ -227,7 +237,7 @@ struct AudioSettingsContent: View {
                 }
             )
 
-            if deviceVolume.showsLowVolumeHint {
+            if AudioGuidance.showsLowVolumeHint(isMac: isMac, volume: deviceVolume.volume) {
                 Label {
                     Text("Device volume is below maximum. Turn it all the way up with the volume buttons so the TX audio is loud enough to trigger your radio's VOX.")
                 } icon: {
@@ -238,7 +248,80 @@ struct AudioSettingsContent: View {
                 .transition(.opacity)
             }
         }
-        .animation(.default, value: deviceVolume.showsLowVolumeHint)
+        .animation(.default, value: AudioGuidance.showsLowVolumeHint(isMac: isMac, volume: deviceVolume.volume))
+    }
+
+    // MARK: - Input device
+
+    /// iPhone and iPad: the input picker on its own.
+    private var inputDeviceView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Audio device")
+                .font(.headline)
+            inputPicker
+        }
+        .onAppear { audioRoute.refresh() }
+    }
+
+    /// The audio input FT Ham listens to. "Automatic" leaves it to the
+    /// system, as before.
+    private var inputPicker: some View {
+        Picker(selection: Binding(
+            get: { audioRoute.selectedInputUID ?? "" },
+            set: { audioRoute.selectInput(uid: $0.isEmpty ? nil : $0) }
+        )) {
+            Text("Automatic").tag("")
+            ForEach(audioRoute.inputOptions) { option in
+                Text(verbatim: option.name).tag(option.id)
+            }
+        } label: {
+            Label("Input", systemImage: "mic")
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("picker_audioInput")
+    }
+
+    // MARK: - Mac audio device
+
+    /// The app uses the Mac's default sound devices, so it names them and
+    /// says where to switch to the radio interface.
+    private var macAudioDeviceView: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Audio device")
+                .font(.headline)
+
+            inputPicker
+
+            if let output = audioRoute.outputName {
+                Label {
+                    Text("Output: \(output)")
+                } icon: {
+                    Image(systemName: "speaker.wave.2")
+                }
+            }
+
+            ForEach(audioRoute.warnings, id: \.self) { warning in
+                Label {
+                    Text(warning.message)
+                } icon: {
+                    Image(systemName: warning.systemImage)
+                }
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            }
+
+            Text("Choose your radio's audio interface as the input above. TX audio goes to your Mac's default sound output, which you set in System Settings > Sound.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            Button {
+                openURL(MacSoundSettings.url)
+            } label: {
+                Label("Open Sound Settings", systemImage: "gearshape")
+            }
+            .buttonStyle(.bordered)
+        }
+        .onAppear { audioRoute.refresh() }
     }
 
     // MARK: - Frequency commit

@@ -17,6 +17,21 @@ struct ReportingSettingsContent: View {
     @ObservedObject private var presence = PresenceManager.shared
     @State private var activeHelp: HelpTip?
     @State private var showPSKReporter = false
+    @State private var showPrivacyNotice = false
+
+    /// Turning reporting on the first time shows what it publishes first.
+    private var reportingEnabled: Binding<Bool> {
+        Binding(
+            get: { viewModel.pskReporterEnabled },
+            set: { newValue in
+                if newValue, !viewModel.pskReporterPrivacyAccepted {
+                    showPrivacyNotice = true
+                } else {
+                    viewModel.pskReporterEnabled = newValue
+                }
+            }
+        )
+    }
 
     private var pskReporterURL: URL {
         var components = URLComponents()
@@ -31,16 +46,47 @@ struct ReportingSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("PSK Reporter")
-                .font(.headline)
+            // The screen and its settings row are already called PSK Reporter.
+            // The heading only separates it from Community when that shows.
+            if flags.isEnabled(.enablePresence) {
+                Text("PSK Reporter")
+                    .font(.headline)
+            }
 
             ToggleRow(
                 labelKey: "PSK Reporter",
                 helpTip: .pskReporter,
-                isOn: $viewModel.pskReporterEnabled,
+                isOn: reportingEnabled,
                 activeHelp: $activeHelp
             )
             .accessibilityIdentifier("toggle_pskReporterEnabled")
+
+            if viewModel.pskReporterEnabled {
+                Toggle("Report FT8", isOn: $viewModel.pskReporterFT8)
+                    .accessibilityIdentifier("toggle_pskReporterFT8")
+                Toggle("Report FT4", isOn: $viewModel.pskReporterFT4)
+                    .accessibilityIdentifier("toggle_pskReporterFT4")
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Antenna (optional)")
+                        .font(.subheadline)
+                    TextField("e.g. Dipole at 10 m", text: $viewModel.pskReporterAntenna)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("field_pskReporterAntenna")
+                    Text("Shown next to your station on the PSK Reporter map.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if viewModel.pskReporterReceiver == nil {
+                    Label("Set your callsign and grid in Settings to send reports.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                } else {
+                    PSKReporterStatusLine()
+                }
+            }
 
             Button("View on PSK Reporter →") {
                 showPSKReporter = true
@@ -71,12 +117,50 @@ struct ReportingSettingsContent: View {
             SafariView(url: pskReporterURL)
                 .ignoresSafeArea()
         }
+        .alert("Share your receptions?", isPresented: $showPrivacyNotice) {
+            Button("Turn On") {
+                viewModel.pskReporterPrivacyAccepted = true
+                viewModel.pskReporterEnabled = true
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time.")
+        }
+    }
+}
+
+/// Local counters from this launch, so the operator can see reports leave.
+private struct PSKReporterStatusLine: View {
+    @ObservedObject private var reporter = PSKReporterStatusSource.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let error = reporter.lastError {
+                Label(error, systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+            } else if let last = reporter.lastSuccess {
+                Label {
+                    Text("Last sent \(last, style: .relative) ago, \(reporter.sent) reports this session")
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                }
+            } else {
+                Label("Reports are sent every 5 minutes while you receive.", systemImage: "clock")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.caption)
     }
 }
 
 struct ReportingSettingsView: View {
+    /// The screen is named after the service it sets up. "Reporting" on its
+    /// own did not say what gets reported or where.
+    static let title: LocalizedStringKey = "PSK Reporter"
+    static var localizedTitle: String { String(localized: "PSK Reporter") }
+
     var body: some View {
-        SettingsScrollContainer(title: "Reporting", alignment: .leading, spacing: 10) {
+        SettingsScrollContainer(title: Self.title, alignment: .leading, spacing: 10) {
             ReportingSettingsContent()
         }
     }

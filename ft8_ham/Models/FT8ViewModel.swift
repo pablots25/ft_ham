@@ -117,6 +117,14 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     /// slot is logged. Tests replace it because the test host's real state
     /// changes between runs.
     internal var applicationState: () -> UIApplication.State = { UIApplication.shared.applicationState }
+    /// Whether TX audio may start while the app is in the background. Only a
+    /// Mac keeps the audio engine running there. Tests replace it.
+    internal var keepsRadioRunningInBackground: @MainActor () -> Bool = { BackgroundOperationPolicy.current }
+    /// Holds off App Nap and idle sleep on a Mac while RX or TX runs.
+    /// Tests replace it.
+    @MainActor internal lazy var systemActivity = SystemActivityAssertion()
+    /// Set once the "built-in microphone" warning has been shown.
+    internal var hasWarnedAboutMacAudioInput = false
 
     // MARK: - Free-text TX loop
     /// Transmit `freeTextMessage` on every my-turn slot until stopped.
@@ -164,6 +172,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     // MARK: - Published Properties
     @Published var decodedMessage: FT8Message?
     @Published var receivedMessages: [FT8Message] = []
+    /// The received message picked with the keyboard (Option-Up/Down),
+    /// replied to with Command-Return. See `KeyboardMessageSelection`.
+    @Published var keyboardSelectedMessageID: UUID?
     @Published var transmittedMessages: [FT8Message] = []
     @Published var qsoList: [LogEntry] = []
     @Published var audioError: String?
@@ -292,7 +303,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     
     
     // MARK: - AppStorage Properties
-    @AppStorage("viewType") var selectedViewMode = ViewMode.vertical
+    @AppStorage("viewType") var selectedViewMode = ViewMode.defaultMode(
+        isMac: RunningPlatform.isMac
+    )
     @AppStorage("autoRXAtStart") var autoRXAtStart = false
     @AppStorage("autoSequencingEnabled") var autoSequencingEnabled: Bool = true
     @AppStorage("decodeSelfTXMessages") var decodeSelfTXMessages: Bool = false
@@ -373,6 +386,13 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     internal var bandHopGateChanges: AnyPublisher<Void, Never> = FT8ViewModel.defaultBandHopGateChanges()
 
     @AppStorage("pskReporterEnabled") var pskReporterEnabled: Bool = false
+    /// Report FT8 / FT4 decodes. Both on by default once reporting is on.
+    @AppStorage("pskReporterFT8") var pskReporterFT8: Bool = true
+    @AppStorage("pskReporterFT4") var pskReporterFT4: Bool = true
+    /// Optional antenna description shown on the PSK Reporter map.
+    @AppStorage("pskReporterAntenna") var pskReporterAntenna: String = ""
+    /// The operator confirmed what reporting publishes.
+    @AppStorage("pskReporterPrivacyAccepted") var pskReporterPrivacyAccepted: Bool = false
     @AppStorage("cqIncludeGrid") var cqIncludeGrid: Bool = true
 
     // MARK: - QRZ Logbook Integration (Premium)
@@ -689,6 +709,26 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
                 self.stopBandHopping()
             }
             .store(in: &cancellables)
+
+        // Premium lost while the app was closed never posts `premiumRevoked`,
+        // so the CAT link opened at launch is closed once StoreKit answers.
+        // The settings stay as they are and come back with Premium.
+        PremiumManager.shared.$hasLoadedPremiumStatus
+            .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+            .map { PremiumManager.blocksPremiumFeatures(hasLoadedStatus: $0, isPremium: $1) }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] isBlocked in
+                guard let self else { return }
+                if isBlocked {
+                    self.stopCatFrequencyPolling()
+                    self.catController.disconnect()
+                    self.stopBandHopping()
+                } else {
+                    self.startCatFrequencyPollingIfNeeded()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Private Helper for Message Refresh
@@ -704,7 +744,7 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
             dxCallsign: dxCallsign,
             dxLocator: dxLocator,
             snrToSend: lastSentSNR,
-            cqModifier: UserDefaults.standard.string(forKey: "cqModifier") ?? "NONE",
+            cqModifier: CQModifierRule.resolve().cacheKey,
             cqIncludeGrid: UserDefaults.standard.object(forKey: "cqIncludeGrid") as? Bool ?? true
         )
 
@@ -820,10 +860,26 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
 
         if enabled {
             configureLocationManager()
+            // Turning the switch on is the user asking for their location, so
+            // ask for access here. Before, nothing asked unless onboarding had.
+            if Self.shouldRequestLocationAuthorization(
+                autoLocator: enabled,
+                status: locationManager.authorizationStatus
+            ) {
+                appLogger.info("Requesting location authorization for auto locator")
+                locationManager.requestWhenInUseAuthorization()
+            }
         } else {
             locationManager.stopUpdatingLocation()
             appLogger.info("Switched locator source to manual")
         }
+    }
+
+    nonisolated static func shouldRequestLocationAuthorization(
+        autoLocator: Bool,
+        status: CLAuthorizationStatus
+    ) -> Bool {
+        autoLocator && status == .notDetermined
     }
 
     // MARK: - CLLocationManagerDelegate

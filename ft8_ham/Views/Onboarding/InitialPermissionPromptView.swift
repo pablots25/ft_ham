@@ -70,7 +70,9 @@ enum InitialPermissionStep: Int, CaseIterable, Identifiable {
 @MainActor
 final class LocationPermissionRequester: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     private let locationManager = CLLocationManager()
+    private let appLogger = AppLogger(category: "APP")
     private var continuation: CheckedContinuation<CLAuthorizationStatus, Never>?
+    private var locationContinuation: CheckedContinuation<CLLocation?, Never>?
 
     override init() {
         super.init()
@@ -86,9 +88,40 @@ final class LocationPermissionRequester: NSObject, ObservableObject, @preconcurr
         }
     }
 
+    /// Asks for permission when needed, then returns one position fix.
+    /// Returns `nil` when access is denied or the fix fails.
+    func requestCurrentLocation() async -> CLLocation? {
+        let status = await requestWhenInUseAuthorization()
+        appLogger.info("Location request: authorization \(status.rawValue)")
+        guard status == .authorizedWhenInUse || status == .authorizedAlways else { return nil }
+        // A new request replaces one still waiting for a fix.
+        if let pending = locationContinuation {
+            locationContinuation = nil
+            pending.resume(returning: nil)
+        }
+        locationManager.desiredAccuracy = kCLLocationAccuracyKilometer
+        return await withCheckedContinuation { continuation in
+            self.locationContinuation = continuation
+            locationManager.requestLocation()
+        }
+    }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         guard let continuation, manager.authorizationStatus != .notDetermined else { return }
         self.continuation = nil
         continuation.resume(returning: manager.authorizationStatus)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let locationContinuation else { return }
+        self.locationContinuation = nil
+        locationContinuation.resume(returning: locations.last)
+    }
+
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        appLogger.warning("Location fix failed: \(error.localizedDescription)")
+        guard let locationContinuation else { return }
+        self.locationContinuation = nil
+        locationContinuation.resume(returning: nil)
     }
 }

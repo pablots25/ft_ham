@@ -130,6 +130,7 @@ struct ft8_hamApp: App {
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var viewModel = FT8ViewModel()
+    @StateObject private var radioCommands = RadioCommandsModel()
     // Injected as environment objects only; observing them here would
     // re-evaluate the whole WindowGroup on every publish.
     private let featureFlags = FeatureFlagManager.shared
@@ -144,6 +145,19 @@ struct ft8_hamApp: App {
                 .environmentObject(premiumManager)
                 .modifier(QSOLogConfirmationModifier(manager: viewModel))
                 .inAppPrompts()
+                .macTextSize()
+                .onAppear {
+                    radioCommands.attach(to: viewModel)
+                    MacWindowPolicy.apply()
+                    MacWindowTitle.apply(viewModel.macWindowTitle)
+                }
+                // Published changes arrive before the value is stored, so the
+                // title is read on the next run loop turn. Unchanged titles
+                // are skipped, so a decode costs a string comparison.
+                .onReceive(viewModel.objectWillChange.receive(on: RunLoop.main)) { _ in
+                    guard RunningPlatform.isMac else { return }
+                    MacWindowTitle.apply(viewModel.macWindowTitle)
+                }
                 .task {
 #if canImport(TipKit)
                     if #available(iOS 17.0, *) {
@@ -152,13 +166,20 @@ struct ft8_hamApp: App {
 #endif
                 }
         }
+        .commands {
+            RadioCommands(model: radioCommands)
+            MacTextSizeCommands(textSize: MacTextSize.shared)
+            MacViewCommands(settings: MacViewSettings.shared)
+        }
         .onChange(of: scenePhase) { newPhase in
             AnalyticsManager.shared.flushAllOnBackground(scenePhase: newPhase)
             UsageAnalytics.shared.scenePhaseChanged(newPhase)
 
             switch newPhase {
             case .background:
-                if viewModel.isSequencerRunning {
+                // On a Mac the process keeps running while hidden or
+                // minimized, so the policy can keep the radio going there.
+                if viewModel.isSequencerRunning && !BackgroundOperationPolicy.current {
                     Task { @MainActor in
                         await viewModel.stopSequencer(rememberState: true)
                         NotificationHelper.sendSequencerPausedNotification()
