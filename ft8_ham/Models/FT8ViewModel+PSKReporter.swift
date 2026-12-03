@@ -38,6 +38,7 @@ extension FT8ViewModel {
 
     func reportToPSKReporter(_ messages: [FT8Message]) {
         guard pskReporterEnabled, isPSKReportingCurrentMode,
+              !PremiumManager.shared.blocksPremiumFeatures,
               let receiver = pskReporterReceiver else { return }
         let receptions = PSKReporterReceptionValidator.receptions(
             from: messages,

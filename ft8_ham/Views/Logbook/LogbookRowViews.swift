@@ -335,12 +335,23 @@ struct LogbookRowCell: View {
     /// for the row height and the chevron.
     static let disclosureAnimation: Animation = .spring(response: 0.35, dampingFraction: 1)
 
+    /// Where the row content sits inside the list cell. The list grows the
+    /// cell to its new height before the content catches up, and centers
+    /// whatever is smaller. Pinned to the top, the callsign stays put while
+    /// the details open under it, instead of dropping to the middle of the
+    /// new space and climbing back over them.
+    static let contentAlignment: Alignment = .topLeading
+
     var body: some View {
         HStack(alignment: .top) {
             // The compact row never changes: opening a QSO reveals the
             // details under it, as a disclosure does.
             VStack(alignment: .leading, spacing: 8) {
                 LogbookCompactRow(entry: entry, displayLocalTime: displayLocalTime, onActivationTap: onActivationTap)
+                    // The compact row does not move when the QSO opens, so it
+                    // takes no part in the animation. Otherwise it slides in
+                    // from where the list placed it while the cell grew.
+                    .transaction { $0.animation = nil }
                 if isExpanded {
                     LogbookExpandedRow(
                         entry: entry,
@@ -356,10 +367,13 @@ struct LogbookRowCell: View {
             Image(systemName: "chevron.down")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
+                .modifier(DisclosureChevronRotation(isExpanded: isExpanded))
                 .padding(.top, 4)
-                .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                .animation(LogbookRowCell.disclosureAnimation, value: isExpanded)
+                // Only the rotation animates. The chevron stays in place, like
+                // the compact row next to it.
+                .transaction { $0.animation = nil }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Self.contentAlignment)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .listRowBackground(Color.clear)
@@ -394,6 +408,30 @@ struct LogbookRowCell: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(entry.callsign), \(entry.mode), \(entry.band)")
         .accessibilityHint(isExpanded ? "Tap to collapse" : "Tap to expand. Long-press or swipe right to edit.")
+    }
+}
+
+// MARK: - DisclosureChevronRotation
+
+/// Turns the chevron when a QSO opens or closes. The animation is scoped to
+/// the rotation so the chevron does not slide in from where the list placed
+/// it while the cell grew. Scoped animations need iOS 17. On iOS 16 the
+/// chevron turns without animation.
+struct DisclosureChevronRotation: ViewModifier {
+    let isExpanded: Bool
+
+    static func degrees(isExpanded: Bool) -> Double {
+        isExpanded ? 180 : 0
+    }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17, *) {
+            content.animation(LogbookRowCell.disclosureAnimation) {
+                $0.rotationEffect(.degrees(Self.degrees(isExpanded: isExpanded)))
+            }
+        } else {
+            content.rotationEffect(.degrees(Self.degrees(isExpanded: isExpanded)))
+        }
     }
 }
 

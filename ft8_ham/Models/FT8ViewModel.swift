@@ -712,6 +712,26 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
                 self.stopBandHopping()
             }
             .store(in: &cancellables)
+
+        // Premium lost while the app was closed never posts `premiumRevoked`,
+        // so the CAT link opened at launch is closed once StoreKit answers.
+        // The settings stay as they are and come back with Premium.
+        PremiumManager.shared.$hasLoadedPremiumStatus
+            .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+            .map { PremiumManager.blocksPremiumFeatures(hasLoadedStatus: $0, isPremium: $1) }
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] isBlocked in
+                guard let self else { return }
+                if isBlocked {
+                    self.stopCatFrequencyPolling()
+                    self.catController.disconnect()
+                    self.stopBandHopping()
+                } else {
+                    self.startCatFrequencyPollingIfNeeded()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Private Helper for Message Refresh

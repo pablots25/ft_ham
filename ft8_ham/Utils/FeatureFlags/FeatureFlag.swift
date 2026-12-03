@@ -44,6 +44,9 @@ enum FeatureFlag: String, CaseIterable {
     /// Premium: PSK Reporter dashboard (who hears us, with a map) and the
     /// main-screen reporting chip.
     case enablePSKReporterDashboard
+    /// Logbook: a statistics summary card above the QSO list that opens
+    /// Statistics (Premium) or the paywall (free users).
+    case logbookStatsCard
 
     var defaultValue: Bool {
         switch self {
@@ -66,7 +69,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard:
             #if DEBUG
             return true
             #else

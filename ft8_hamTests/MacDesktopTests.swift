@@ -570,6 +570,70 @@ final class MacTextSizeTests: XCTestCase {
         defaults.set(99, forKey: MacTextSize.storageKey)
         XCTAssertEqual(MacTextSize(defaults: defaults).size, MacTextSize.steps.last)
     }
+
+    // An iPad app on a Mac ignores Dynamic Type, so the size is a window
+    // zoom. These failed silently before: the step changed, the text did not.
+
+    func testEveryStepHasAZoom() {
+        XCTAssertEqual(MacTextSize.scales.count, MacTextSize.steps.count)
+    }
+
+    func testDefaultStepDoesNotZoom() {
+        XCTAssertEqual(MacTextSize(defaults: defaults).scale, 1)
+        XCTAssertEqual(MacTextSize.scales[MacTextSize.defaultIndex], 1)
+    }
+
+    func testZoomGrowsWithEachStep() {
+        for (smaller, larger) in zip(MacTextSize.scales, MacTextSize.scales.dropFirst()) {
+            XCTAssertLessThan(smaller, larger)
+        }
+    }
+
+    func testEnlargeZoomsIn() {
+        let model = MacTextSize(defaults: defaults)
+        model.enlarge()
+        XCTAssertGreaterThan(model.scale, 1)
+        model.reset(); model.shrink()
+        XCTAssertLessThan(model.scale, 1)
+    }
+}
+
+final class MacWindowZoomTests: XCTestCase {
+
+    func testZoomedWindowLaysOutInASmallerSize() {
+        let size = MacWindowZoom.layoutSize(windowSize: CGSize(width: 1300, height: 1000), scale: 1.3)
+        XCTAssertEqual(size.width, 1000, accuracy: 0.01)
+        XCTAssertEqual(size.height, 1000 / 1.3, accuracy: 0.01)
+    }
+
+    func testNoZoomKeepsTheWindowSize() {
+        let window = CGSize(width: 1330, height: 998)
+        XCTAssertEqual(MacWindowZoom.layoutSize(windowSize: window, scale: 1), window)
+        XCTAssertEqual(MacWindowZoom.layoutSize(windowSize: window, scale: 0), window)
+    }
+
+    @MainActor
+    func testApplyFillsTheWindowFrame() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1200, height: 800))
+        MacWindowZoom.apply(1.2, to: window, windowSize: CGSize(width: 1200, height: 800))
+        XCTAssertEqual(window.bounds.width, 1000, accuracy: 0.01)
+        XCTAssertEqual(window.frame.width, 1200, accuracy: 0.01)
+        XCTAssertEqual(window.frame.height, 800, accuracy: 0.01)
+        XCTAssertEqual(window.frame.minX, 0, accuracy: 0.01)
+
+        MacWindowZoom.apply(1, to: window, windowSize: CGSize(width: 1200, height: 800))
+        XCTAssertEqual(window.transform, .identity)
+        XCTAssertEqual(window.bounds.size, CGSize(width: 1200, height: 800))
+    }
+}
+
+final class MacDetailColumnTests: XCTestCase {
+    /// The detail column is set in from the sidebar's edge, so its lists and
+    /// tables do not extend under the sidebar.
+    func testDetailIsSetInFromTheSidebar() {
+        XCTAssertGreaterThan(MacLayoutPolicy.detailLeadingInset, 0)
+        XCTAssertLessThanOrEqual(MacLayoutPolicy.detailLeadingInset, 1)
+    }
 }
 
 final class DefaultViewModeTests: XCTestCase {
@@ -1114,8 +1178,8 @@ final class LogbookInsightsTests: XCTestCase {
 
     func testTableDateLeavesOutTheUTCSuffix() {
         let date = Date(timeIntervalSince1970: 1_794_830_400)
-        XCTAssertEqual(LogbookInsights.dateText(date, local: false), "16 Nov 2026  12:00:00")
-        XCTAssertFalse(LogbookInsights.dateText(date, local: true).contains("UTC"))
+        XCTAssertEqual(LogbookInsights.timeText(date, local: false), "12:00:00")
+        XCTAssertFalse(LogbookInsights.timeText(date, local: true).contains("UTC"))
     }
 
     /// The expanded row on iPhone and iPad shows the map only for a QSO
@@ -1143,7 +1207,17 @@ final class LogbookInsightsTests: XCTestCase {
             LogbookInsights.minTableWidth,
             accuracy: 0.5
         )
-        XCTAssertEqual(LogbookInsights.minTableWidth, 948)
+        XCTAssertEqual(LogbookInsights.minTableWidth, 1022)
+    }
+
+    /// A narrow table keeps its columns' minimum width and scrolls
+    /// sideways. It was cut on both sides before.
+    func testNarrowTableScrollsInsteadOfBeingCut() {
+        XCTAssertEqual(LogbookInsights.tableContentWidth(available: 700), LogbookInsights.minTableWidth)
+    }
+
+    func testWideTableFillsTheRoom() {
+        XCTAssertEqual(LogbookInsights.tableContentWidth(available: 1400), 1400)
     }
 
     func testDetailPanelPlacesAValidGridOnTheMap() {
@@ -1151,5 +1225,46 @@ final class LogbookInsightsTests: XCTestCase {
         XCTAssertNotNil(coordinate)
         XCTAssertEqual(coordinate?.latitude ?? 0, 40.5, accuracy: 0.6)
         XCTAssertNil(LogbookDetailPanel.coordinate(of: ""))
+    }
+}
+
+
+// MARK: - Mouse wheel zoom on the map
+
+final class MapWheelZoomTests: XCTestCase {
+    func testWheelUpZoomsIn() {
+        XCTAssertLessThan(GridMapView.wheelZoomDistance(1_000_000, wheelDelta: 20), 1_000_000)
+    }
+
+    func testWheelDownZoomsOut() {
+        XCTAssertGreaterThan(GridMapView.wheelZoomDistance(1_000_000, wheelDelta: -20), 1_000_000)
+    }
+
+    func testZoomButtonsHalveOrDoubleTheDistance() {
+        XCTAssertEqual(GridMapView.steppedZoomDistance(1_000_000, zoomIn: true), 500_000)
+        XCTAssertEqual(GridMapView.steppedZoomDistance(1_000_000, zoomIn: false), 2_000_000)
+        XCTAssertEqual(GridMapView.steppedZoomDistance(30_000_000, zoomIn: false), 40_000_000)
+    }
+
+    func testOptionDragTurnsTheHeadingWithinACircle() {
+        XCTAssertEqual(GridMapView.rotatedHeading(10, dragDelta: 40), 350)
+        XCTAssertEqual(GridMapView.rotatedHeading(350, dragDelta: -40), 10)
+        XCTAssertEqual(GridMapView.rotatedHeading(90, dragDelta: 0), 90)
+    }
+
+    func testEachZoomPressIsNew() {
+        XCTAssertNotEqual(MapZoomStep(zoomIn: true), MapZoomStep(zoomIn: true))
+    }
+
+    /// A Magic Mouse and a trackpad scroll continuously. Only the mouse
+    /// wheel zoomed before.
+    func testEveryKindOfScrollingZooms() {
+        XCTAssertTrue(GridMapView.zoomScrollTypes.contains(.discrete))
+        XCTAssertTrue(GridMapView.zoomScrollTypes.contains(.continuous))
+    }
+
+    func testZoomStaysBetweenStreetAndWholeEarth() {
+        XCTAssertEqual(GridMapView.wheelZoomDistance(600, wheelDelta: 10_000), 500)
+        XCTAssertEqual(GridMapView.wheelZoomDistance(30_000_000, wheelDelta: -10_000), 40_000_000)
     }
 }

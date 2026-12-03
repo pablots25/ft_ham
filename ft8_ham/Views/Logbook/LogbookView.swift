@@ -12,6 +12,7 @@ import SwiftUI
 struct LogbookView: View {
     @EnvironmentObject var viewModel: FT8ViewModel
     @EnvironmentObject private var premiumManager: PremiumManager
+    @ObservedObject private var flags = FeatureFlagManager.shared
 
     @AppStorage("logbookTimeDisplayLocal") private var displayLocalTime: Bool = false
     @State private var showingImportSheet = false
@@ -62,12 +63,17 @@ struct LogbookView: View {
     // Statistics / Premium
     @State private var showStatistics = false
     @State private var showPremiumPaywall = false
+    /// Totals for the statistics card, refreshed with the filtered list.
+    @State private var cachedSummary = LogbookInsights.Summary()
+    /// Attribution of the paywall sheet: the card or the overflow menu.
+    @State private var paywallSource: PaywallSource = .feature(.statistics)
 
     // MARK: - Filtering
 
     private func applyFilter() {
         cachedActivations = availableActivations
         cachedFirsts = LogbookInsights.firsts(in: viewModel.qsoList)
+        cachedSummary = LogbookInsights.summary(all: viewModel.qsoList, shown: viewModel.qsoList.count)
         var source = viewModel.sortedQSOList
 
         // Date range filter
@@ -227,7 +233,11 @@ struct LogbookView: View {
                     } else {
                         #if canImport(FTHamPremium)
                         if premiumManager.isPremiumUnlocked {
-                            NavigationLink(destination: StatisticsView(entries: viewModel.qsoList, myGrid: viewModel.locator)) {
+                            NavigationLink(destination: StatisticsView(
+                                entries: viewModel.qsoList,
+                                myGrid: viewModel.locator,
+                                source: LogbookStatsCardPolicy.UsageSource.toolbar
+                            )) {
                                 Image(systemName: "chart.bar.xaxis")
                             }
                         }
@@ -327,6 +337,7 @@ struct LogbookView: View {
                                 Divider()
 
                                 Button {
+                                    paywallSource = .feature(.statistics)
                                     showPremiumPaywall = true
                                 } label: {
                                     Label("Statistics", systemImage: "chart.bar.xaxis")
@@ -430,8 +441,15 @@ struct LogbookView: View {
             Text("This action cannot be undone.")
         }
         .sheet(isPresented: $showPremiumPaywall) {
-            PremiumPaywallView(source: .feature(.statistics))
+            PremiumPaywallView(source: paywallSource)
                 .environmentObject(premiumManager)
+        }
+        .navigationDestination(isPresented: $showStatistics) {
+            StatisticsView(
+                entries: viewModel.qsoList,
+                myGrid: viewModel.locator,
+                source: LogbookStatsCardPolicy.UsageSource.card
+            )
         }
         .sheet(isPresented: $showExportOptions) {
             ExportOptionsView()
@@ -536,6 +554,20 @@ struct LogbookView: View {
     private var entriesList: some View {
         let firsts = cachedFirsts
         return List(selection: isSelecting ? $selectedIDs : nil) {
+            if LogbookStatsCardPolicy.isVisible(
+                flagEnabled: flags.isEnabled(.logbookStatsCard),
+                isSelecting: isSelecting,
+                hasEntries: !viewModel.qsoList.isEmpty
+            ) {
+                LogbookStatsCard(
+                    summary: cachedSummary,
+                    isLocked: !premiumManager.isPremiumUnlocked,
+                    onTap: openStatisticsFromCard
+                )
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
+
             filterBanners
 
             ForEach(filteredQSOs) { entry in
@@ -572,6 +604,17 @@ struct LogbookView: View {
         .listStyle(.plain)
         .macDenseListRows()
         .environment(\.editMode, isSelecting ? .constant(.active) : .constant(.inactive))
+    }
+
+    /// Opens Statistics for Premium users and the paywall for free users.
+    private func openStatisticsFromCard() {
+        switch LogbookStatsCardPolicy.destination(isPremium: premiumManager.isPremiumUnlocked) {
+        case .statistics:
+            showStatistics = true
+        case .paywall:
+            paywallSource = LogbookStatsCardPolicy.paywallSource
+            showPremiumPaywall = true
+        }
     }
 
     /// Mac: a sortable table, with the filter banners above it.

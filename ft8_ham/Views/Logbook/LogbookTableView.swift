@@ -95,12 +95,11 @@ enum LogbookInsights {
         )
     }
 
-    /// Date and time for the table's date column. The header already says
-    /// UTC or Local, so the " UTC" suffix of the time is left out.
-    static func dateText(_ date: Date, local: Bool) -> String {
-        let time = LogbookRowFormatters.timeString(from: date, local: local)
+    /// The time for the table's time column. The header already says UTC
+    /// or Local, so the " UTC" suffix is left out.
+    static func timeText(_ date: Date, local: Bool) -> String {
+        LogbookRowFormatters.timeString(from: date, local: local)
             .replacingOccurrences(of: " UTC", with: "")
-        return LogbookRowFormatters.dateString(from: date, local: local) + "  " + time
     }
 
     /// Width of the detail panel next to the table until the operator
@@ -110,15 +109,23 @@ enum LogbookInsights {
 
     /// Minimum widths of the table columns, in column order. The panel can
     /// only grow into the room the table does not need.
-    static let tableColumnMinWidths: [CGFloat] = [170, 80, 50, 50, 124, 72, 72, 70, 120, 80]
-    /// Room the table needs besides its columns: cell padding and insets.
-    static let tableChromeWidth: CGFloat = 60
+    static let tableColumnMinWidths: [CGFloat] = [104, 80, 80, 50, 50, 124, 72, 72, 70, 120, 80]
+    /// Room the table needs besides its columns: cell padding, the space
+    /// between columns and insets. Measured on a Mac: below this the table
+    /// centers its columns and cuts the first and the last.
+    static let tableChromeWidth: CGFloat = 120
     /// Width of the drag handle between the table and the panel.
     static let resizeHandleWidth: CGFloat = 11
 
     /// The narrowest the table can be with every column at its minimum.
     static var minTableWidth: CGFloat {
         tableColumnMinWidths.reduce(0, +) + tableChromeWidth
+    }
+
+    /// The width the table is laid out in: the room it has, or its
+    /// minimum width when that is more, and then it scrolls sideways.
+    static func tableContentWidth(available: CGFloat) -> CGFloat {
+        max(available, minTableWidth)
     }
 
     /// The panel width the operator asked for, kept between its minimum and
@@ -204,7 +211,7 @@ struct LogbookTableView: View {
         VStack(spacing: 0) {
             GeometryReader { geometry in
                 HStack(spacing: 0) {
-                    table(sorted, firsts: firsts)
+                    horizontallyScrolling(table(sorted, firsts: firsts))
                     if showsDetails {
                         resizeHandle(available: geometry.size.width)
                         LogbookDetailPanel(
@@ -230,79 +237,94 @@ struct LogbookTableView: View {
         Table(of: LogEntry.self, selection: $selection, sortOrder: $sortOrder) {
             // Only minimum widths: the table shares the room left by the
             // detail panel evenly between the columns.
-            TableColumn(displayLocalTime ? "Date (Local)" : "Date (UTC)", value: \.date) { entry in
-                Text(verbatim: LogbookInsights.dateText(entry.date, local: displayLocalTime))
-                    .monospacedDigit()
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[0])
-
-            TableColumn("Callsign", value: \.callsign) { entry in
-                Text(verbatim: entry.callsign)
-                    .fontWeight(.semibold)
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[1])
-
-            TableColumn("Band", value: \.bandSortKey) { entry in
-                Text(verbatim: entry.band)
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[2])
-
-            TableColumn("Mode", value: \.mode) { entry in
-                Text(verbatim: entry.mode)
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[3])
-
-            TableColumn("Frequency (MHz)", value: \.frequencySortKey) { entry in
-                Text(verbatim: Self.frequencyText(entry.frequencyHz))
-                    .monospacedDigit()
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[4])
-
-            TableColumn("RST Sent", value: \.rstSent) { entry in
-                Text(verbatim: entry.rstSent).monospacedDigit()
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[5])
-
-            TableColumn("RST Rcvd", value: \.rstRcvd) { entry in
-                Text(verbatim: entry.rstRcvd).monospacedDigit()
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[6])
-
-            TableColumn("Grid", value: \.grid) { entry in
-                HStack(spacing: 4) {
-                    Text(verbatim: entry.grid)
-                    if firsts.grids.contains(entry.id) {
-                        NeededBadgeView(status: .grid, style: .initial)
-                            .fixedSize()
-                    }
-                }
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[7])
-
-            TableColumn("Country", value: \.countrySortKey) { entry in
-                HStack(spacing: 4) {
-                    Text(verbatim: [entry.flag, entry.country].compactMap { $0 }.joined(separator: " "))
+            // More than ten columns need groups.
+            Group {
+                // Date and time in their own columns: together they were cut
+                // whenever the columns were narrow.
+                TableColumn("Date", value: \LogEntry.date) { entry in
+                    Text(verbatim: LogbookRowFormatters.dateString(from: entry.date, local: displayLocalTime))
+                        .monospacedDigit()
                         .lineLimit(1)
-                    if firsts.dxcc.contains(entry.id) {
-                        NeededBadgeView(status: .dxcc, style: .initial)
-                            .fixedSize()
-                    }
                 }
-            }
-            .width(min: LogbookInsights.tableColumnMinWidths[8])
+                .width(min: LogbookInsights.tableColumnMinWidths[0])
 
-            TableColumn("Activation", value: \.activationSortKey) { entry in
-                if let reference = entry.mySigInfo, !reference.isEmpty {
-                    Button {
-                        onActivationTap(reference)
-                    } label: {
-                        Text(verbatim: reference)
-                    }
-                    .buttonStyle(.borderless)
-                    .help(Text("Show only this activation"))
+                TableColumn(displayLocalTime ? "Time (Local)" : "Time (UTC)", value: \LogEntry.date) { entry in
+                    Text(verbatim: LogbookInsights.timeText(entry.date, local: displayLocalTime))
+                        .monospacedDigit()
+                        .lineLimit(1)
                 }
+                .width(min: LogbookInsights.tableColumnMinWidths[1])
+
+                TableColumn("Callsign", value: \LogEntry.callsign) { entry in
+                    Text(verbatim: entry.callsign)
+                        .fontWeight(.semibold)
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[2])
+
+                TableColumn("Band", value: \LogEntry.bandSortKey) { entry in
+                    Text(verbatim: entry.band)
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[3])
+
+                TableColumn("Mode", value: \LogEntry.mode) { entry in
+                    Text(verbatim: entry.mode)
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[4])
             }
-            .width(min: LogbookInsights.tableColumnMinWidths[9])
+
+            Group {
+                TableColumn("Frequency (MHz)", value: \LogEntry.frequencySortKey) { entry in
+                    Text(verbatim: Self.frequencyText(entry.frequencyHz))
+                        .monospacedDigit()
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[5])
+
+                TableColumn("RST Sent", value: \LogEntry.rstSent) { entry in
+                    Text(verbatim: entry.rstSent).monospacedDigit()
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[6])
+
+                TableColumn("RST Rcvd", value: \LogEntry.rstRcvd) { entry in
+                    Text(verbatim: entry.rstRcvd).monospacedDigit()
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[7])
+
+                TableColumn("Grid", value: \LogEntry.grid) { entry in
+                    HStack(spacing: 4) {
+                        Text(verbatim: entry.grid)
+                        if firsts.grids.contains(entry.id) {
+                            NeededBadgeView(status: .grid, style: .initial)
+                                .fixedSize()
+                        }
+                    }
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[8])
+
+                TableColumn("Country", value: \LogEntry.countrySortKey) { entry in
+                    HStack(spacing: 4) {
+                        Text(verbatim: [entry.flag, entry.country].compactMap { $0 }.joined(separator: " "))
+                            .lineLimit(1)
+                        if firsts.dxcc.contains(entry.id) {
+                            NeededBadgeView(status: .dxcc, style: .initial)
+                                .fixedSize()
+                        }
+                    }
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[9])
+
+                TableColumn("Activation", value: \LogEntry.activationSortKey) { entry in
+                    if let reference = entry.mySigInfo, !reference.isEmpty {
+                        Button {
+                            onActivationTap(reference)
+                        } label: {
+                            Text(verbatim: reference)
+                        }
+                        .buttonStyle(.borderless)
+                        .help(Text("Show only this activation"))
+                    }
+                }
+                .width(min: LogbookInsights.tableColumnMinWidths[10])
+            }
         } rows: {
             ForEach(sorted) { entry in
                 TableRow(entry)
@@ -314,6 +336,22 @@ struct LogbookTableView: View {
         // Editing is Return, the context menu or the detail panel.
         .contextMenu(forSelectionType: UUID.self) { ids in
             menu(for: ids)
+        }
+    }
+
+    /// Scrolls the table sideways when its columns do not fit, instead of
+    /// cutting the first and last columns. When they fit, the columns share
+    /// the width and nothing scrolls.
+    private func horizontallyScrolling<Content: View>(_ table: Content) -> some View {
+        GeometryReader { proxy in
+            ScrollView(.horizontal) {
+                table
+                    .frame(
+                        width: LogbookInsights.tableContentWidth(available: proxy.size.width),
+                        height: proxy.size.height
+                    )
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
     }
 

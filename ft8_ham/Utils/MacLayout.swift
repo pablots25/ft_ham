@@ -28,6 +28,10 @@ enum MacLayoutPolicy {
     /// Room above a settings screen shown next to the settings list.
     static let settingsDetailTopPadding: CGFloat = 16
 
+    /// How far the detail column is set in from the sidebar's edge, so the
+    /// sidebar's safe area does not reach its lists and tables.
+    static let detailLeadingInset: CGFloat = 1
+
     /// The split view visibility for the stored sidebar choice.
     static func splitVisibility(showsSidebar: Bool) -> NavigationSplitViewVisibility {
         showsSidebar ? .all : .detailOnly
@@ -103,6 +107,11 @@ extension AppTab: Identifiable {
 /// The app's own text size on a Mac. An iPad app on a Mac does not follow the
 /// system text size, so Cmd+Plus, Cmd+Minus and Cmd+0 change it, as in
 /// desktop apps. Dynamic Type keeps working on iPhone and iPad.
+///
+/// An iPad app on a Mac resolves every text style at its fixed Mac size, so
+/// a Dynamic Type override changes nothing there. The size zooms the whole
+/// window instead (see `MacWindowZoom`), which also enlarges the tables,
+/// the map and the controls, as zooming does in desktop apps.
 @MainActor
 final class MacTextSize: ObservableObject {
     static let shared = MacTextSize()
@@ -114,6 +123,10 @@ final class MacTextSize: ObservableObject {
         .xSmall, .small, .medium, .large, .xLarge, .xxLarge, .xxxLarge,
         .accessibility1, .accessibility2, .accessibility3
     ]
+
+    /// The window zoom of each step, in the order of `steps`. `1` is the
+    /// default size.
+    nonisolated static let scales: [CGFloat] = [0.8, 0.87, 0.93, 1.0, 1.1, 1.2, 1.3, 1.45, 1.6, 1.8]
 
     /// `.large` is the system default size.
     static let defaultIndex = 3
@@ -129,6 +142,8 @@ final class MacTextSize: ObservableObject {
     }
 
     var size: DynamicTypeSize { Self.steps[index] }
+    /// The window zoom for the current step.
+    var scale: CGFloat { Self.scales[index] }
     var canEnlarge: Bool { index < Self.steps.count - 1 }
     var canShrink: Bool { index > 0 }
     var isDefault: Bool { index == Self.defaultIndex }
@@ -156,9 +171,74 @@ private struct MacTextSizeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if RunningPlatform.isMac {
-            content.dynamicTypeSize(textSize.size)
+            content.background(MacWindowZoomView(scale: textSize.scale))
         } else {
             content
+        }
+    }
+}
+
+/// Zooms a whole window: the window is scaled up and laid out in a smaller
+/// size, so it still fills its frame on screen. Sheets, popovers and alerts
+/// live in the same window and zoom with it.
+enum MacWindowZoom {
+    /// The size the window lays out in so that, scaled by `scale`, it fills
+    /// `windowSize`.
+    static func layoutSize(windowSize: CGSize, scale: CGFloat) -> CGSize {
+        guard scale > 0 else { return windowSize }
+        return CGSize(width: windowSize.width / scale, height: windowSize.height / scale)
+    }
+
+    /// Scales `window` by `scale` inside a window of `windowSize` points.
+    /// Does nothing when it already is, so it can run on every layout pass.
+    @MainActor
+    static func apply(_ scale: CGFloat, to window: UIWindow, windowSize: CGSize) {
+        let transform = CGAffineTransform(scaleX: scale, y: scale)
+        let size = layoutSize(windowSize: windowSize, scale: scale)
+        guard window.transform != transform
+            || abs(window.bounds.width - size.width) > 0.5
+            || abs(window.bounds.height - size.height) > 0.5
+        else { return }
+        window.transform = transform
+        window.bounds = CGRect(origin: .zero, size: size)
+        window.center = CGPoint(x: windowSize.width / 2, y: windowSize.height / 2)
+    }
+}
+
+/// Applies the zoom to the window it is in, again whenever the window is
+/// resized (a resize lays it out again).
+private struct MacWindowZoomView: UIViewRepresentable {
+    let scale: CGFloat
+
+    func makeUIView(context: Context) -> ZoomingView {
+        let view = ZoomingView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: ZoomingView, context: Context) {
+        uiView.scale = scale
+    }
+
+    final class ZoomingView: UIView {
+        var scale: CGFloat = 1 {
+            didSet { if scale != oldValue { applyZoom() } }
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            applyZoom()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            applyZoom()
+        }
+
+        private func applyZoom() {
+            guard let window, let scene = window.windowScene else { return }
+            // The scene keeps the window's real size whatever its zoom.
+            MacWindowZoom.apply(scale, to: window, windowSize: scene.coordinateSpace.bounds.size)
         }
     }
 }
@@ -319,6 +399,17 @@ extension View {
         } else {
             padding(.top, MacLayoutPolicy.settingsDetailTopPadding)
         }
+    }
+
+    /// Lays the detail column out beside the sidebar instead of under it.
+    /// On macOS 26 the sidebar floats over the detail column, and SwiftUI
+    /// hands its width as a leading safe area to every view that touches
+    /// the sidebar's edge. Lists and tables then extend under the sidebar:
+    /// the logbook table was cut at its first column and the settings list
+    /// scrolled under the sidebar. A view set in from that edge does not get
+    /// the safe area, so the detail starts a hairline inside it.
+    func macDetailBesideSidebar() -> some View {
+        padding(.leading, MacLayoutPolicy.detailLeadingInset)
     }
 
     /// Denser list rows on a Mac. Keeps the iOS minimum elsewhere.

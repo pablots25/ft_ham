@@ -149,6 +149,7 @@ extension FT8ViewModel {
     /// Opens the persistent CAT connection using the current host/port settings.
     @MainActor
     func connectCatController() {
+        guard !PremiumManager.shared.blocksPremiumFeatures else { return }
         let host = catHost.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let port = catPortValue(), !host.isEmpty else { return }
         catController.connect(host: host, port: port)
@@ -158,7 +159,7 @@ extension FT8ViewModel {
     @MainActor
     func startCatFrequencyPolling() {
         stopCatFrequencyPolling()
-        guard catEnabled, catSyncFrequency else { return }
+        guard catEnabled, catSyncFrequency, !PremiumManager.shared.blocksPremiumFeatures else { return }
         catPollingTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in self?.pollCatFrequency() }
         }

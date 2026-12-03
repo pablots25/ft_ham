@@ -57,6 +57,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.logbookStatsCard) },
+                    set: { flags.setOverride(.logbookStatsCard, value: $0) }
+                )) {
+                    Label("Logbook Stats Card", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {

@@ -276,6 +276,32 @@ extension UsageAnalytics {
             .removeDuplicates()
             .sink { [weak self] isPremium in self?.setPremium(isPremium) }
             .store(in: &cancellables)
+        // The snapshot taken when the app opens waits for the entitlement
+        // check. Taken earlier, a Premium user's features read as `locked`.
+        // A purchase or a revocation later on sends the changed states.
+        PremiumManager.shared.$hasLoadedPremiumStatus
+            .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+            .filter { hasLoaded, _ in hasLoaded }
+            .map { _, isPremium in isPremium }
+            .removeDuplicates()
+            .sink { [weak self] _ in
+                self?.recordFeatureStatesIfPremiumStatusKnown(
+                    hasLoadedPremiumStatus: true,
+                    states: FeatureStateCollector.current
+                )
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Sends the `feature_state` snapshot only once the Premium status is
+    /// known, so Premium features are not reported as `locked` while
+    /// StoreKit is still answering.
+    func recordFeatureStatesIfPremiumStatusKnown(
+        hasLoadedPremiumStatus: Bool,
+        states: @MainActor () -> [AnalyticsFeature: FeatureUsageState]
+    ) {
+        guard hasLoadedPremiumStatus else { return }
+        recordFeatureStates(states())
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
@@ -287,10 +313,16 @@ extension UsageAnalytics {
                 isMac: RunningPlatform.isMac,
                 isPad: UIDevice.current.userInterfaceIdiom == .pad
             ))
-            recordFeatureStates(FeatureStateCollector.current())
+            recordFeatureStatesIfPremiumStatusKnown(
+                hasLoadedPremiumStatus: PremiumManager.shared.hasLoadedPremiumStatus,
+                states: FeatureStateCollector.current
+            )
             recordBandInUse(FeatureStateCollector.currentBand(defaults: .standard))
         case .background:
-            recordFeatureStates(FeatureStateCollector.current())
+            recordFeatureStatesIfPremiumStatusKnown(
+                hasLoadedPremiumStatus: PremiumManager.shared.hasLoadedPremiumStatus,
+                states: FeatureStateCollector.current
+            )
             let stats = PremiumFeatures.pskReporter.stats
             flushPSKReporter(sent: stats.sent, failed: stats.errors)
             flush()
