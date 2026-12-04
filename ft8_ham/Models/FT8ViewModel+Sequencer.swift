@@ -110,6 +110,15 @@ extension FT8ViewModel {
                         continue
                     }
 
+                    if let outcome = Self.backgroundRXSlotOutcome(
+                        applicationState: self.applicationState(),
+                        coveredSeconds: coveredSeconds,
+                        requiredSeconds: requiredSeconds,
+                        wasTransmitSlot: self.lastTransmittedSlotIndex == completedSlotIndex
+                    ) {
+                        UsageAnalytics.shared.recordBackgroundRXSlot(outcome)
+                    }
+
                     if coveredSeconds >= requiredSeconds && !self.isHarvestingRX {
 
                         self.rxLogger.info(
@@ -302,6 +311,19 @@ extension FT8ViewModel {
             appLogger.debug("Sequencer Decided: TRANSMIT (Slot \(slot.slotIndex), Even: \(slot.isEven))")
         }
         return .transmit
+    }
+
+    /// How a slot harvested while the app is not active counts for the
+    /// `rxSlotCutOnAudioTime` rollout, or nil when it does not count: the
+    /// app was active, or we transmitted in that slot.
+    nonisolated static func backgroundRXSlotOutcome(
+        applicationState: UIApplication.State,
+        coveredSeconds: Double,
+        requiredSeconds: Double,
+        wasTransmitSlot: Bool
+    ) -> BackgroundRXSlotOutcome? {
+        guard applicationState != .active, !wasTransmitSlot else { return nil }
+        return coveredSeconds >= requiredSeconds ? .decoded : .short
     }
 
     /// `true` when this slot would transmit if it were on time. No side effects.

@@ -169,6 +169,17 @@ final class HeardMeStore: ObservableObject {
         return Array(stations.prefix(maxStations))
     }
 
+    /// Whether the map is showing the heard-me layer with stations on it,
+    /// which is when `heard_me` / `shown` is sent (once per session).
+    nonisolated static func isLayerShown(
+        flagEnabled: Bool,
+        layerOn: Bool,
+        mapActive: Bool,
+        stationCount: Int
+    ) -> Bool {
+        flagEnabled && layerOn && mapActive && stationCount > 0
+    }
+
     static func filter(_ stations: [HeardMeStation], window: HeardMeWindow, now: Date) -> [HeardMeStation] {
         let cutoff = now.addingTimeInterval(-window.seconds)
         return stations.filter { $0.lastHeard >= cutoff }

@@ -51,6 +51,8 @@ final class UsageAnalytics {
     private var reportedErrors: Set<String> = []
     private var reportedActions: Set<String> = []
     private var presenceStationsSeen = 0
+    // RX slots harvested while the app was not active, sent when it comes back.
+    private var backgroundRXSlots: [BackgroundRXSlotOutcome: Int] = [:]
 
     // Long-lived counters.
     private var catConnectedAt: Date?
@@ -123,6 +125,26 @@ final class UsageAnalytics {
     /// Remembers the most operators seen at once; sent by `flush()`.
     func presenceStationsSeen(_ count: Int) {
         presenceStationsSeen = max(presenceStationsSeen, count)
+    }
+
+    // MARK: - Background RX
+
+    /// Counts an RX slot the sequencer harvested while the app was not
+    /// active. Nothing is sent per slot: `flushBackgroundRXSlots()` sends the
+    /// totals when the app is back in the foreground.
+    func recordBackgroundRXSlot(_ outcome: BackgroundRXSlotOutcome) {
+        guard isOptedIn() else { return }
+        backgroundRXSlots[outcome, default: 0] += 1
+    }
+
+    /// Sends one `rx_slot_cut` / `completed` per outcome with its count, and
+    /// starts counting again.
+    func flushBackgroundRXSlots() {
+        for outcome in BackgroundRXSlotOutcome.allCases {
+            guard let count = backgroundRXSlots[outcome], count > 0 else { continue }
+            recordAction(.rxSlotCut, .completed, source: outcome.rawValue, count: count)
+        }
+        backgroundRXSlots.removeAll()
     }
 
     // MARK: - Service errors
@@ -318,6 +340,7 @@ extension UsageAnalytics {
                 states: FeatureStateCollector.current
             )
             recordBandInUse(FeatureStateCollector.currentBand(defaults: .standard))
+            flushBackgroundRXSlots()
         case .background:
             recordFeatureStatesIfPremiumStatusKnown(
                 hasLoadedPremiumStatus: PremiumManager.shared.hasLoadedPremiumStatus,
