@@ -62,6 +62,13 @@ enum AnalyticsFeature: String, CaseIterable {
     case macDashboardMap = "mac_dashboard_map"
     case macTextSize = "mac_text_size"
     case macLogbookTable = "mac_logbook_table"
+    /// The warning shown when the app comes back and restarts the sequencer
+    /// it left running (flag `backgroundToast`).
+    case backgroundToast = "background_toast"
+    /// RX slots cut at their UTC boundary on the audio's own time (flag
+    /// `rxSlotCutOnAudioTime`). Background slots are counted for both
+    /// rollout groups, the state says which group the device is in.
+    case rxSlotCut = "rx_slot_cut"
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -136,6 +143,18 @@ enum FeatureAction: String, CaseIterable {
     case reset
     /// Other operators seen on the air this session (`count`, the most at once).
     case seen
+    /// Something appeared on screen without the user asking for it: a
+    /// toast, or a map layer once it has data to show.
+    case shown
+}
+
+/// What happened to an RX slot the sequencer harvested while the app was
+/// not active (`source` on `rx_slot_cut` / `completed`).
+enum BackgroundRXSlotOutcome: String, CaseIterable {
+    /// Long enough to decode, and handed to the decoder.
+    case decoded
+    /// Too little audio to decode, so it was dropped.
+    case short
 }
 
 /// Services whose uploads are counted in `sync_upload`.

@@ -96,7 +96,11 @@ struct GridMapViewWrapper: View {
                 heardMe.refreshIfAllowed(callsign: myCallsign, myLocator: myLocator)
             }
             presence.mapDidAppear()
+            recordHeardMeLayerShown()
         }
+        .onChange(of: heardMe.stations.count) { _ in recordHeardMeLayerShown() }
+        .onChange(of: isActive) { _ in recordHeardMeLayerShown() }
+        .onChange(of: mapSettings.showHeardMe) { _ in recordHeardMeLayerShown() }
         .onDisappear {
             presence.mapDidDisappear()
         }
@@ -110,6 +114,18 @@ struct GridMapViewWrapper: View {
 
     private var isHeardMeEnabled: Bool {
         flags.isEnabled(.enableHeardMe)
+    }
+
+    /// Sends `heard_me` / `shown` once per session when the layer has
+    /// stations on a visible map. The list sheet sends `opened` on its own.
+    private func recordHeardMeLayerShown() {
+        guard HeardMeStore.isLayerShown(
+            flagEnabled: isHeardMeEnabled,
+            layerOn: mapSettings.showHeardMe,
+            mapActive: isActive,
+            stationCount: heardMe.stations.count
+        ) else { return }
+        UsageAnalytics.shared.recordActionOncePerSession(.heardMe, .shown)
     }
 
     private var trackingModeIcon: String {

@@ -197,6 +197,7 @@ struct ft8_hamApp: App {
                     if viewModel.wasSequencerRunningBeforeBackground {
                         if featureFlags.isEnabled(.backgroundToast) {
                             viewModel.toast = .warning(String(localized: "bg_toast_message"))
+                            UsageAnalytics.shared.recordAction(.backgroundToast, .shown)
                         }
                         await viewModel.stopSequencer()
                         viewModel.wasSequencerRunningBeforeBackground = false

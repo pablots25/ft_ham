@@ -148,6 +148,14 @@ enum FeatureStateCollector {
             states[.heardMe] = onOff(bool(Keys.mapShowHeardMe, default: true))
         }
 
+        // Not a setting: the toast is on for the whole rollout group.
+        if context.isFlagEnabled(.backgroundToast) {
+            states[.backgroundToast] = .on
+        }
+
+        // Both rollout groups report, so background decodes can be compared.
+        states[.rxSlotCut] = onOff(context.isFlagEnabled(.rxSlotCutOnAudioTime))
+
         for (feature, state) in states {
             guard let premium = feature.premiumFeature else { continue }
             // A feature the remote flag hides is not reported at all.
