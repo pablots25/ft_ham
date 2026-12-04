@@ -120,6 +120,8 @@ enum AnalyticsEventName {
     static let premiumMomentConfirmed = "premium_moment_confirmed"
     static let premiumMomentPostponed = "premium_moment_postponed"
     static let premiumMomentSkipped = "premium_moment_skipped"
+    static let donationPromptSkipped = "donation_prompt_skipped"
+    static let configurationSaved = "configuration_saved"
 }
 
 /// What asked for the App Store rating, sent as `trigger_source` on
@@ -314,20 +316,6 @@ final class AnalyticsManager: AnalyticsLogging {
         ])
     }
 
-    func logDonationPromptSkipped(triggerSource: String, reason: String, appLaunches: Int, roll: Int? = nil) {
-        var parameters: [String: Any] = [
-            AnalyticsParam.triggerSource: triggerSource,
-            AnalyticsParam.reason: reason,
-            AnalyticsParam.appLaunches: NSNumber(value: appLaunches)
-        ]
-
-        if let roll {
-            parameters[AnalyticsParam.roll] = NSNumber(value: roll)
-        }
-
-        logEvent("donation_prompt_skipped", parameters: parameters)
-    }
-
     func logPurchaseCompleted(productID: String, value: Double? = nil, currency: String? = nil) {
         var parameters: [String: Any] = [
             AnalyticsParameterItemID: productID
@@ -365,8 +353,11 @@ final class AnalyticsManager: AnalyticsLogging {
 
     // MARK: - Configuration
 
-    func logConfigurationSaved() {
-        logEvent("configuration_saved")
+    /// One `configuration_saved` per setting each app run.
+    private var configurationSavedGate = SessionEventGate()
+
+    func logConfigurationSaved(_ setting: ConfigurationSetting) {
+        logConfigurationSaved(setting, gate: &configurationSavedGate)
     }
 
     // MARK: - Radio Activity Tracking

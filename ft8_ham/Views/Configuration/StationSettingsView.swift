@@ -111,7 +111,7 @@ struct StationSettingsContent: View {
             let isValid = isStationCallsignValid(newValue)
             if validCallsign != isValid { validCallsign = isValid }
             if isValid && !newValue.isEmpty {
-                AnalyticsManager.shared.logConfigurationSaved()
+                AnalyticsManager.shared.logConfigurationSaved(.callsign)
             }
         }
         .onChange(of: viewModel.locator) { newValue in
@@ -119,7 +119,7 @@ struct StationSettingsContent: View {
             let isValid = isValidLocator(newValue)
             if validLocator != isValid { validLocator = isValid }
             if isValid && !newValue.isEmpty {
-                AnalyticsManager.shared.logConfigurationSaved()
+                AnalyticsManager.shared.logConfigurationSaved(.locator)
             }
         }
     }
