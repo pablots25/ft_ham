@@ -101,7 +101,7 @@ struct AudioSettingsContent: View {
                 ) ?? frequencyText
                 if frequencyText != newText { frequencyText = newText }
             }
-            if newValue > 0 { AnalyticsManager.shared.logConfigurationSaved() }
+            if newValue > 0 { AnalyticsManager.shared.logConfigurationSaved(.audioFrequency) }
         }
     }
 
