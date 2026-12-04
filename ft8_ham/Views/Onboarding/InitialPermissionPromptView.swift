@@ -70,6 +70,7 @@ enum InitialPermissionStep: Int, CaseIterable, Identifiable {
 @MainActor
 final class LocationPermissionRequester: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     private let locationManager = CLLocationManager()
+    private let appLogger = AppLogger(category: "APP")
     private var continuation: CheckedContinuation<CLAuthorizationStatus, Never>?
     private var locationContinuation: CheckedContinuation<CLLocation?, Never>?
 
@@ -91,6 +92,7 @@ final class LocationPermissionRequester: NSObject, ObservableObject, @preconcurr
     /// Returns `nil` when access is denied or the fix fails.
     func requestCurrentLocation() async -> CLLocation? {
         let status = await requestWhenInUseAuthorization()
+        appLogger.info("Location request: authorization \(status.rawValue)")
         guard status == .authorizedWhenInUse || status == .authorizedAlways else { return nil }
         // A new request replaces one still waiting for a fix.
         if let pending = locationContinuation {
@@ -117,6 +119,7 @@ final class LocationPermissionRequester: NSObject, ObservableObject, @preconcurr
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        appLogger.warning("Location fix failed: \(error.localizedDescription)")
         guard let locationContinuation else { return }
         self.locationContinuation = nil
         locationContinuation.resume(returning: nil)

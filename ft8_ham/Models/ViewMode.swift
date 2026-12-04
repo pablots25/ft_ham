@@ -17,6 +17,14 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
 
     var textKey: LocalizedStringKey { LocalizedStringKey(rawValue) }
 
+    /// The mode used until the operator picks one. A Mac window has room for
+    /// the dashboard. iPhone and iPad keep the vertical view they always had:
+    /// on an iPad without Premium (or with the flag off) a dashboard default
+    /// would fall back to the separated view, changing the layout on update.
+    static func defaultMode(isMac: Bool) -> ViewMode {
+        isMac ? .dashboard : .vertical
+    }
+
     var isIPadOnly: Bool {
         #if DEBUG
         return false
@@ -34,6 +42,13 @@ enum ViewMode: String, Codable, CaseIterable, Identifiable {
     /// Whether the operator may switch to this mode right now.
     func canSelect(premiumUnlocked: Bool) -> Bool {
         premiumFeature == nil || premiumUnlocked
+    }
+
+    /// What shows when Dashboard is chosen (or is the default) but not
+    /// available. A Mac window is wide enough to show both lists of the
+    /// vertical view at once, so it beats the one-pane separated view.
+    static func dashboardFallback(isMac: Bool) -> ViewMode {
+        isMac ? .vertical : .separated
     }
 
     /// The iPad dashboard needs its remote flag and Premium.

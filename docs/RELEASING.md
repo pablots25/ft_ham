@@ -23,6 +23,8 @@ The repository uses gitflow:
 
 - `VERSION` (repo root) holds the marketing version. It is the only version the CI can read, because `ft8_ham.xcodeproj` is not in git.
 - `scripts/bump_version.sh X.Y.Z BUILD` updates the Xcode project (when present) and `VERSION` together.
+- Only Archive reports the bare `X.Y.Z`. Debug builds report `X.Y.Z-debug`, and Release builds made with Run, Test or Profile report `X.Y.Z-dev` (`FTHAM_DEV_SUFFIX_build` in the project, added by `bump_version.sh`). Crashlytics and Analytics events from development builds therefore never mix with a shipped version: filter by the bare version to see real users only. `release.sh` stops if an archive reports anything other than `X.Y.Z`.
+- A local project that has not been through `bump_version.sh` since this change gets the suffix with `python3 scripts/set_marketing_version.py ft8_ham.xcodeproj/project.pbxproj X.Y.Z`.
 - The release commit is `chore(release): bump version to X.Y.Z (build N)`.
 
 ## Release notes

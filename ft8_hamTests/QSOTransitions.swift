@@ -64,6 +64,9 @@ final class FT8QSOFlowTests: XCTestCase {
 
         viewModel.autoSequencingEnabled = true
         viewModel.autoCQReplyEnabled = true
+        // Stored in UserDefaults: other tests turn it off, and a completed
+        // QSO then waits for confirmation instead of being logged.
+        viewModel.autoQSOLogging = true
     }
 
     override func tearDown() {

@@ -14,19 +14,22 @@ import FTHamPremium
 struct StatisticsView: View {
     private let entries: [LogEntry]
     private let myGrid: String
+    /// How the screen was opened, sent as `source` on the `opened` event.
+    private let source: String?
 
     @ObservedObject private var flags = FeatureFlagManager.shared
     @State private var drillDown: StatsDrillDownRequest?
     @State private var showDrillDown = false
 
-    init(entries: [LogEntry], myGrid: String = "") {
+    init(entries: [LogEntry], myGrid: String = "", source: String? = nil) {
         self.entries = entries
         self.myGrid = myGrid
+        self.source = source
     }
 
     var body: some View {
         content
-            .onAppear { UsageAnalytics.shared.recordAction(.statistics, .opened) }
+            .onAppear { UsageAnalytics.shared.recordAction(.statistics, .opened, source: source) }
             .trackScreen(.statistics)
     }
 
@@ -121,10 +124,11 @@ extension LogEntry {
 }
 #else
 struct StatisticsView: View {
-    init(entries: [LogEntry], myGrid: String = "") {}
+    init(entries: [LogEntry], myGrid: String = "", source: String? = nil) {}
 
     var body: some View {
         StatisticsViewStub()
+            .trackScreen(.statistics)
     }
 }
 #endif

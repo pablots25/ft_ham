@@ -44,7 +44,7 @@ struct LegacyConfigurationView: View {
                     WaterfallSettingsContent()
                 }
 
-                section("Reporting") {
+                section(ReportingSettingsView.title) {
                     ReportingSettingsContent()
                         .premiumLocked(!premiumManager.isPremiumUnlocked, feature: .pskReporter) {
                             showPremium = true

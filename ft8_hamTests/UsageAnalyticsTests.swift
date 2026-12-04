@@ -234,12 +234,26 @@ final class UsageAnalyticsTests: XCTestCase {
 
     /// The adapter maps by raw value, so these must match FTHamPremium.PremiumTelemetryEvent.
     func test_premiumServiceEvent_rawValuesMatchThePremiumPackage() {
-        XCTAssertEqual(PremiumServiceEvent.Service.allCases.map(\.rawValue), ["cat", "qrz", "lotw", "eqsl"])
+        XCTAssertEqual(PremiumServiceEvent.Service.allCases.map(\.rawValue), ["cat", "qrz", "lotw", "eqsl", "psk_reporter"])
         XCTAssertEqual(
             PremiumServiceEvent.Action.allCases.map(\.rawValue),
             ["connect", "upload", "fetch_confirmations", "save_credentials",
-             "delete_credentials", "import_certificate", "delete_certificate"]
+             "delete_credentials", "import_certificate", "delete_certificate", "send"]
         )
+    }
+
+    func test_handle_pskReporterSendFailure_sendsServiceError() {
+        analytics.handle(PremiumServiceEvent(service: .pskReporter, action: .send, errorCode: "dns"))
+        let event = logger.lastEvent
+        XCTAssertEqual(event?.name, "service_error")
+        XCTAssertEqual(event?.string(AnalyticsParam.feature), "psk_reporter")
+        XCTAssertEqual(event?.string(AnalyticsParam.action), "send")
+        XCTAssertEqual(event?.string(AnalyticsParam.errorCode), "dns")
+    }
+
+    func test_handle_pskReporterSendSuccess_sendsNothing() {
+        analytics.handle(PremiumServiceEvent(service: .pskReporter, action: .send))
+        XCTAssertTrue(logger.events.isEmpty, "Successful sends are counted by psk_report_batch")
     }
 
     // MARK: - Sync uploads

@@ -29,6 +29,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded)
+            .help(Text("Answer and call automatically on every TX slot (⌘T)"))
 
             if flags.isEnabled(.enableFreeText) {
                 Button(viewModel.freeTextLoopActive ? "Stop Free Text" : "Free Text") {
@@ -47,6 +48,7 @@ struct TransmissionButtonsBar: View {
             .accessibilityShowsLargeContentViewer()
                 .disabled(!settingsLoaded)
                 .accessibilityIdentifier("button_freeText")
+                .help(Text("Send a free-text message on every TX slot"))
             }
 
             Button("Stop TX") {
@@ -59,6 +61,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded || !viewModel.isTransmitting)
+            .help(Text("Stop the transmission in progress (Esc or ⌘.)"))
 
             Button(viewModel.isListening ? "Stop RX" : "Start RX") {
                 if viewModel.isListening {
@@ -76,6 +79,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded)
+            .help(Text("Start or stop receiving and decoding (⌘R)"))
 
             Button("Stop all") {
                 viewModel.stopCurrentTX()
@@ -90,6 +94,7 @@ struct TransmissionButtonsBar: View {
             .buttonStyle(.borderedProminent)
             .accessibilityShowsLargeContentViewer()
             .disabled(!settingsLoaded || (!viewModel.isListening && !viewModel.isTransmitting && !viewModel.transmitLoopActive && !viewModel.freeTextLoopActive))
+            .help(Text("Stop transmitting and receiving (⇧⌘.)"))
             }
             .padding(.horizontal)
             .frame(minWidth: containerWidth, alignment: .center)
@@ -101,10 +106,25 @@ struct TransmissionButtonsBar: View {
                     .onChange(of: geo.size.width) { containerWidth = $0 }
             }
         )
+        .background(haltTXKey)
         .operatingChromeTypeSize()
     }
 }
 
+
+extension TransmissionButtonsBar {
+    /// Esc halts the transmission in progress, as in desktop FT8 software.
+    /// The button is invisible and only there for its keyboard shortcut,
+    /// which works with any hardware keyboard (Mac or iPad).
+    var haltTXKey: some View {
+        Button("Stop TX") { viewModel.stopCurrentTX() }
+            .keyboardShortcut(.escape, modifiers: [])
+            .disabled(!viewModel.isTransmitting)
+            .opacity(0)
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+    }
+}
 
 // MARK: - DX Info Fields
 
@@ -293,7 +313,7 @@ struct SelectedTXMessageField: View {
             .textCase(.uppercase)
             .lineLimit(1)
             .minimumScaleFactor(Self.minimumScaleFactor)
-            .foregroundStyle(.gray)
+            .macNextMessageEmphasis()
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 6)
             .padding(.vertical, 7)
@@ -364,12 +384,52 @@ struct StatusView: View {
 
             Text(statusText)
                 .foregroundStyle(statusColor)
+
+            // CAT sits in the status bar, next to the RX/TX state, on every
+            // platform: it is about the radio link, not the current QSO.
+            if viewModel.catEnabled {
+                CATStatusChip()
+                    .padding(.leading, 4)
+            }
         }
         .font(.body)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .operatingChromeTypeSize()
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - CAT status chip
+
+/// CAT link state for the status bar: green when connected, orange when not
+/// connected yet, red after an error. The tooltip says which.
+struct CATStatusChip: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+
+    private var color: Color {
+        if !viewModel.catStatusOK { return .red }
+        return viewModel.catConnected ? .green : .orange
+    }
+
+    private var help: String {
+        if let error = viewModel.catLastError, !viewModel.catStatusOK {
+            return "CAT error: \(error)"
+        }
+        return viewModel.catConnected ? "CAT connected" : "CAT not connected. Check the rigctld host and port."
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "antenna.radiowaves.left.and.right")
+                .font(.caption2)
+            Text("CAT")
+                .font(.caption2)
+        }
+        .foregroundStyle(color)
+        .fixedSize(horizontal: true, vertical: false)
+        .help(help)
+        .accessibilityLabel(help)
     }
 }
 
@@ -479,33 +539,6 @@ struct QSOStatusView: View {
         viewModel.qsoManager.retryCounter > 0 && viewModel.qsoManager.isAwaitingResponse()
     }
 
-    // MARK: - CAT status indicator
-    private var catStatusColor: Color {
-        if !viewModel.catStatusOK { return .red }
-        return viewModel.catConnected ? .green : .orange
-    }
-
-    private var catStatusHelp: String {
-        if let error = viewModel.catLastError, !viewModel.catStatusOK {
-            return "CAT error: \(error)"
-        }
-        return viewModel.catConnected ? "CAT connected" : "CAT not connected — check rigctld host/port"
-    }
-
-    @ViewBuilder
-    private var catStatusChip: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "antenna.radiowaves.left.and.right")
-                .font(.caption2)
-            Text("CAT")
-                .font(.caption2)
-        }
-        .foregroundStyle(catStatusColor)
-        .fixedSize(horizontal: true, vertical: false)
-        .help(catStatusHelp)
-        .accessibilityLabel(catStatusHelp)
-    }
-    
     private var displayedRetryCount: Int {
         min(viewModel.qsoManager.retryCounter, viewModel.qsoManager.maxRetrySlots)
     }
@@ -566,10 +599,6 @@ struct QSOStatusView: View {
                     }
 
                     Spacer(minLength: 0)
-
-                    if viewModel.catEnabled {
-                        catStatusChip
-                    }
 
                     if viewModel.bandHopEnabled, viewModel.bandHopState != .stopped {
                         BandHopChip()

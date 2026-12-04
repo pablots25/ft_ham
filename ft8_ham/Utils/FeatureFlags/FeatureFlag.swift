@@ -31,8 +31,6 @@ enum FeatureFlag: String, CaseIterable {
     case waterfallSlotContext
     /// Map: "heard me" layer (stations that decoded us, from PSK Reporter).
     case enableHeardMe
-    /// Mac: keep RX/TX running while the window is hidden or minimized.
-    case macBackgroundOperation
     /// Free users: offer Premium at usage milestones (QSO logged, ADIF
     /// export, transmit) instead of the tip prompt.
     case premiumMoments
@@ -49,6 +47,10 @@ enum FeatureFlag: String, CaseIterable {
     /// single-scroll screen of 1.3.
     case enableStatisticsV2
 
+    /// Logbook: a statistics summary card above the QSO list that opens
+    /// Statistics (Premium) or the paywall (free users).
+    case logbookStatsCard
+
     var defaultValue: Bool {
         switch self {
         case .showLogsView:
@@ -64,15 +66,13 @@ enum FeatureFlag: String, CaseIterable {
         // Off everywhere, including debug builds: switch it on from the
         // Debug screen (or Remote Config in release) when wanted.
         case .enableFreeText, .controlsSheet, .enableHeardMe: return false
-        // Ship dark: switch on from the Debug screen or Remote Config.
-        case .macBackgroundOperation: return false
         // Off everywhere until switched on from the Debug screen or Remote Config.
         case .premiumMoments, .rateAfterQSO: return false
         // Off everywhere until the look is settled.
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard:
             #if DEBUG
             return true
             #else

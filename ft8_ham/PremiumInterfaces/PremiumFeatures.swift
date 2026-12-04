@@ -67,33 +67,29 @@ private final class CATControlAdapter: CATControlProtocol {
 /// Adapter that wraps FTHamPremium.PSKReporterReporter to conform to local PSKReporterProtocol
 private final class PSKReporterAdapter: PSKReporterProtocol {
     private let reporter: FTHamPremium.PSKReporterReporter
-    
+
     nonisolated var objectWillChange: ObservableObjectPublisher {
         reporter.objectWillChange
     }
-    
+
     var stats: PSKReporterStats {
-        let premiumStats = reporter.stats
+        let premium = reporter.stats
         return PSKReporterStats(
-            sent: premiumStats.sent,
-            successful: premiumStats.successful,
-            heldBack: premiumStats.heldBack,
-            errors: premiumStats.errors
+            sent: premium.sent,
+            successful: premium.successful,
+            heldBack: premium.heldBack,
+            errors: premium.errors,
+            datagrams: premium.datagrams,
+            queued: premium.queued,
+            uniqueStations: premium.uniqueStations,
+            lastSuccess: premium.lastSuccess
         )
     }
-    
-    var debugLog: [String] {
-        reporter.debugLog
-    }
-    
-    var lastError: String? {
-        reporter.lastError
-    }
-    
-    var lastPacket: Data? {
-        reporter.lastPacket
-    }
-    
+
+    var debugLog: [String] { reporter.debugLog }
+    var lastError: String? { reporter.lastError }
+    var lastPacket: Data? { reporter.lastPacket }
+
     var lastReport: PSKReporterReport? {
         guard let premiumReport = reporter.lastReport else { return nil }
         return PSKReporterReport(
@@ -101,38 +97,44 @@ private final class PSKReporterAdapter: PSKReporterProtocol {
             senderCallsign: premiumReport.senderCallsign,
             receiverLocator: premiumReport.receiverLocator,
             frequencyHz: premiumReport.frequencyHz,
-            mode: premiumReport.mode.rawValue == 0 ? .ft8 : .ft4,
+            mode: PSKReporterMode(rawValue: premiumReport.mode.rawValue) ?? .ft8,
             snr: premiumReport.snr
         )
     }
-    
-    var isTestMode: Bool {
-        reporter.isTestMode
-    }
 
-    var decoderSoftware: String {
-        reporter.decoderSoftware
-    }
+    var isTestMode: Bool { reporter.isTestMode }
+    var decoderSoftware: String { reporter.decoderSoftware }
 
     init(reporter: FTHamPremium.PSKReporterReporter) {
         self.reporter = reporter
     }
-    
-    func report(_ report: PSKReporterReport, testMode: Bool) {
-        let premiumMode: FTHamPremium.PSKReporterMode = report.mode == .ft8 ? .ft8 : .ft4
-        let premiumReport = FTHamPremium.PSKReporterReport(
-            receiverCallsign: report.receiverCallsign,
-            senderCallsign: report.senderCallsign,
-            receiverLocator: report.receiverLocator,
-            frequencyHz: report.frequencyHz,
-            mode: premiumMode,
-            snr: report.snr
-        )
-        reporter.report(premiumReport, testMode: testMode)
+
+    func submit(_ receptions: [PSKReporterReception], receiver: PSKReporterReceiver) {
+        reporter.submit(receptions.map(Self.premium), receiver: Self.premium(receiver))
     }
-    
+
     func flushPendingReports() {
         reporter.flushPendingReports()
+    }
+
+    func sendTestPacket(receiver: PSKReporterReceiver) {
+        reporter.sendTestPacket(receiver: Self.premium(receiver))
+    }
+
+    static func premium(_ receiver: PSKReporterReceiver) -> FTHamPremium.PSKReporterReceiver {
+        FTHamPremium.PSKReporterReceiver(callsign: receiver.callsign, locator: receiver.locator, antenna: receiver.antenna)
+    }
+
+    static func premium(_ reception: PSKReporterReception) -> FTHamPremium.PSKReporterReception {
+        FTHamPremium.PSKReporterReception(
+            senderCallsign: reception.senderCallsign,
+            senderLocator: reception.senderLocator,
+            frequencyHz: reception.frequencyHz,
+            mode: FTHamPremium.PSKReporterMode(rawValue: reception.mode.rawValue) ?? .ft8,
+            snr: reception.snr,
+            receivedAt: reception.receivedAt,
+            band: reception.band
+        )
     }
 }
 
@@ -582,3 +584,12 @@ public enum PremiumFeatures {
         return instance
     }
 }
+
+#if canImport(FTHamPremium)
+extension PremiumFeatures {
+    /// The premium package's copy of our station, for premium debug views.
+    static func premiumReceiver(_ receiver: PSKReporterReceiver) -> FTHamPremium.PSKReporterReceiver {
+        PSKReporterAdapter.premium(receiver)
+    }
+}
+#endif

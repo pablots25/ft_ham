@@ -181,6 +181,11 @@ final class ConfirmationIntervalTests: XCTestCase {
     func testCheckConfirmations_lotwUsesItsOwnLookBackWindow() async throws {
         UserDefaults.standard.set(3, forKey: "qrzConfirmationIntervalHours")
         UserDefaults.standard.set(12, forKey: "lotwConfirmationIntervalHours")
+        // Each check only runs for a service with credentials (the others are
+        // skipped, see LogSyncManagerTests). The mocks have none by default.
+        mockQRZ.hasAPIKey = true
+        mockEQSL.hasCredentials = true
+        mockLoTW.hasAccountCredentials = true
 
         manager.checkConfirmations()
         try await Task.sleep(for: .milliseconds(100))

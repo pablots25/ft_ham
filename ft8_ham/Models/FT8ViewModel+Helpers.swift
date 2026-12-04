@@ -5,6 +5,7 @@
 //  Created by Pablo Turrion on 7/1/26.
 //
 
+import AVFoundation
 import UIKit
 
 
@@ -255,7 +256,7 @@ extension FT8ViewModel{
             dxCallsign: dxCallsign,
             dxLocator: dxLocator,
             snrToSend: lastSentSNR,
-            cqModifier: UserDefaults.standard.string(forKey: "cqModifier") ?? "NONE",
+            cqModifier: CQModifierRule.resolve().cacheKey,
             cqIncludeGrid: includeGrid
         )
         
@@ -311,6 +312,22 @@ extension FT8ViewModel{
         appLogger.log(.debug, "isListening=\(isListening), isTransmitting=\(isTransmitting)")
         appLogger.log(.info, "Update ScreenAlwaysOn to \(isListening || isTransmitting)")
         UIApplication.shared.isIdleTimerDisabled = isListening || isTransmitting
+        systemActivity.update(radioActive: isListening || isTransmitting)
+    }
+
+    /// On a Mac, warns once per launch when RX starts on the built-in
+    /// microphone, which hears the room instead of the radio.
+    @MainActor
+    internal func warnIfMacInputCannotHearRadio(
+        inputs: [AVAudioSession.Port] = AVAudioSession.sharedInstance().currentRoute.inputs.map(\.portType),
+        isMac: Bool = RunningPlatform.isMac
+    ) {
+        guard isMac, !hasWarnedAboutMacAudioInput,
+              MacAudioRouteWarning.warnings(inputs: inputs, outputs: []).contains(.builtInMicrophone)
+        else { return }
+        hasWarnedAboutMacAudioInput = true
+        appLogger.warning("RX started on the Mac's built-in microphone")
+        toast = .warning(String(localized: MacAudioRouteWarning.builtInMicrophone.message), duration: 8)
     }
 
     // MARK: - QSO Frequency Alignment

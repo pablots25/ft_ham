@@ -31,6 +31,9 @@ struct GridMapViewWrapper: View {
     @State private var isControlsExpanded: Bool = false
     @State private var showMapLegend: Bool = false
     @State private var showHeardMeList: Bool = false
+    @State private var showLocationAccessAlert: Bool = false
+    @State private var zoomStep: MapZoomStep?
+    @Environment(\.openURL) private var openURL
 
     @ViewBuilder
     var body: some View {
@@ -44,6 +47,20 @@ struct GridMapViewWrapper: View {
     }
 
     private var mapContent: some View {
+        mapStack
+            .alert("Location access is off", isPresented: $showLocationAccessAlert) {
+                Button("Open Settings") {
+                    if let url = MapLocationAccess.settingsURL(isMac: RunningPlatform.isMac) {
+                        openURL(url)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Turn on location access for FT Ham to show your position on the map.")
+            }
+    }
+
+    private var mapStack: some View {
         ZStack(alignment: .topTrailing) {
             GridMapView(
                 locators: locators,
@@ -60,12 +77,19 @@ struct GridMapViewWrapper: View {
                 isActive: isActive,
                 homeLocator: myLocator,
                 userTrackingMode: $userTrackingMode,
+                zoomStep: zoomStep,
                 onUserLocator: onUserLocator
             )
             .modifier(MapSafeAreaModifier())
 
             mapControlBar
                 .padding(10)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if RunningPlatform.isMac {
+                zoomButtons
+                    .padding(10)
+            }
         }
         .onAppear {
             if isHeardMeEnabled {
@@ -118,17 +142,17 @@ struct GridMapViewWrapper: View {
                 Label(mapSettings.showHeardMe ? "Hide stations that heard me" : "Show stations that heard me",
                       systemImage: mapSettings.showHeardMe ? "eye.slash" : "eye")
             }
-            ForEach(HeardMeWindow.allCases) { window in
-                Button {
-                    heardMe.window = window
-                } label: {
-                    if heardMe.window == window {
-                        Label(window.title, systemImage: "checkmark")
-                    } else {
-                        Text(window.title)
-                    }
+            Picker(selection: Binding(
+                get: { heardMe.window },
+                set: { heardMe.window = $0 }
+            )) {
+                ForEach(HeardMeWindow.allCases) { window in
+                    Text(window.title).tag(window)
                 }
+            } label: {
+                Label("Window", systemImage: "clock")
             }
+            .pickerStyle(.menu)
         }
         .accessibilityLabel("Stations that heard you")
         .accessibilityIdentifier("button_heardMe")
@@ -151,6 +175,33 @@ struct GridMapViewWrapper: View {
         .contentShape(Rectangle())
         .accessibilityLabel("Operators Online")
         .accessibilityIdentifier("button_presence")
+    }
+
+    /// Zoom buttons on a Mac, as in Maps. A mouse has no pinch.
+    private var zoomButtons: some View {
+        VStack(spacing: 0) {
+            Button {
+                zoomStep = MapZoomStep(zoomIn: true)
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 30, height: 28)
+            }
+            .help(Text("Zoom In"))
+            .accessibilityLabel(Text("Zoom In"))
+            Divider().frame(width: 20)
+            Button {
+                zoomStep = MapZoomStep(zoomIn: false)
+            } label: {
+                Image(systemName: "minus")
+                    .frame(width: 30, height: 28)
+            }
+            .help(Text("Zoom Out"))
+            .accessibilityLabel(Text("Zoom Out"))
+        }
+        .buttonStyle(.borderless)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(.primary)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var mapControlBar: some View {
@@ -214,14 +265,16 @@ struct GridMapViewWrapper: View {
             Divider()
 
             Button {
-                switch userTrackingMode {
-                case .none:
-                    userTrackingMode = .follow
-                case .follow:
-                    userTrackingMode = .followWithHeading
-                default:
-                    userTrackingMode = .none
+                // With location access off the button did nothing, so the
+                // position never showed and nothing said why.
+                if MapLocationAccess.needsSettings(CLLocationManager().authorizationStatus) {
+                    showLocationAccessAlert = true
+                    return
                 }
+                userTrackingMode = MapLocationAccess.nextTrackingMode(
+                    after: userTrackingMode,
+                    hasCompass: !RunningPlatform.isMac
+                )
             } label: {
                 Image(systemName: trackingModeIcon)
                     .foregroundStyle(userTrackingMode == .none ? Color.secondary : Color.blue)
@@ -282,5 +335,33 @@ extension GridMapViewWrapper: Equatable {
             && lhs.mapSettings === rhs.mapSettings
             && lhs.heardMe === rhs.heardMe
             && lhs.presence === rhs.presence
+    }
+}
+
+// MARK: - Location access
+
+/// Location rules for the map's position button.
+enum MapLocationAccess {
+    /// Access was refused or is blocked, so only Settings can turn it on.
+    static func needsSettings(_ status: CLAuthorizationStatus) -> Bool {
+        status == .denied || status == .restricted
+    }
+
+    /// Off, follow, follow with heading, off. A Mac has no compass, so
+    /// heading mode is skipped there.
+    static func nextTrackingMode(after mode: MKUserTrackingMode, hasCompass: Bool) -> MKUserTrackingMode {
+        switch mode {
+        case .none: return .follow
+        case .follow: return hasCompass ? .followWithHeading : .none
+        default: return .none
+        }
+    }
+
+    /// Where location access is turned on: the app's page in Settings, or
+    /// Location Services in System Settings on a Mac.
+    static func settingsURL(isMac: Bool) -> URL? {
+        isMac
+            ? URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")
+            : URL(string: UIApplication.openSettingsURLString)
     }
 }

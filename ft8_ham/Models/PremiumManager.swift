@@ -50,6 +50,22 @@ final class PremiumManager: ObservableObject {
 
     // MARK: - Published State
     @Published private(set) var isPremiumUnlocked: Bool = false
+
+    /// Whether the entitlement check has finished at least once. Until then
+    /// `isPremiumUnlocked` is false for everyone, Premium users included,
+    /// because `Transaction.currentEntitlements` answers asynchronously.
+    @Published private(set) var hasLoadedPremiumStatus: Bool = false
+
+    /// Whether Premium features must stay idle: the check has finished and
+    /// found no Premium. Before the check finishes nothing is blocked, so a
+    /// Premium user's CAT link and uploads start at launch as before.
+    var blocksPremiumFeatures: Bool {
+        Self.blocksPremiumFeatures(hasLoadedStatus: hasLoadedPremiumStatus, isPremium: isPremiumUnlocked)
+    }
+
+    nonisolated static func blocksPremiumFeatures(hasLoadedStatus: Bool, isPremium: Bool) -> Bool {
+        hasLoadedStatus && !isPremium
+    }
     @Published private(set) var premiumProduct: Product?
     @Published private(set) var isLoading: Bool = false
     @Published private(set) var productLoadState: ProductLoadState = .idle
@@ -112,6 +128,7 @@ final class PremiumManager: ObservableObject {
     /// `legacyDonationCutoff`, checked via `Transaction.all`.
     func loadPremiumStatus() async {
         logger.info("Loading premium status...")
+        defer { hasLoadedPremiumStatus = true }
 
         #if DEBUG
         if debugPremiumEnabled {

@@ -1013,24 +1013,13 @@ final class QSOStatusManager: ObservableObject {
     
     @MainActor
     private func resolvedSelectedCQModifier() -> String? {
-        let storedModifier = (UserDefaults.standard.string(forKey: "cqModifier") ?? "NONE")
-            .uppercased()
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        guard storedModifier != "NONE" else { return nil }
-
-        let rawValue: String
-        if storedModifier == "OTHER" {
-            rawValue = (UserDefaults.standard.string(forKey: "cqModifierOther") ?? "")
-                .uppercased()
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-        } else {
-            rawValue = storedModifier
+        let resolution = CQModifierRule.resolve()
+        if case .invalid(let value) = resolution {
+            // Settings problem, not a bug: the CQ goes out without the modifier
+            // and the CQ Modifier screen explains the format.
+            appLogger.warning("CQ modifier '\(value)' cannot be encoded, calling plain CQ")
         }
-
-        let filtered = rawValue.filter { $0.isLetter || $0.isNumber || $0 == "/" }
-        guard (1...4).contains(filtered.count) else { return nil }
-        return filtered
+        return resolution.outbound
     }
 
     @MainActor

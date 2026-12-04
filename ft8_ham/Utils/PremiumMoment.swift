@@ -58,6 +58,8 @@ enum PremiumMoment: String, Identifiable, CaseIterable {
 enum PremiumMomentSkipReason: String, CaseIterable {
     /// The user already has Premium.
     case isPremium = "is_premium"
+    /// StoreKit has not said yet whether the user has Premium.
+    case premiumStatusUnknown = "premium_status_unknown"
     /// Another prompt already showed this session.
     case promptPresentedThisSession = "prompt_presented_this_session"
     /// The share sheet is on screen.
@@ -85,13 +87,23 @@ enum PromptMomentPolicy {
     /// or nil when it goes on to the cooldown and threshold checks.
     static func premiumMomentSkipReason(
         isPremium: Bool,
+        premiumStatusLoaded: Bool = true,
         presentedThisSession: Bool,
         shareSheetActive: Bool
     ) -> PremiumMomentSkipReason? {
         if isPremium { return .isPremium }
+        if !premiumStatusLoaded { return .premiumStatusUnknown }
         if presentedThisSession { return .promptPresentedThisSession }
         if shareSheetActive { return .shareSheetActive }
         return nil
+    }
+
+    /// Whether a milestone prompt must wait for more launches. The cooldown
+    /// counts from the last milestone prompt, so a user who never saw one
+    /// does not wait. `lastPromptLaunch` is nil when no prompt was shown.
+    static func isInMilestoneCooldown(launches: Int, lastPromptLaunch: Int?, cooldown: Int) -> Bool {
+        guard let lastPromptLaunch else { return false }
+        return launches - lastPromptLaunch < cooldown
     }
 
     /// Whether logging the QSO number `qsoCount` should ask for a rating.

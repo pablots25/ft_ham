@@ -507,10 +507,21 @@ final class WaterfallRenderView: UIView, WaterfallRenderSink {
             lines.strokeColor = UIColor.red.cgColor
             lines.lineWidth = 1
             lines.fillColor = nil
+
+            // On a Mac the two lines read as two markers. Shading the band
+            // between them shows it is one signal: the TX passband.
+            if RunningPlatform.isMac {
+                let left = x(forHz: style.txFrequency)
+                let right = x(forHz: style.txFrequency + bandwidthHz)
+                let band = CALayer()
+                band.backgroundColor = UIColor.red.withAlphaComponent(0.14).cgColor
+                band.frame = CGRect(x: left, y: headerHeight + 15, width: max(right - left, 1), height: max(h - headerHeight - 15, 0))
+                staticLayer.addSublayer(band)
+            }
             staticLayer.addSublayer(lines)
 
             let label = Self.makePill(
-                String(format: "%.0f Hz", style.txFrequency), size: 10, weight: .semibold,
+                MacLayoutPolicy.txMarkerLabel(hz: style.txFrequency, isMac: RunningPlatform.isMac), size: 10, weight: .semibold,
                 color: .red, background: UIColor.white.withAlphaComponent(0.85), scale: layerScale, height: 18, padding: 10
             )
             // Centred on the band the signal occupies, not on its base tone.

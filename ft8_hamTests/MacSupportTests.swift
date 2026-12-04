@@ -16,16 +16,13 @@ import XCTest
 
 final class BackgroundOperationPolicyTests: XCTestCase {
 
-    func test_keepsRadioRunning_onlyOnAMacWithTheFlagOn() {
-        XCTAssertTrue(BackgroundOperationPolicy.keepsRadioRunning(isMac: true, flagEnabled: true))
-        XCTAssertFalse(BackgroundOperationPolicy.keepsRadioRunning(isMac: true, flagEnabled: false))
-        XCTAssertFalse(BackgroundOperationPolicy.keepsRadioRunning(isMac: false, flagEnabled: true))
-        XCTAssertFalse(BackgroundOperationPolicy.keepsRadioRunning(isMac: false, flagEnabled: false))
+    func test_keepsRadioRunning_alwaysOnAMac_neverOnIPhoneOrIPad() {
+        XCTAssertTrue(BackgroundOperationPolicy.keepsRadioRunning(isMac: true))
+        XCTAssertFalse(BackgroundOperationPolicy.keepsRadioRunning(isMac: false))
     }
 
-    func test_macBackgroundOperationFlag_shipsOff() {
-        XCTAssertFalse(FeatureFlag.macBackgroundOperation.defaultValue)
-        XCTAssertEqual(FeatureFlag.macBackgroundOperation.rawValue, "macBackgroundOperation")
+    func test_backgroundOperation_isNotBehindAFeatureFlag() {
+        XCTAssertNil(FeatureFlag(rawValue: "macBackgroundOperation"))
     }
 }
 

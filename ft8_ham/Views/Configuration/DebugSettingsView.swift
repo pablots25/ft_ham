@@ -64,6 +64,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.logbookStatsCard) },
+                    set: { flags.setOverride(.logbookStatsCard, value: $0) }
+                )) {
+                    Label("Logbook Stats Card", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {
@@ -96,13 +103,6 @@ struct DebugSettingsView: View {
                     set: { flags.setOverride(.controlsSheet, value: $0) }
                 )) {
                     Label("Quick Config Sheet", systemImage: "list.bullet")
-                }
-
-                Toggle(isOn: Binding(
-                    get: { flags.isEnabled(.macBackgroundOperation) },
-                    set: { flags.setOverride(.macBackgroundOperation, value: $0) }
-                )) {
-                    Label("Mac: Keep Running When Hidden", systemImage: "macwindow")
                 }
 
                 Toggle(isOn: Binding(
@@ -208,7 +208,11 @@ struct DebugSettingsView: View {
                     .font(.headline)
 
                 #if canImport(FTHamPremium)
-                PSKReporterDebugView(isEnabled: viewModel.pskReporterEnabled, callsign: viewModel.callsign)
+                PSKReporterDebugView(
+                    isEnabled: viewModel.pskReporterEnabled,
+                    callsign: viewModel.callsign,
+                    receiver: viewModel.pskReporterReceiver.map(PremiumFeatures.premiumReceiver)
+                )
                 #else
                 PSKReporterDebugViewStub()
                 #endif

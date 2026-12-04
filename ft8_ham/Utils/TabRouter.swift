@@ -9,7 +9,7 @@ import Combine
 import Foundation
 
 /// The root tabs, with the tags `ContentView` gives them.
-enum AppTab: Int {
+enum AppTab: Int, CaseIterable {
     case transmissions = 0
     case waterfall = 1
     case map = 2

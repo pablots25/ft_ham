@@ -73,6 +73,17 @@ enum AudioManagerError: LocalizedError {
         return "\(description) \(Self.codeTag(for: underlying))"
     }
 
+    /// `true` when iOS refused the session because another app with a higher
+    /// audio priority holds it (a phone or FaceTime call, Siri, a navigation
+    /// prompt): `AVAudioSession.ErrorCode.insufficientPriority`, `'!pri'`.
+    /// That is the system's choice, not an app fault, and it clears by itself.
+    var isInsufficientPriority: Bool {
+        guard let underlying = underlyingError else { return false }
+        let nsError = underlying as NSError
+        return nsError.domain == NSOSStatusErrorDomain
+            && nsError.code == AVAudioSession.ErrorCode.insufficientPriority.rawValue
+    }
+
     private var underlyingError: Error? {
         switch self {
         case .sessionCategoryConfiguration(let error),
@@ -123,9 +134,22 @@ final class AudioManager: NSObject, AudioManaging {
 
     // MARK: - Audio engine
 
-    private let audioEngine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
-    private let inputNode: AVAudioInputNode?
+    /// `var`: on a Mac the engine is built again once microphone access is
+    /// decided, and when a tap stays silent (see `replaceEngine`).
+    private var audioEngine = AVAudioEngine()
+    private var playerNode = AVAudioPlayerNode()
+    /// Set at launch on a Mac whose microphone access was never asked: the
+    /// session and engine stay down until the first RX or TX, and route or
+    /// recovery notifications must not bring them up early.
+    private var isAwaitingMicrophoneDecision = false
+
+    /// Whether this instance drives real audio (not tests or previews).
+    private let isAudioEnabled: Bool
+    /// The engine's input node. Read on demand, because the engine can be
+    /// replaced on a Mac.
+    private var inputNode: AVAudioInputNode? {
+        isAudioEnabled ? audioEngine.inputNode : nil
+    }
 
     /// Hardware rate of the microphone. Audio is decimated to `sampleRate`
     /// before it is published, so consumers never see this rate.
@@ -251,6 +275,14 @@ final class AudioManager: NSObject, AudioManaging {
     }
 
     private var micTapRetryTask: Task<Void, Never>?
+    /// Buffers the input tap delivered since it was last installed. Written
+    /// on the audio thread, read by the silent-tap watchdog.
+    private let tapBufferCount = OSAllocatedUnfairLock(initialState: 0)
+    /// Loudest sample the tap saw since it was installed, before gain. Zero
+    /// with buffers arriving means the system feeds silence, which is what
+    /// macOS does when microphone access is off for the app.
+    private let tapPeakLevel = OSAllocatedUnfairLock<Float>(initialState: 0)
+    private var silentTapWatchdog: Task<Void, Never>?
 
     // MARK: - Init
 
@@ -276,7 +308,7 @@ final class AudioManager: NSObject, AudioManaging {
 
         // Test mode skips all audio initialization
         if isTestMode {
-            self.inputNode = nil
+            self.isAudioEnabled = false
             self.micSampleRate = 44100
             super.init()
             audioLogger.log(.info, "Test mode - AudioEngine disabled")
@@ -287,14 +319,14 @@ final class AudioManager: NSObject, AudioManaging {
         let currentEnv = AppEnvironment.current
         
         if currentEnv.shouldDisableAudio {
-            self.inputNode = nil
+            self.isAudioEnabled = false
             self.micSampleRate = 44100
             super.init()
             audioLogger.log(.info, "\(currentEnv) mode - AudioEngine disabled")
             return
         }
 
-        self.inputNode = audioEngine.inputNode
+        self.isAudioEnabled = true
         self.micSampleRate = 0
 
         super.init()
@@ -303,11 +335,24 @@ final class AudioManager: NSObject, AudioManaging {
         // cannot be activated yet. Bailing out here left the player node
         // unattached (stereo by default), and the first TX then crashed in
         // scheduleBuffer on a channel count mismatch.
-        attachPlaybackChain()
-
         do {
-            try configureSessionIfNeeded()
-            try startEngineIfNeeded()
+            if Self.deferAudioUntilMicrophoneDecision(
+                isMac: RunningPlatform.isMac,
+                permission: MicrophonePermission.current
+            ) {
+                // Nothing touches the engine until the first RX or TX, which
+                // builds a fresh one (finishMicrophoneDeferral).
+                isAwaitingMicrophoneDecision = true
+                audioLogger.log(.info, "Mac without microphone access yet: audio starts after the permission prompt")
+            } else {
+                attachPlaybackChain()
+                // The input node must exist before the engine starts. On
+                // iPhone and iPad a node first read on a running engine has
+                // no valid format, and the mic tap is then refused.
+                _ = audioEngine.inputNode
+                try configureSessionIfNeeded()
+                try startEngineIfNeeded()
+            }
         } catch {
             audioLogger.log(.warning, "Audio not ready during init (will retry): \(AudioManagerError.diagnosticDescription(of: error))")
             audioErrorPublisher.send(error.localizedDescription)
@@ -322,6 +367,17 @@ final class AudioManager: NSObject, AudioManaging {
             .info,
             "AudioManager initialized with FFT size \(waterfallFFTSize), playback SR \(sampleRate)"
         )
+    }
+
+    /// On a Mac that never asked for microphone access, the session and the
+    /// engine wait for the first RX or TX. RX asks for access first, and the
+    /// engine is then built with the input already allowed. An engine built
+    /// before that keeps an input with no channels.
+    nonisolated static func deferAudioUntilMicrophoneDecision(
+        isMac: Bool,
+        permission: MicrophonePermission.State
+    ) -> Bool {
+        isMac && permission == .undetermined
     }
 
     // MARK: - Audio Session
@@ -352,6 +408,15 @@ final class AudioManager: NSObject, AudioManaging {
     /// `true` when the session's mode differs from the app's.
     static func sessionModeNeedsUpdate(mode: AVAudioSession.Mode) -> Bool {
         mode != sessionMode
+    }
+
+    /// Largest absolute sample value in `samples[0..<count]`, or 0 when empty.
+    /// Returned as a value so the tap block captures an immutable `let`.
+    static func peakMagnitude(of samples: UnsafePointer<Float>, count: Int) -> Float {
+        guard count > 0 else { return 0 }
+        var peak: Float = 0
+        vDSP_maxmgv(samples, 1, &peak, vDSP_Length(count))
+        return peak
     }
 
     /// `true` when the preferred sample rate differs from the app's.
@@ -392,6 +457,9 @@ final class AudioManager: NSObject, AudioManaging {
         } catch {
             throw AudioManagerError.sessionActivationFailed(underlying: error)
         }
+
+        // The input the operator picked in Audio settings, if plugged in.
+        AudioInputPreference.apply(to: session)
 
         isSessionConfigured = true
         hasReportedActiveSessionFailure = false
@@ -584,8 +652,7 @@ final class AudioManager: NSObject, AudioManaging {
     @MainActor
     func startMicInput() {
         audioLogger.log(.info, "startMicInput called")
-
-        guard !environment.shouldDisableAudio, let inputNode else {
+        guard !environment.shouldDisableAudio, isAudioEnabled else {
             generateFakeSamples()
             isListening = true
             return
@@ -594,6 +661,19 @@ final class AudioManager: NSObject, AudioManaging {
         wantsMicInput = true
         micTapRetryTask?.cancel()
 
+        if Self.installsTapBeforeEngineStart(isMac: RunningPlatform.isMac) {
+            let needsFreshEngine = isAwaitingMicrophoneDecision
+            isAwaitingMicrophoneDecision = false
+            isListening = startEngineWithMicTap(freshEngine: needsFreshEngine, isFinalAttempt: true)
+            if isListening {
+                audioLogger.log(.info, "Mic input tap installed successfully")
+                armSilentTapWatchdog()
+            }
+            return
+        }
+
+        guard let inputNode else { return }
+
         // Ensure session and engine are up BEFORE attempting to tap
         do {
             try ensureSessionAndEngine()
@@ -601,6 +681,22 @@ final class AudioManager: NSObject, AudioManaging {
             audioErrorPublisher.send(error.localizedDescription)
             scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
             return
+        }
+
+        // An engine started before microphone access was granted (the Mac
+        // asks on first RX, after launch) keeps an input unit with no
+        // channels: the tap installs but never receives a buffer. Rebuild the
+        // engine so the input picks up the granted device.
+        let input = inputNode.inputFormat(forBus: 0)
+        let output = inputNode.outputFormat(forBus: 0)
+        if Self.inputNeedsEngineRestart(
+            input: (input.channelCount, input.sampleRate),
+            output: (output.channelCount, output.sampleRate)
+        ) {
+            audioLogger.log(.warning, "Mic input has no channels, restarting the audio engine")
+            if let error = restartEngineAfterReset() {
+                audioLogger.log(.error, "Engine restart for mic input failed: \(error.localizedDescription)")
+            }
         }
 
         // Remove any existing tap
@@ -612,6 +708,168 @@ final class AudioManager: NSObject, AudioManaging {
         }
         isListening = true
         audioLogger.log(.info, "Mic input tap installed successfully")
+        armSilentTapWatchdog()
+    }
+
+    /// How long a freshly installed tap may stay silent before the engine is
+    /// rebuilt.
+    static let silentTapTimeout: Duration = .seconds(2)
+
+    /// One log line on the mic tap two seconds after it was installed: how
+    /// many buffers came, how loud they were and what the system says about
+    /// microphone access, so a black waterfall can be told apart from a
+    /// silent input or a refused permission.
+    nonisolated static func tapHealthDescription(
+        buffers: Int,
+        peak: Float,
+        recordPermission: String,
+        inputName: String?
+    ) -> String {
+        let state: String
+        if buffers == 0 {
+            state = "no buffers"
+        } else if peak == 0 {
+            state = "only silence (microphone access off for the app?)"
+        } else {
+            state = "audio arriving"
+        }
+        return "Mic tap check: \(state), \(buffers) buffers, peak \(String(format: "%.5f", peak)), "
+            + "mic permission \(recordPermission), input \(inputName ?? "none")"
+    }
+
+    /// Whether a tap that delivered `buffers` since it was installed needs the
+    /// engine rebuilt: it is meant to be listening and nothing arrived.
+    static func silentTapNeedsRestart(isListening: Bool, wantsMicInput: Bool, buffers: Int) -> Bool {
+        isListening && wantsMicInput && buffers == 0
+    }
+
+    /// Logs how the tap is doing shortly after it is installed. On a Mac, a
+    /// tap that got no buffer at all has the engine rebuilt once, as a safety
+    /// net. iPhone and iPad only log.
+    private func armSilentTapWatchdog(allowsRebuild: Bool = true) {
+        tapBufferCount.withLock { $0 = 0 }
+        tapPeakLevel.withLock { $0 = 0 }
+        silentTapWatchdog?.cancel()
+        silentTapWatchdog = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.silentTapTimeout)
+            guard let self, !Task.isCancelled else { return }
+            let buffers = self.tapBufferCount.withLock { $0 }
+            let peak = self.tapPeakLevel.withLock { $0 }
+            self.audioLogger.log(.info, Self.tapHealthDescription(
+                buffers: buffers,
+                peak: peak,
+                recordPermission: Self.recordPermissionDescription(),
+                inputName: AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName
+            ))
+            guard Self.silentTapNeedsRestart(
+                isListening: self.isListening,
+                wantsMicInput: self.wantsMicInput,
+                buffers: buffers
+            ) else { return }
+            guard allowsRebuild, RunningPlatform.isMac else { return }
+            self.audioLogger.log(.warning, "Mic tap delivered no audio in \(Self.silentTapTimeout), rebuilding the audio engine")
+            self.restartWithFreshEngine()
+            // One more check, log only, so the outcome of the rebuild shows.
+            if self.isListening { self.armSilentTapWatchdog(allowsRebuild: false) }
+        }
+    }
+
+    // MARK: - Fresh engine (Mac)
+
+    /// Ends the launch deferral: builds the engine now that microphone
+    /// access has been asked.
+    private func finishMicrophoneDeferral() {
+        guard isAwaitingMicrophoneDecision else { return }
+        isAwaitingMicrophoneDecision = false
+        // The session comes first: an engine built under the default
+        // category gets an input unit with no channels.
+        try? configureSessionIfNeeded()
+        replaceEngine()
+    }
+
+    /// On a Mac the mic tap goes on the input node before the engine starts.
+    /// An engine that starts with only the playback chain never opens the
+    /// microphone there: a tap added afterwards installs and stays silent.
+    /// iPhone and iPad keep starting the engine first.
+    nonisolated static func installsTapBeforeEngineStart(isMac: Bool) -> Bool {
+        isMac
+    }
+
+    /// The Mac start order: session, engine (a new one if asked), tap, start.
+    /// Returns `true` when the tap is in place and the engine runs.
+    private func startEngineWithMicTap(freshEngine: Bool, isFinalAttempt: Bool) -> Bool {
+        do {
+            try configureSessionIfNeeded()
+        } catch {
+            audioErrorPublisher.send(error.localizedDescription)
+            scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
+            return false
+        }
+
+        if freshEngine {
+            replaceEngine()
+        } else {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            if audioEngine.isRunning {
+                playerNode.stop()
+                audioEngine.stop()
+            }
+        }
+
+        guard installMicTap(on: audioEngine.inputNode, isFinalAttempt: isFinalAttempt) else {
+            if !isFinalAttempt { scheduleAudioRetry(delays: Self.micTapRetryDelays) }
+            return false
+        }
+        // So a reset inside the start puts the tap back.
+        isListening = true
+        do {
+            try startEngineIfNeeded()
+        } catch {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            isListening = false
+            scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
+            return false
+        }
+        audioLogger.log(.info, "Mic tap installed before engine start")
+        return isListening
+    }
+
+    /// Swaps in a new `AVAudioEngine` and player node.
+    private func replaceEngine() {
+        NotificationCenter.default.removeObserver(
+            self, name: NSNotification.Name.AVAudioEngineConfigurationChange, object: audioEngine
+        )
+        if audioEngine.isRunning {
+            playerNode.stop()
+            audioEngine.stop()
+        }
+        audioEngine = AVAudioEngine()
+        playerNode = AVAudioPlayerNode()
+        attachPlaybackChain()
+        observeEngineConfigurationChanges()
+        audioLogger.log(.info, "Audio engine replaced with a fresh one")
+    }
+
+    /// Replaces the engine, starts it and puts the mic tap back.
+    private func restartWithFreshEngine() {
+        inputNode?.removeTap(onBus: 0)
+        isListening = false
+        guard wantsMicInput else {
+            replaceEngine()
+            return
+        }
+        isListening = startEngineWithMicTap(freshEngine: true, isFinalAttempt: false)
+    }
+
+    /// True when either side of the input node has no channels or no sample
+    /// rate, which is how the node looks when the engine started before
+    /// microphone access was granted.
+    static func inputNeedsEngineRestart(
+        input: (channels: AVAudioChannelCount, sampleRate: Double),
+        output: (channels: AVAudioChannelCount, sampleRate: Double)
+    ) -> Bool {
+        input.channels == 0 || output.channels == 0
+            || input.sampleRate <= 0 || output.sampleRate <= 0
     }
 
     /// Formats to try for the input tap, in order. AVFoundation requires the
@@ -793,6 +1051,9 @@ final class AudioManager: NSObject, AudioManaging {
                     let self,
                     let ptr = buffer.floatChannelData
                 else { return }
+                self.tapBufferCount.withLock { $0 &+= 1 }
+                let rawPeak = Self.peakMagnitude(of: ptr[0], count: Int(buffer.frameLength))
+                self.tapPeakLevel.withLock { $0 = max($0, rawPeak) }
 
                 let frameLength = Int(buffer.frameLength)
                 let inputPtr = ptr[0]
@@ -844,6 +1105,7 @@ final class AudioManager: NSObject, AudioManaging {
         audioLogger.log(.info, "stopMicInput called")
         wantsMicInput = false
         micTapRetryTask?.cancel()
+        silentTapWatchdog?.cancel()
 
         if !environment.shouldDisableAudio {
             inputNode?.removeTap(onBus: 0)
@@ -883,6 +1145,7 @@ final class AudioManager: NSObject, AudioManaging {
     /// at the sample rate matching `self.sampleRate` (the generator/sampleRate used to configure this manager).
     func playAudio(_ audioData: Data) {
         guard !environment.shouldDisableAudio, !isPlaying else { return }
+        finishMicrophoneDeferral()
 
         let nSamples = audioData.count / MemoryLayout<Float>.size
         guard nSamples > 0, audioData.count % MemoryLayout<Float>.size == 0 else {
@@ -1048,6 +1311,7 @@ final class AudioManager: NSObject, AudioManaging {
     /// Exposed as `internal` for deterministic unit testing. Do not call from app code.
     @MainActor
     func reconfigureEngineAfterRouteChange(reason: String = "unknown") {
+        guard !isAwaitingMicrophoneDecision else { return }
         guard !environment.shouldDisableAudio, inputNode != nil else { return }
 
         // Prevent re-entrant calls: configureAudioSession() sets category/mode/active
@@ -1071,6 +1335,14 @@ final class AudioManager: NSObject, AudioManaging {
         audioLogger.log(.info, "Audio route: \(reason) — reconfiguring engine")
 
         let wasListening = isListening || wantsMicInput
+
+        if wasListening, Self.installsTapBeforeEngineStart(isMac: RunningPlatform.isMac) {
+            isSessionConfigured = false
+            audioLogger.log(.info, "Restarting the engine with the mic tap after route change")
+            isListening = startEngineWithMicTap(freshEngine: false, isFinalAttempt: false)
+            if isListening { armSilentTapWatchdog() }
+            return
+        }
 
         if wasListening {
             inputNode?.removeTap(onBus: 0)
@@ -1123,6 +1395,7 @@ final class AudioManager: NSObject, AudioManaging {
     /// Exposed as `internal` for deterministic unit testing. Do not call from app code.
     @MainActor
     func recoverAudioIfNeeded() {
+        guard !isAwaitingMicrophoneDecision else { return }
         guard !environment.shouldDisableAudio, inputNode != nil else { return }
         guard Self.needsAudioRecovery(
             isSessionConfigured: isSessionConfigured,
@@ -1147,17 +1420,36 @@ final class AudioManager: NSObject, AudioManaging {
     /// A session that fails at launch is expected and only logs a warning. Failing
     /// again with the app active is what the user notices, so it records one
     /// non-fatal per failure run. An engine start failure has its own non-fatal.
+    /// A call or Siri holding the audio (`'!pri'`), or the app already back in
+    /// the background, is the system's doing: those only leave a warning and do
+    /// not use up the run's one report.
+    @MainActor
     private func reportActiveSessionFailureIfNeeded(_ error: Error) {
         guard Self.shouldReportActiveSessionFailure(
             isSessionConfigured: isSessionConfigured,
             alreadyReported: hasReportedActiveSessionFailure
         ) else { return }
 
-        hasReportedActiveSessionFailure = true
+        let level = Self.activeSessionFailureLevel(
+            for: error,
+            isAppActive: UIApplication.shared.applicationState == .active
+        )
+        if level == .error {
+            hasReportedActiveSessionFailure = true
+        }
         audioLogger.log(
-            .error,
+            level,
             "Audio session still unavailable with the app active: \(AudioManagerError.diagnosticDescription(of: error))"
         )
+    }
+
+    /// Exposed as `internal` for deterministic unit testing.
+    static func activeSessionFailureLevel(for error: Error, isAppActive: Bool) -> LogLevel {
+        guard isAppActive else { return .warning }
+        if let audioError = error as? AudioManagerError, audioError.isInsufficientPriority {
+            return .warning
+        }
+        return .error
     }
 
     /// Exposed as `internal` for deterministic unit testing.
