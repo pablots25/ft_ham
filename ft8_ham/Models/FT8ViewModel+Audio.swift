@@ -241,6 +241,7 @@ extension FT8ViewModel {
         }.count
         if decodedCount > 0 {
             AnalyticsManager.shared.addDecodedMessages(count: decodedCount)
+            UsageAnalytics.shared.recordActivation(.firstDecode)
         }
         
         // Mark stations already in the log, then place the labels on the

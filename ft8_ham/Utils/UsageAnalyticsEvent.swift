@@ -69,6 +69,9 @@ enum AnalyticsFeature: String, CaseIterable {
     /// `rxSlotCutOnAudioTime`). Background slots are counted for both
     /// rollout groups, the state says which group the device is in.
     case rxSlotCut = "rx_slot_cut"
+    /// The first steps of a new install (first listen, decode and QSO).
+    /// The milestone goes in `source`. See `ActivationMilestone`.
+    case activation
 
     init(_ premium: PremiumFeature) {
         switch premium {
