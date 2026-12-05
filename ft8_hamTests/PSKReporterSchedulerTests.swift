@@ -114,7 +114,7 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationWithinFiveMinutes_isDuplicate() {
         var scheduler = PSKReporterScheduler()
         XCTAssertEqual(scheduler.enqueue([reception()], now: t0).accepted, 1)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         let again = scheduler.enqueue([reception(at: 240, snr: -30)], now: t0 + 240)
         XCTAssertEqual(again.accepted, 0)
         XCTAssertEqual(again.duplicates, 1)
@@ -123,17 +123,17 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationWithinTheHour_unchanged_isDuplicate() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 1_200, snr: -12)], now: t0 + 1_200).duplicates, 1)
     }
 
     func test_sameStationWithinTheHour_meaningfulChange_isReportedAgain() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 600, locator: "FN42")], now: t0 + 600).accepted, 1,
                        "The station's grid became known")
-        _ = scheduler.takeAll(now: t0 + 600)
+        scheduler.markReported(scheduler.takeAll(now: t0 + 600).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 1_200, snr: 5, locator: "FN42")], now: t0 + 1_200).accepted, 1,
                        "The SNR changed by 15 dB")
     }
@@ -141,7 +141,7 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationAfterAnHour_isReportedAgain() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 3_700)], now: t0 + 3_700).accepted, 1)
     }
 
@@ -202,6 +202,39 @@ final class PSKReporterSchedulerTests: XCTestCase {
         ])
         scheduler.prune(now: t0)
         XCTAssertEqual(Set(scheduler.reported.keys), ["RECENT|20m|FT8"])
+    }
+
+    // Regression (1.3.3): a station counted as reported as soon as it was
+    // queued, and that memory was saved. A reception that never left (app
+    // closed before the batch, expiry, failed send) held the station back
+    // for an hour, across launches.
+
+    func test_queuedButNotSent_doesNotHoldTheStationBack() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        XCTAssertTrue(scheduler.reported.isEmpty, "Nothing is reported until it is sent")
+        // The queue is lost (relaunch) or expires.
+        let taken = scheduler.takeAll(now: t0 + 31 * 60)
+        XCTAssertEqual(taken.expired, 1)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 31 * 60)], now: t0 + 31 * 60).accepted, 1)
+    }
+
+    func test_failedSend_doesNotHoldTheStationBack() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        let taken = scheduler.takeAll(now: t0)
+        scheduler.requeue(taken.receptions, now: t0)
+        XCTAssertTrue(scheduler.reported.isEmpty)
+        XCTAssertEqual(scheduler.queue.count, 1)
+    }
+
+    func test_stationInFlight_isNotQueuedTwice() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        let taken = scheduler.takeAll(now: t0)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 15)], now: t0 + 15).duplicates, 1)
+        scheduler.release(taken.receptions)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 30)], now: t0 + 30).accepted, 1)
     }
 }
 
@@ -280,8 +313,8 @@ final class PSKReporterEngineTests: XCTestCase {
         let sentDatagrams = await transport.datagrams
         let datagram = try XCTUnwrap(sentDatagrams.first)
         let record = try XCTUnwrap(datagram.ipfixSets().first { $0.id == 0x9993 }).content
-        // K1ABC(6) freq(5) snr(1) FT8(4) empty grid(1) source(1) → time at 18.
-        XCTAssertEqual(record.uint32(at: 18), UInt32(t0.timeIntervalSince1970))
+        // K1ABC(6) freq(4) snr(1) FT8(4) empty grid(1) source(1) → time at 17.
+        XCTAssertEqual(record.uint32(at: 17), UInt32(t0.timeIntervalSince1970))
         XCTAssertEqual(datagram.uint32(at: 4), UInt32(clock.now.timeIntervalSince1970), "Export time is the send time")
     }
 
@@ -405,6 +438,29 @@ final class PSKReporterEngineTests: XCTestCase {
         let stats = await relaunched.currentStats
         XCTAssertEqual(stats.heldBack, 1)
         XCTAssertEqual(stats.queued, 0)
+    }
+
+    func test_unsentReceptions_areNotRememberedAcrossARelaunch() async {
+        let store = InMemoryDedupStore()
+        let clock = TestClock(t0)
+        let first = makeEngine(transport: MockPSKReporterTransport(), clock: clock, store: store)
+        await first.submit([reception("K1ABC")], receiver: receiver)
+        // The app is closed before the batch goes out.
+
+        clock.advance(60)
+        let relaunched = makeEngine(transport: MockPSKReporterTransport(), clock: clock, store: store)
+        await relaunched.submit([reception("K1ABC", at: 60)], receiver: receiver)
+        let stats = await relaunched.currentStats
+        XCTAssertEqual(stats.heldBack, 0)
+        XCTAssertEqual(stats.queued, 1)
+    }
+
+    func test_receptionWithoutSNR_isNotReported() async {
+        let transport = MockPSKReporterTransport()
+        let engine = makeEngine(transport: transport, clock: TestClock(t0))
+        await engine.submit([reception("K1ABC", snr: nil), reception("DL1ABC")], receiver: receiver)
+        let queued = await engine.queuedReceptions
+        XCTAssertEqual(queued.map(\.senderCallsign), ["DL1ABC"])
     }
 
     func test_fullQueue_isSentWithoutWaitingForTheTimer() async {
