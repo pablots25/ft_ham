@@ -48,6 +48,7 @@ extension FT8ViewModel {
             self.warnIfMacInputCannotHearRadio()
 
             AnalyticsManager.shared.startRadioActivity(.rx)
+            UsageAnalytics.shared.recordActivation(.firstListen)
             
             // Whatever was analysed before belongs to no slot.
             self.slotMonitor.resetSlot()
