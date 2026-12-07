@@ -59,6 +59,9 @@ enum FeatureFlag: String, CaseIterable {
         case .backgroundToast: return false
         case .enableIpadDashboard: return false
         case .newConfigView: return true
+        // On everywhere: it only asks, reporting starts when the operator
+        // taps "Turn On". Remote Config can still turn it off.
+        case .pskReporterOptInPrompt: return true
         case .donationsEnabled: return true
         // Off everywhere, including debug builds: switch it on from the
         // Debug screen (or Remote Config in release) when wanted.
@@ -69,7 +72,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .pskReporterOptInPrompt:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard:
             #if DEBUG
             return true
             #else

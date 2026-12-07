@@ -75,12 +75,8 @@ final class PSKReporterOptInPromptTests: XCTestCase {
         XCTAssertEqual(FeatureFlag.pskReporterOptInPrompt.rawValue, "pskReporterOptInPrompt")
     }
 
-    /// Ships dark in release until the Remote Config rollout turns it on.
-    func test_flag_isOnInDebugBuildsOnly() {
-        #if DEBUG
+    /// On by default in every build, so it does not depend on Remote Config.
+    func test_flag_isOnByDefault() {
         XCTAssertTrue(FeatureFlag.pskReporterOptInPrompt.defaultValue)
-        #else
-        XCTAssertFalse(FeatureFlag.pskReporterOptInPrompt.defaultValue)
-        #endif
     }
 }
