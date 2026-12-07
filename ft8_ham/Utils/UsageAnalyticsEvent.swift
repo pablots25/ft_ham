@@ -75,6 +75,8 @@ enum AnalyticsFeature: String, CaseIterable {
     /// The band menu pinned in the controls bar (flag `bandButton`). The
     /// band picked goes in `source`.
     case bandButton = "band_button"
+    /// The Quick config sheet next to the TX message. Sections go in `source`.
+    case quickConfig = "quick_config"
 
     init(_ premium: PremiumFeature) {
         switch premium {

@@ -108,6 +108,49 @@ struct AutomationSettingsContent: View {
     }
 }
 
+/// The automation switches an operator flips while operating, for the
+/// Quick config sheet. Same bindings as `AutomationSettingsContent`.
+struct QuickAutomationToggles: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+    @State private var activeHelp: HelpTip?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ToggleRow(
+                labelKey: "Auto-sequence",
+                helpTip: .autoSequencing,
+                isOn: $viewModel.autoSequencingEnabled,
+                activeHelp: $activeHelp
+            )
+            .accessibilityIdentifier("quick_toggle_autoSequencingEnabled")
+
+            ToggleRow(
+                labelKey: "Reply to CQ received",
+                helpTip: .autoCQReply,
+                isOn: $viewModel.autoCQReplyEnabled,
+                activeHelp: $activeHelp
+            )
+            .accessibilityIdentifier("quick_toggle_autoCQReplyEnabled")
+
+            ToggleRow(
+                labelKey: "Auto QSO logging",
+                helpTip: .autoQSOLogging,
+                isOn: $viewModel.autoQSOLogging,
+                activeHelp: $activeHelp
+            )
+            .accessibilityIdentifier("quick_toggle_autoQSOLogging")
+
+            ToggleRow(
+                labelKey: "Hold TX frequency",
+                helpTip: .holdTXFrequency,
+                isOn: $viewModel.holdTXFrequency,
+                activeHelp: $activeHelp
+            )
+            .accessibilityIdentifier("quick_toggle_holdTXFrequency")
+        }
+    }
+}
+
 struct AutomationSettingsView: View {
     var body: some View {
         SettingsScrollContainer(

@@ -180,8 +180,6 @@ struct MessageSelector: View {
     @EnvironmentObject private var flags: FeatureFlagManager
     @State private var showGenMessages = false
     @State private var sheetDetent: PresentationDetent = .large
-    @State private var stationSettingsExpanded = false
-    @State private var genMessagesExpanded = false
 
     var body: some View {
         VStack(spacing: 0){
@@ -238,72 +236,10 @@ struct MessageSelector: View {
         // Capped before the sheet so the Quick config sheet keeps full size.
         .operatingChromeTypeSize()
         .sheet(isPresented: $showGenMessages) {
-            NavigationStack {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        
-                        
-                        DisclosureGroup(isExpanded: $stationSettingsExpanded) {
-                            StationSettingsContent()
-                        } label: {
-                            Text("Station Settings")
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        Divider()
-
-                        BandPickerView(
-                            selectedBand: $viewModel.selectedBand,
-                            isFT4: viewModel.isFT4,
-                            customDialFrequencyHz: $viewModel.customDialFrequencyHz
-                        )
-
-                        Divider()
-
-                        DisclosureGroup(isExpanded: $genMessagesExpanded) {
-                            GenMessagesView()
-                        } label: {
-                            Text("Quick message generation")
-                            .   font(.headline)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        // MARK: Full Configuration Link
-                        Button {
-                            showGenMessages = false
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                NotificationCenter.default.post(name: .navigateToConfiguration, object: nil)
-                            }
-                        } label: {
-                            Label("Go to configuration", systemImage: "gearshape")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .padding(.top, 4)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .top)
-                }
-                .scrollIndicators(.visible)
-                .scrollDismissesKeyboard(.interactively)
-                .navigationTitle("Quick config")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showGenMessages = false }
-                    }
-                }
-                .onChange(of: viewModel.selectedMessageIndex) { _ in
-                    showGenMessages = false
-                }
-            }
-            .presentationDetents([.medium, .large], selection: $sheetDetent)
-            .presentationDragIndicator(.visible)
-            .presentationBackground(.regularMaterial)
+            QuickConfigSheet(isPresented: $showGenMessages)
+                .presentationDetents([.medium, .large], selection: $sheetDetent)
+                .presentationDragIndicator(.visible)
+                .presentationBackground(.regularMaterial)
         }
     }
 
