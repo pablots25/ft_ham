@@ -24,10 +24,16 @@ extension FT8ViewModel {
     /// Dial frequency of the band in use, in Hz. Nil when it is not known
     /// (an unknown band, or a Custom band without a dial frequency).
     var effectiveDialFrequencyHz: Double? {
+        dialFrequencyHz(for: currentTuning)
+    }
+
+    /// Dial frequency in Hz for a band and custom dial frequency, in the
+    /// current mode. Nil when it is not known.
+    func dialFrequencyHz(for tuning: DecodeTuning) -> Double? {
         PSKReporterFrequency.dialHz(
-            band: selectedBand,
+            band: tuning.band,
             mode: isFT4 ? .ft4 : .ft8,
-            customDialHz: customDialFrequencyHz
+            customDialHz: tuning.customDialHz
         )
     }
 
@@ -36,13 +42,15 @@ extension FT8ViewModel {
         isFT4 ? pskReporterFT4 : pskReporterFT8
     }
 
-    func reportToPSKReporter(_ messages: [FT8Message]) {
+    /// - Parameter tuning: the band and dial frequency the slot was received
+    ///   on, which can be the previous band just after a change.
+    func reportToPSKReporter(_ messages: [FT8Message], tuning: DecodeTuning? = nil) {
         guard pskReporterEnabled, isPSKReportingCurrentMode,
               !PremiumManager.shared.blocksPremiumFeatures,
               let receiver = pskReporterReceiver else { return }
         let receptions = PSKReporterReceptionValidator.receptions(
             from: messages,
-            dialFrequencyHz: effectiveDialFrequencyHz,
+            dialFrequencyHz: dialFrequencyHz(for: tuning ?? currentTuning),
             ownCallsign: receiver.callsign
         )
         guard !receptions.isEmpty else { return }

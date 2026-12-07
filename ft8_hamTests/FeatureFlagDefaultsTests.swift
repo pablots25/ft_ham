@@ -26,6 +26,13 @@ final class FeatureFlagDefaultsTests: XCTestCase {
         XCTAssertTrue(FeatureFlag.newConfigView.defaultValue)
     }
 
+    /// The Statistics dashboard ships enabled with the update, in every build,
+    /// so a device that never reaches Remote Config still gets it.
+    func test_statisticsDashboard_isOnByDefault() {
+        XCTAssertTrue(FeatureFlag.enableStatisticsV2.defaultValue)
+        XCTAssertEqual(FeatureFlag.enableStatisticsV2.rawValue, "enableStatisticsV2")
+    }
+
     func test_heardMeFlag_usesItsRemoteConfigKey() {
         XCTAssertEqual(FeatureFlag.enableHeardMe.rawValue, "enableHeardMe")
         XCTAssertEqual(FeatureFlag.controlsSheet.rawValue, "controlsSheet")

@@ -280,4 +280,31 @@ final class FeatureStateCollectorTests: XCTestCase {
         defaults.set(7_074_000.0, forKey: Keys.customDialFrequencyHz)
         XCTAssertEqual(FeatureStateCollector.currentBand(defaults: defaults), .band40m)
     }
+
+    // MARK: - Quick config sheet
+
+    func test_quickConfig_isNotReported_whileTheSheetFlagIsOff() {
+        let flags = Set(FeatureFlag.allCases).subtracting([.controlsSheet])
+        XCTAssertNil(states(context(flagsOn: flags))[.quickConfig])
+    }
+
+    func test_quickConfig_isOn_withTheDefaultSections() {
+        XCTAssertEqual(states()[.quickConfig], .on)
+        defaults.set(QuickConfigLayout.default.storage, forKey: Keys.quickConfigLayout)
+        XCTAssertEqual(states()[.quickConfig], .on)
+    }
+
+    func test_quickConfig_isConfigured_withCustomSections() {
+        defaults.set("band,tx_frequency", forKey: Keys.quickConfigLayout)
+        XCTAssertEqual(states()[.quickConfig], .configured)
+    }
+
+    func test_quickConfig_isNeverLocked() {
+        defaults.set("band,tx_frequency", forKey: Keys.quickConfigLayout)
+        XCTAssertEqual(states(context(isPremium: false))[.quickConfig], .configured)
+    }
+
+    func test_quickConfig_keyMatchesTheLayoutStorageKey() {
+        XCTAssertEqual(Keys.quickConfigLayout, QuickConfigLayout.storageKey)
+    }
 }

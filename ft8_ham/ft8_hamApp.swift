@@ -119,6 +119,10 @@ struct ft8_hamApp: App {
         // first decoded message or logbook record needs it.
         CountryResolver.preload()
 
+        // Before anything can reach a milestone: an existing install must
+        // not report its first listen, decode or QSO again after updating.
+        ActivationMilestones.prepare()
+
         guard AppEnvironment.current.isProduction else { return }
 
         AnalyticsManager.applyConsentBeforeConfigure()
@@ -210,7 +214,11 @@ struct ft8_hamApp: App {
             }
             
             if newPhase == .background || newPhase == .inactive {
-                PremiumFeatures.pskReporter.flushPendingReports()
+                // The send is asynchronous: hold the app open for a few
+                // seconds so iOS does not suspend it before the report leaves.
+                BackgroundGrace.shared.run("PSKReporterFlush") {
+                    PremiumFeatures.pskReporter.flushPendingReports()
+                }
             }
         }
     }

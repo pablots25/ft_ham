@@ -141,7 +141,9 @@ extension FT8ViewModel {
 
         selectedBand = band
         UsageAnalytics.shared.recordAction(.bandHopping, .hopped, source: band.rawValue)
-        clearRXBuffer()
+        // The slot in progress is kept and decoded, as on a manual change:
+        // `selectedBand` records the change, and its decodes go to the band
+        // most of its audio came from (see DecodeTuningTracker).
         notifyPresenceContextChanged()
         appLogger.info("Band hop → \(band.rawValue)")
         toast = .info(String(format: String(localized: "Hopped to %@"), band.rawValue))
