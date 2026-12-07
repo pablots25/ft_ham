@@ -151,7 +151,7 @@ extension FT8ViewModel {
                             // Too little audio to decode: always tell the user, whatever
                             // the cause (RX just started, an audio stall, a route
                             // change), with the slot's timestamp and the data loss row.
-                            await self.handleDecodedMessages([["text": "Partial slot"]], slotIndex: completedSlotIndex)
+                            await self.reportShortSlot()
                         } else {
                             self.rxLogger.warning("Skipping harvest: Decode in progress")
                         }

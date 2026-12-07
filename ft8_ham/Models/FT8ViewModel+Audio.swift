@@ -144,6 +144,38 @@ extension FT8ViewModel {
         await self.applyBatchUpdates(result, slotIndex: slotIndex, slotSequence: slotSequence, tuning: tuning)
     }
     
+    /// Shows a slot that had too little audio to decode: its timestamp and
+    /// the "Partial data loss" row. Nothing was heard, so the QSO, alerts
+    /// and PSK Reporter are left alone: a short slot does not count as a
+    /// slot without an answer.
+    @MainActor
+    internal func reportShortSlot() async {
+        let result = await messageProcessor.process(
+            [["text": "Partial slot"]],
+            isFT4: isFT4,
+            selectedBand: tuningForDecodes().band,
+            isTX: false,
+            txMessage: transmittedMessages.last ?? FT8Message.empty(),
+            existingLocators: [],
+            decodeSelfTXMessages: decodeSelfTXMessages
+        )
+        appendReceivedRows(result.messages)
+    }
+
+    /// Publishes a slot's rows once (one objectWillChange), not once per
+    /// message, and keeps the list bounded.
+    @MainActor
+    internal func appendReceivedRows(_ messages: [FT8Message]) {
+        let showSelfTX = decodeSelfTXMessages
+        let newRows = messages.filter { !$0.isTX || showSelfTX }
+        guard !newRows.isEmpty else { return }
+        var updated = receivedMessages
+        updated.append(contentsOf: newRows)
+        let overflow = updated.count - Constants.maxReceivedMessages
+        if overflow > 0 { updated.removeFirst(overflow) }
+        receivedMessages = updated
+    }
+
     // MARK: - Apply Batch Updates
     @MainActor
     /// - Parameter slotSequence: the monitor slot the batch was decoded from,
@@ -172,17 +204,7 @@ extension FT8ViewModel {
         let slotContainedOurTX = result.messages.contains { $0.isTX } ||
         (slotIndex != nil && lastTransmittedSlotIndex == slotIndex)
         
-        // Publish the decoded rows once per slot (one objectWillChange), not
-        // once per message, and keep the list bounded.
-        let showSelfTX = decodeSelfTXMessages
-        let newRows = result.messages.filter { !$0.isTX || showSelfTX }
-        if !newRows.isEmpty {
-            var updated = receivedMessages
-            updated.append(contentsOf: newRows)
-            let overflow = updated.count - Constants.maxReceivedMessages
-            if overflow > 0 { updated.removeFirst(overflow) }
-            receivedMessages = updated
-        }
+        appendReceivedRows(result.messages)
 
         // While we are calling CQ, several stations may answer in the same
         // slot. Pick one at random (optionally favouring never-worked calls)
