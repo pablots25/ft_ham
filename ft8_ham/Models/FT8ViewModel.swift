@@ -427,16 +427,28 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
         didSet { evenCycle = (txSlotPreference == .forceEven) ? true : false }
     }
     
+    /// TX audio offset (base tone, Hz), always inside the range the waterfall
+    /// allows. The getter clamps too: an offset saved by an older build (0 Hz
+    /// put the tones at 0–50 Hz, which the radio filters out, so nothing was
+    /// heard) or one too high for FT4 after a mode change is corrected on read.
     var frequency: Double {
-        get { _frequency }
+        get { Self.clampedTXFrequency(_frequency, isFT4: isFT4) }
         set {
-            _frequency = min(max(0, newValue), 3000)
+            _frequency = Self.clampedTXFrequency(newValue, isFT4: isFT4)
             if catApplyAudioOffset {
                 scheduleCatFrequencyUpdate(reason: "offset change")
             }
         }
     }
     
+    /// Keeps a TX audio offset where the whole signal stays inside the
+    /// decoder's passband: `WaterfallViewModel.txFrequencyRange(isFT4:)`.
+    /// A non-finite value falls back to the 1500 Hz default.
+    static func clampedTXFrequency(_ hz: Double, isFT4: Bool) -> Double {
+        guard hz.isFinite else { return 1500 }
+        return hz.clamped(to: WaterfallViewModel.txFrequencyRange(isFT4: isFT4))
+    }
+
     @AppStorage("isFT4") var isFT4 = false {
         didSet {
             if rootState.isFT4 != isFT4 { rootState.isFT4 = isFT4 }
