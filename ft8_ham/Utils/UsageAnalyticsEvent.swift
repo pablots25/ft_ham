@@ -74,9 +74,6 @@ enum AnalyticsFeature: String, CaseIterable {
     /// The first steps of a new install (first listen, decode and QSO).
     /// The milestone goes in `source`. See `ActivationMilestone`.
     case activation
-    /// The band menu pinned in the controls bar (flag `bandButton`). The
-    /// band picked goes in `source`.
-    case bandButton = "band_button"
     /// The Quick config sheet next to the TX message. Sections go in `source`.
     case quickConfig = "quick_config"
 
