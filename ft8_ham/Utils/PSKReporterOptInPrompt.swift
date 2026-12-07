@@ -12,6 +12,9 @@
 import Foundation
 
 enum PSKReporterOptInPrompt {
+    /// The `source` of the prompt's `psk_reporter` actions, so they can be
+    /// told apart from the toggle in Settings.
+    static let analyticsSource = "opt_in_prompt"
     /// Set once the prompt has been shown, whatever the answer.
     static let shownKey = "hasShownPSKReporterOptInPrompt"
     /// Lets a dismissing cover, sheet or alert finish before the alert shows.
@@ -46,5 +49,26 @@ enum PSKReporterOptInPrompt {
             && !alreadyShown
             && hasStation
             && !isBlocked
+    }
+}
+
+// MARK: - Analytics
+
+/// The prompt's `psk_reporter` usage events. Kept out of the view so tests
+/// can check them with a mock logger.
+@MainActor
+enum PSKReporterOptInPromptAnalytics {
+    /// The prompt appeared (`shown`).
+    static func shown(analytics: UsageAnalytics = .shared) {
+        analytics.recordAction(.pskReporter, .shown, source: PSKReporterOptInPrompt.analyticsSource)
+    }
+
+    /// "Turn On" (`started`) or "Not now" (`declined`).
+    static func answered(turnedOn: Bool, analytics: UsageAnalytics = .shared) {
+        analytics.recordAction(
+            .pskReporter,
+            turnedOn ? .started : .declined,
+            source: PSKReporterOptInPrompt.analyticsSource
+        )
     }
 }

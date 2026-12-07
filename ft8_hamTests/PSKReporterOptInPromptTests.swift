@@ -80,3 +80,68 @@ final class PSKReporterOptInPromptTests: XCTestCase {
         XCTAssertTrue(FeatureFlag.pskReporterOptInPrompt.defaultValue)
     }
 }
+
+/// The prompt's `psk_reporter` usage events.
+@MainActor
+final class PSKReporterOptInPromptAnalyticsTests: XCTestCase {
+
+    private var logger: MockAnalyticsLogger!
+    private var optedIn = true
+    private var analytics: UsageAnalytics!
+    private let suiteName = "PSKReporterOptInPromptAnalyticsTests"
+
+    override func setUp() {
+        super.setUp()
+        logger = MockAnalyticsLogger()
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        optedIn = true
+        analytics = UsageAnalytics(
+            logger: logger,
+            isOptedIn: { [unowned self] in self.optedIn },
+            defaults: UserDefaults(suiteName: suiteName)!
+        )
+    }
+
+    override func tearDown() {
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        analytics = nil
+        logger = nil
+        super.tearDown()
+    }
+
+    private var actions: [MockAnalyticsLogger.Event] {
+        logger.events(named: UsageAnalyticsEvent.Name.featureAction)
+    }
+
+    func test_wireValues() {
+        XCTAssertEqual(PSKReporterOptInPrompt.analyticsSource, "opt_in_prompt")
+        XCTAssertEqual(FeatureAction.declined.rawValue, "declined")
+    }
+
+    func test_shown_sendsShownFromThePrompt() {
+        PSKReporterOptInPromptAnalytics.shown(analytics: analytics)
+        XCTAssertEqual(actions.count, 1)
+        XCTAssertEqual(actions[0].string(AnalyticsParam.feature), "psk_reporter")
+        XCTAssertEqual(actions[0].string(AnalyticsParam.action), "shown")
+        XCTAssertEqual(actions[0].string(AnalyticsParam.source), "opt_in_prompt")
+    }
+
+    func test_turnOn_sendsStarted() {
+        PSKReporterOptInPromptAnalytics.answered(turnedOn: true, analytics: analytics)
+        XCTAssertEqual(actions.first?.string(AnalyticsParam.action), "started")
+        XCTAssertEqual(actions.first?.string(AnalyticsParam.source), "opt_in_prompt")
+    }
+
+    func test_notNow_sendsDeclined() {
+        PSKReporterOptInPromptAnalytics.answered(turnedOn: false, analytics: analytics)
+        XCTAssertEqual(actions.first?.string(AnalyticsParam.action), "declined")
+        XCTAssertEqual(actions.first?.string(AnalyticsParam.source), "opt_in_prompt")
+    }
+
+    func test_optedOut_sendsNothing() {
+        optedIn = false
+        PSKReporterOptInPromptAnalytics.shown(analytics: analytics)
+        PSKReporterOptInPromptAnalytics.answered(turnedOn: true, analytics: analytics)
+        XCTAssertTrue(logger.events.isEmpty)
+    }
+}

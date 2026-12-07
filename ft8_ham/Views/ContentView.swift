@@ -104,8 +104,11 @@ struct ContentView: View {
                 Button("Turn On") {
                     viewModel.pskReporterPrivacyAccepted = true
                     viewModel.pskReporterEnabled = true
+                    PSKReporterOptInPromptAnalytics.answered(turnedOn: true)
                 }
-                Button("Not now", role: .cancel) {}
+                Button("Not now", role: .cancel) {
+                    PSKReporterOptInPromptAnalytics.answered(turnedOn: false)
+                }
             } message: {
                 Text("FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time.")
             }
@@ -425,6 +428,7 @@ struct ContentView: View {
             guard shouldPresentPSKReporterPrompt else { return }
             hasShownPSKReporterPrompt = true
             isPresentingPSKReporterPrompt = true
+            PSKReporterOptInPromptAnalytics.shown()
         }
     }
 
@@ -440,7 +444,9 @@ struct ContentView: View {
             reportingEnabled: viewModel.pskReporterEnabled,
             privacyAccepted: viewModel.pskReporterPrivacyAccepted,
             alreadyShown: hasShownPSKReporterPrompt,
-            hasStation: root.settingsLoaded,
+            hasStation: root.settingsLoaded
+                && !viewModel.callsign.trimmingCharacters(in: .whitespaces).isEmpty
+                && !viewModel.locator.trimmingCharacters(in: .whitespaces).isEmpty,
             isBlocked: isBlocked
         )
     }
