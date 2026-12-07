@@ -132,7 +132,6 @@ extension FT8ViewModel {
             batch,
             isFT4: isFT4,
             selectedBand: selectedBand,
-            firstLoopRX: firstLoopRX,
             isTX: false,
             txMessage: transmittedMessages.last ?? FT8Message.empty(),
             existingLocators: workedLocatorsSet,
@@ -269,10 +268,6 @@ extension FT8ViewModel {
         // array in one assignment (one publish) instead of removeAll + N appends
         // (N+1 publishes and an O(n²) Set rebuild through `didSet`).
         setWorkedCountryPairs(result.workedCountries)
-        
-        if result.shouldResetFirstLoop {
-            firstLoopRX = false
-        }
         
         // PSK Reporter: queue this slot's valid receptions (sent later, off the main actor).
         if pskReporterEnabled {

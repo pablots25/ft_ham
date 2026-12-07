@@ -202,7 +202,6 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     @Published var isReadyForTX = false
     @MainActor
     private var readyForTXContinuation: CheckedContinuation<Void, Never>?
-    internal var firstLoopRX = true
     
     // MARK: - Worked Locators & Countries
     internal var workedLocatorsSet: Set<String> = []
