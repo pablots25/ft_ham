@@ -42,6 +42,7 @@ enum AnalyticsScreen: String, CaseIterable {
     case paywall
     case support
     case statistics
+    case statisticsQSOs = "statistics_qsos"
     case logbookExport = "logbook_export"
     case logbookImport = "logbook_import"
     case logbookDateFilter = "logbook_date_filter"

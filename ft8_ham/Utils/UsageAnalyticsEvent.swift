@@ -154,6 +154,8 @@ enum FeatureAction: String, CaseIterable {
     /// Something appeared on screen without the user asking for it: a
     /// toast, or a map layer once it has data to show.
     case shown
+    /// The share sheet for something was opened (what in `source`).
+    case shared
 }
 
 /// What happened to an RX slot the sequencer harvested while the app was

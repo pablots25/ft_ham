@@ -41,6 +41,12 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Premium Statistics: tabbed dashboard with band, mode and station
+    /// filters, map and tap-to-see-QSOs. On by default: it ships enabled with
+    /// the update (user decision). Turning it off remotely brings back the
+    /// single-scroll screen of 1.3.
+    case enableStatisticsV2
+
     /// Logbook: a statistics summary card above the QSO list that opens
     /// Statistics (Premium) or the paywall (free users).
     case logbookStatsCard
@@ -75,6 +81,7 @@ enum FeatureFlag: String, CaseIterable {
             #else
             return false
             #endif
+        case .enableStatisticsV2: return true
         case .enableBandHopping, .enableICloudSync, .enablePresence:
             #if DEBUG
             return true
