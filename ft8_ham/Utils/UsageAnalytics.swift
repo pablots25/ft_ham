@@ -120,13 +120,6 @@ final class UsageAnalytics {
         recordActionOncePerSession(.band, .used, source: band.rawValue)
     }
 
-    /// Sends `feature_action` band_button/selected with the band picked from
-    /// the controls bar menu. Custom is sent as "custom", never its frequency.
-    func recordBandButtonSelection(_ band: FT8Message.Band) {
-        guard band != .unknown else { return }
-        recordAction(.bandButton, .selected, source: band == .custom ? "custom" : band.rawValue)
-    }
-
     // MARK: - Presence
 
     /// Remembers the most operators seen at once; sent by `flush()`.

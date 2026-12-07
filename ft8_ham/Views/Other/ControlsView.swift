@@ -17,21 +17,7 @@ struct TransmissionButtonsBar: View {
     var body: some View {
         // Evaluated once per body (it validates callsign/locator).
         let settingsLoaded = viewModel.settingsLoaded
-        return HStack(spacing: 0) {
-            // Pinned: only the TX/RX buttons scroll.
-            if flags.isEnabled(.bandButton) {
-                BandQuickMenu()
-                    .padding(.leading)
-                    .padding(.trailing, 8)
-            }
-            transmissionButtons(settingsLoaded: settingsLoaded)
-        }
-        .background(haltTXKey)
-        .operatingChromeTypeSize()
-    }
-
-    private func transmissionButtons(settingsLoaded: Bool) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
             Button(viewModel.transmitLoopActive ? "Stop Auto TX" : "Start Auto TX") {
                 viewModel.toggleTransmit()
@@ -120,6 +106,8 @@ struct TransmissionButtonsBar: View {
                     .onChange(of: geo.size.width) { containerWidth = $0 }
             }
         )
+        .background(haltTXKey)
+        .operatingChromeTypeSize()
     }
 }
 
