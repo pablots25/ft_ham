@@ -328,24 +328,7 @@ private extension FullScreenWaterfallView {
 
     private var portraitHeader: some View {
         VStack(spacing: 0) {
-            if UIDevice.current.userInterfaceIdiom != .pad {
-                let columns = [GridItem(.flexible()), GridItem(.flexible())]
-
-                // No `if #available(iOS 16)` here: the deployment target is
-                // 16.6, and Xcode 27 builds the dead `else` branch with
-                // SwiftUI.TupleContent (iOS 26+), so the app aborted at launch
-                // on iOS 18 and earlier when the TabView built this tab.
-                LazyVGrid(columns: columns, spacing: 8) {
-                    StatusView()
-                        .gridCellColumns(2)
-                        .frame(maxWidth: .infinity)
-                    ClockView()
-                        .gridCellColumns(2)
-                }
-                .padding(.horizontal)
-                .padding(.top, 8)
-            }
-
+            // The state and the UTC clock are in the app status bar above.
             TransmissionButtonsBar()
                 .padding(.horizontal)
                 .padding(.top, MacLayoutPolicy.buttonBarPadding(isMac: RunningPlatform.isMac).top)

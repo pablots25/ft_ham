@@ -127,26 +127,67 @@ extension FT8ViewModel {
     internal func handleDecodedMessages(_ decodedAny: [Any], slotIndex: Int?, slotSequence: UInt? = nil) async {
         let batch = decodedAny as? [[String: Any]] ?? []
         rxLogger.debug("handleDecodedMessages: processing batch of \(batch.count)")
+        // The band this slot was mostly received on: a band change made late
+        // in the slot only counts from the next one, as in WSJT-X.
+        let tuning = tuningForDecodes()
         
         let result = await messageProcessor.process(
             batch,
             isFT4: isFT4,
-            selectedBand: selectedBand,
-            firstLoopRX: firstLoopRX,
+            selectedBand: tuning.band,
             isTX: false,
             txMessage: transmittedMessages.last ?? FT8Message.empty(),
             existingLocators: workedLocatorsSet,
             decodeSelfTXMessages: decodeSelfTXMessages
         )
         
-        await self.applyBatchUpdates(result, slotIndex: slotIndex, slotSequence: slotSequence)
+        await self.applyBatchUpdates(result, slotIndex: slotIndex, slotSequence: slotSequence, tuning: tuning)
     }
     
+    /// Shows a slot that had too little audio to decode: its timestamp and
+    /// the "Partial data loss" row. Nothing was heard, so the QSO, alerts
+    /// and PSK Reporter are left alone: a short slot does not count as a
+    /// slot without an answer.
+    @MainActor
+    internal func reportShortSlot() async {
+        let result = await messageProcessor.process(
+            [["text": "Partial slot"]],
+            isFT4: isFT4,
+            selectedBand: tuningForDecodes().band,
+            isTX: false,
+            txMessage: transmittedMessages.last ?? FT8Message.empty(),
+            existingLocators: [],
+            decodeSelfTXMessages: decodeSelfTXMessages
+        )
+        appendReceivedRows(result.messages)
+    }
+
+    /// Publishes a slot's rows once (one objectWillChange), not once per
+    /// message, and keeps the list bounded.
+    @MainActor
+    internal func appendReceivedRows(_ messages: [FT8Message]) {
+        let showSelfTX = decodeSelfTXMessages
+        let newRows = messages.filter { !$0.isTX || showSelfTX }
+        guard !newRows.isEmpty else { return }
+        var updated = receivedMessages
+        updated.append(contentsOf: newRows)
+        let overflow = updated.count - Constants.maxReceivedMessages
+        if overflow > 0 { updated.removeFirst(overflow) }
+        receivedMessages = updated
+    }
+
     // MARK: - Apply Batch Updates
     @MainActor
     /// - Parameter slotSequence: the monitor slot the batch was decoded from,
     ///   which places the waterfall labels on their signals.
-    internal func applyBatchUpdates(_ result: BatchProcessResult, slotIndex: Int?, slotSequence: UInt? = nil) async {
+    /// - Parameter tuning: the band and dial frequency the slot belongs to,
+    ///   for PSK Reporter. Nil: the band selected now.
+    internal func applyBatchUpdates(
+        _ result: BatchProcessResult,
+        slotIndex: Int?,
+        slotSequence: UInt? = nil,
+        tuning: DecodeTuning? = nil
+    ) async {
         let performanceLog = OSLog(subsystem: "com.ft8ham.app", category: "Performance")
         os_signpost(.begin, log: performanceLog, name: "UI Update")
         defer { os_signpost(.end, log: performanceLog, name: "UI Update") }
@@ -163,17 +204,7 @@ extension FT8ViewModel {
         let slotContainedOurTX = result.messages.contains { $0.isTX } ||
         (slotIndex != nil && lastTransmittedSlotIndex == slotIndex)
         
-        // Publish the decoded rows once per slot (one objectWillChange), not
-        // once per message, and keep the list bounded.
-        let showSelfTX = decodeSelfTXMessages
-        let newRows = result.messages.filter { !$0.isTX || showSelfTX }
-        if !newRows.isEmpty {
-            var updated = receivedMessages
-            updated.append(contentsOf: newRows)
-            let overflow = updated.count - Constants.maxReceivedMessages
-            if overflow > 0 { updated.removeFirst(overflow) }
-            receivedMessages = updated
-        }
+        appendReceivedRows(result.messages)
 
         // While we are calling CQ, several stations may answer in the same
         // slot. Pick one at random (optionally favouring never-worked calls)
@@ -241,6 +272,7 @@ extension FT8ViewModel {
         }.count
         if decodedCount > 0 {
             AnalyticsManager.shared.addDecodedMessages(count: decodedCount)
+            UsageAnalytics.shared.recordActivation(.firstDecode)
         }
         
         // Mark stations already in the log, then place the labels on the
@@ -269,13 +301,9 @@ extension FT8ViewModel {
         // (N+1 publishes and an O(n²) Set rebuild through `didSet`).
         setWorkedCountryPairs(result.workedCountries)
         
-        if result.shouldResetFirstLoop {
-            firstLoopRX = false
-        }
-        
         // PSK Reporter: queue this slot's valid receptions (sent later, off the main actor).
         if pskReporterEnabled {
-            reportToPSKReporter(result.messages)
+            reportToPSKReporter(result.messages, tuning: tuning ?? currentTuning)
         }
     }
     

@@ -118,7 +118,6 @@ final class PipelinePerformanceTests: XCTestCase {
                     batch,
                     isFT4: false,
                     selectedBand: .band20m,
-                    firstLoopRX: false,
                     isTX: false,
                     txMessage: txMessage,
                     existingLocators: [],

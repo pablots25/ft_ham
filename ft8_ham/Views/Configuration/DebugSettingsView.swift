@@ -57,6 +57,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableStatisticsV2) },
+                    set: { flags.setOverride(.enableStatisticsV2, value: $0) }
+                )) {
+                    Label("Statistics Dashboard", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.logbookStatsCard) },
                     set: { flags.setOverride(.logbookStatsCard, value: $0) }
                 )) {
@@ -99,10 +106,24 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enablePSKReporterDashboard) },
+                    set: { flags.setOverride(.enablePSKReporterDashboard, value: $0) }
+                )) {
+                    Label("PSK Reporter Dashboard", systemImage: "chart.bar.doc.horizontal")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.controlsSheet) },
                     set: { flags.setOverride(.controlsSheet, value: $0) }
                 )) {
                     Label("Quick Config Sheet", systemImage: "list.bullet")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.bandButton) },
+                    set: { flags.setOverride(.bandButton, value: $0) }
+                )) {
+                    Label("Band Button in Controls", systemImage: "antenna.radiowaves.left.and.right")
                 }
 
                 Toggle(isOn: Binding(

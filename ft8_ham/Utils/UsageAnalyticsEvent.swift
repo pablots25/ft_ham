@@ -37,6 +37,8 @@ enum AnalyticsFeature: String, CaseIterable {
     case cqModifier = "cq_modifier"
     case holdTXFrequency = "hold_tx_frequency"
     case heardMe = "heard_me"
+    /// The Premium PSK Reporter dashboard (gated by Premium's `psk_reporter`).
+    case pskReporterDashboard = "psk_reporter_dashboard"
     case logbookImport = "logbook_import"
     case qsoEdit = "qso_edit"
     case freeTextTX = "free_text_tx"
@@ -69,6 +71,14 @@ enum AnalyticsFeature: String, CaseIterable {
     /// `rxSlotCutOnAudioTime`). Background slots are counted for both
     /// rollout groups, the state says which group the device is in.
     case rxSlotCut = "rx_slot_cut"
+    /// The first steps of a new install (first listen, decode and QSO).
+    /// The milestone goes in `source`. See `ActivationMilestone`.
+    case activation
+    /// The band menu pinned in the controls bar (flag `bandButton`). The
+    /// band picked goes in `source`.
+    case bandButton = "band_button"
+    /// The Quick config sheet next to the TX message. Sections go in `source`.
+    case quickConfig = "quick_config"
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -146,6 +156,8 @@ enum FeatureAction: String, CaseIterable {
     /// Something appeared on screen without the user asking for it: a
     /// toast, or a map layer once it has data to show.
     case shown
+    /// The share sheet for something was opened (what in `source`).
+    case shared
 }
 
 /// What happened to an RX slot the sequencer harvested while the app was

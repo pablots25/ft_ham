@@ -697,89 +697,52 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Header portrait
+    // MARK: - Headers
+    //
+    // Every layout shows the same status bar (see AppStatusBar): app name,
+    // RX/TX state, band, CAT, PSK Reporter, band hopping and UTC, with the
+    // slot progress across the full width. Only the padding differs.
 
     private func headerPortrait(geo: GeometryProxy) -> some View {
-        HStack(spacing: 10) {
-            Text("FT Ham")
-                .font(.title)
-                .lineLimit(1)
-                .fixedSize()
-            Spacer()
-            progressBar
-                .padding(.vertical)
-        }
-        .padding(.horizontal, 40)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.standardPadding)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
     }
-
-    // MARK: - Header landscape
 
     private var headerLandscape: some View {
-        HStack(spacing: LayoutConstants.headerSpacing) {
-            Text("FT Ham")
-                .font(.title)
-                .frame(alignment: .leading)
-            ClockView()
-            StatusView()
-            progressBar
-                .frame(maxWidth: LayoutConstants.progressBarMaxWidth, alignment: .trailing)
-        }
-        .padding(.top, 15)
-        .padding(.bottom, 10)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.largePadding)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
     }
-    
-    // MARK: - Header iPad
-    
+
     /// The Mac header: no app name (the window title and the sidebar
-    /// already show it), compact, and the slot bar takes the free width.
+    /// already show it), and the way back to a hidden sidebar.
     private var headerMac: some View {
-        HStack(spacing: LayoutConstants.largePadding) {
-            if !macView.showsSidebar {
-                Button {
-                    withAnimation { macView.showsSidebar = true }
-                } label: {
-                    Image(systemName: "sidebar.left")
-                }
-                .buttonStyle(.borderless)
-                .help(Text("Show Sidebar"))
-                .accessibilityLabel(Text("Show Sidebar"))
+        AppStatusBar(showsAppName: false, leading: macSidebarButton) { progressBar }
+            .padding(.horizontal, LayoutConstants.largePadding)
+            .padding(.vertical, 10)
+    }
+
+    private var macSidebarButton: AnyView? {
+        guard !macView.showsSidebar else { return nil }
+        return AnyView(
+            Button {
+                withAnimation { macView.showsSidebar = true }
+            } label: {
+                Image(systemName: "sidebar.left")
             }
-
-            StatusView()
-                .fixedSize()
-
-            progressBar
-                .frame(maxWidth: .infinity)
-
-            ClockView()
-                .fixedSize()
-        }
-        .padding(.horizontal, LayoutConstants.largePadding)
-        .padding(.vertical, 10)
-        .operatingChromeTypeSize()
+            .buttonStyle(.borderless)
+            .help(Text("Show Sidebar"))
+            .accessibilityLabel(Text("Show Sidebar"))
+        )
     }
 
     private var headerIPad: some View {
-        HStack(spacing: LayoutConstants.largePadding) {
-            Text("FT Ham")
-                .font(.largeTitle)
-                .fontWeight(.semibold)
-                .frame(alignment: .leading)
-            
-            StatusView()
-                .frame(minWidth: 150)
-            
-            progressBar
-                .frame(maxWidth: LayoutConstants.progressBarMaxWidth, alignment: .trailing)
-            
-            ClockView()
-                .frame(minWidth: 100)
-        }
-        .padding(.horizontal, LayoutConstants.ipadPadding)
-        .padding(.vertical, 15)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.ipadPadding)
+            .padding(.vertical, 12)
     }
 }
 

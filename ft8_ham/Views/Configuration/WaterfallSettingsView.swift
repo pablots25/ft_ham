@@ -10,6 +10,20 @@ import SwiftUI
 /// How the waterfall levels and colours the spectrum. Applies immediately;
 /// nothing here changes what is decoded or transmitted.
 struct WaterfallSettingsContent: View {
+    /// Which groups to show. The Quick config sheet shows the level group
+    /// alone under its own heading, the Waterfall screen shows them all.
+    struct Parts: OptionSet {
+        let rawValue: Int
+        static let color = Parts(rawValue: 1 << 0)
+        static let level = Parts(rawValue: 1 << 1)
+        static let gestures = Parts(rawValue: 1 << 2)
+        static let all: Parts = [.color, .level, .gestures]
+    }
+
+    var parts: Parts = .all
+    /// Group headings and footnotes. Off in the Quick config sheet.
+    var showsHeadings = true
+
     @EnvironmentObject private var viewModel: FT8ViewModel
     @State private var settings = WaterfallDisplaySettings()
     @State private var activeHelp: HelpTip?
@@ -17,80 +31,92 @@ struct WaterfallSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Color")
-                .font(.headline)
+            if parts.contains(.color) {
+                if showsHeadings {
+                    Text("Color")
+                        .font(.headline)
+                }
 
-            paletteView
-
-            Divider()
-
-            Text("Level")
-                .font(.headline)
-
-            ToggleRow(
-                labelKey: "Flatten passband",
-                helpTip: .waterfallFlatten,
-                isOn: $settings.flatten,
-                activeHelp: $activeHelp
-            )
-
-            ToggleRow(
-                labelKey: "Auto level",
-                helpTip: .waterfallLevel,
-                isOn: $settings.autoLevel,
-                activeHelp: $activeHelp
-            )
-
-            if settings.autoLevel {
-                sliderRow(
-                    title: "Zero",
-                    value: $settings.zeroDB,
-                    range: WaterfallDisplaySettings.zeroRange,
-                    step: 1,
-                    format: { String(localized: "\($0, format: .number.precision(.fractionLength(0))) dB below noise") }
-                )
-            } else {
-                sliderRow(
-                    title: "Zero",
-                    value: $settings.manualFloorDB,
-                    range: WaterfallDisplaySettings.manualFloorRange,
-                    step: 1,
-                    format: { String(format: "%+.0f dB", $0) }
-                )
+                paletteView
             }
 
-            sliderRow(
-                title: "Gain",
-                value: $settings.gainDB,
-                range: WaterfallDisplaySettings.gainRange,
-                step: 1,
-                format: { String(localized: "\($0, format: .number.precision(.fractionLength(0))) dB range") }
-            )
+            if parts.contains(.level) {
+                if showsHeadings {
+                    if parts.contains(.color) { Divider() }
+                    Text("Level")
+                        .font(.headline)
+                }
 
-            Text("Zero is where the darkest color starts. Gain is how many dB the scale covers. Lower the gain to make weak signals stand out, raise it if strong ones saturate.")
+                ToggleRow(
+                    labelKey: "Flatten passband",
+                    helpTip: .waterfallFlatten,
+                    isOn: $settings.flatten,
+                    activeHelp: $activeHelp
+                )
+
+                ToggleRow(
+                    labelKey: "Auto level",
+                    helpTip: .waterfallLevel,
+                    isOn: $settings.autoLevel,
+                    activeHelp: $activeHelp
+                )
+
+                if settings.autoLevel {
+                    sliderRow(
+                        title: "Zero",
+                        value: $settings.zeroDB,
+                        range: WaterfallDisplaySettings.zeroRange,
+                        step: 1,
+                        format: { String(localized: "\($0, format: .number.precision(.fractionLength(0))) dB below noise") }
+                    )
+                } else {
+                    sliderRow(
+                        title: "Zero",
+                        value: $settings.manualFloorDB,
+                        range: WaterfallDisplaySettings.manualFloorRange,
+                        step: 1,
+                        format: { String(format: "%+.0f dB", $0) }
+                    )
+                }
+
+                sliderRow(
+                    title: "Gain",
+                    value: $settings.gainDB,
+                    range: WaterfallDisplaySettings.gainRange,
+                    step: 1,
+                    format: { String(localized: "\($0, format: .number.precision(.fractionLength(0))) dB range") }
+                )
+
+                if showsHeadings {
+                    Text("Zero is where the darkest color starts. Gain is how many dB the scale covers. Lower the gain to make weak signals stand out, raise it if strong ones saturate.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                Button("Reset to defaults") {
+                    settings = WaterfallDisplaySettings()
+                }
                 .font(.footnote)
-                .foregroundStyle(.secondary)
-
-            Button("Reset to defaults") {
-                settings = WaterfallDisplaySettings()
             }
-            .font(.footnote)
 
-            Divider()
+            if parts.contains(.gestures) {
+                if showsHeadings {
+                    if !parts.subtracting(.gestures).isEmpty { Divider() }
+                    Text("Gestures")
+                        .font(.headline)
+                }
 
-            Text("Gestures")
-                .font(.headline)
+                ToggleRow(
+                    labelKey: "Tap a signal to reply",
+                    helpTip: .waterfallTapToReply,
+                    isOn: $tapToReply,
+                    activeHelp: $activeHelp
+                )
 
-            ToggleRow(
-                labelKey: "Tap a signal to reply",
-                helpTip: .waterfallTapToReply,
-                isOn: $tapToReply,
-                activeHelp: $activeHelp
-            )
-
-            Text("With this off, a tap does nothing. Holding a signal still replies. To move the transmit frequency, turn on the frequency button first.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                Text("With this off, a tap does nothing. Holding a signal still replies. To move the transmit frequency, turn on the frequency button first.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .onAppear {
             settings = viewModel.waterfallVM.displaySettings

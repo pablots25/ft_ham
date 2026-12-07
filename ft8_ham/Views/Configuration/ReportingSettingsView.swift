@@ -18,6 +18,7 @@ struct ReportingSettingsContent: View {
     @State private var activeHelp: HelpTip?
     @State private var showPSKReporter = false
     @State private var showPrivacyNotice = false
+    @State private var showDashboard = false
 
     /// Turning reporting on the first time shows what it publishes first.
     private var reportingEnabled: Binding<Bool> {
@@ -88,6 +89,15 @@ struct ReportingSettingsContent: View {
                 }
             }
 
+            if flags.isEnabled(.enablePSKReporterDashboard) {
+                Button {
+                    showDashboard = true
+                } label: {
+                    Label("Who hears me", systemImage: "chart.bar.doc.horizontal")
+                }
+                .accessibilityIdentifier("button_pskReporterDashboard")
+            }
+
             Button("View on PSK Reporter →") {
                 showPSKReporter = true
             }
@@ -113,6 +123,10 @@ struct ReportingSettingsContent: View {
             }
         }
         .onAppear { activeHelp = nil }
+        .sheet(isPresented: $showDashboard) {
+            PSKReporterDashboardView(source: .settings)
+                .environmentObject(viewModel)
+        }
         .sheet(isPresented: $showPSKReporter) {
             SafariView(url: pskReporterURL)
                 .ignoresSafeArea()

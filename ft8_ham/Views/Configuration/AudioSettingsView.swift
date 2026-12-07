@@ -10,6 +10,20 @@ import SwiftUI
 /// The audio path between the phone and the radio: TX audio offset within
 /// the passband, microphone (RX) gain and TX output level.
 struct AudioSettingsContent: View {
+    /// Which groups to show. The Quick config sheet shows one group at a
+    /// time under its own heading, the Audio settings screen shows them all.
+    struct Parts: OptionSet {
+        let rawValue: Int
+        static let frequency = Parts(rawValue: 1 << 0)
+        static let levels = Parts(rawValue: 1 << 1)
+        static let device = Parts(rawValue: 1 << 2)
+        static let all: Parts = [.frequency, .levels, .device]
+    }
+
+    var parts: Parts = .all
+    /// Group headings and the levels footnote. Off in the Quick config sheet.
+    var showsHeadings = true
+
     @EnvironmentObject private var viewModel: FT8ViewModel
 
     @FocusState private var frequencyFocused: Bool
@@ -59,29 +73,41 @@ struct AudioSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Frequency offset")
-                .font(.headline)
+            if parts.contains(.frequency) {
+                if showsHeadings {
+                    Text("Frequency offset")
+                        .font(.headline)
+                }
 
-            frequencyView
+                frequencyView
+            }
 
-            Divider()
+            if parts.contains(.levels) {
+                if showsHeadings {
+                    if parts.contains(.frequency) { Divider() }
 
-            Text("Audio levels")
-                .font(.headline)
+                    Text("Audio levels")
+                        .font(.headline)
+                }
 
-            inputGainView
+                inputGainView
 
-            txOutputGainView
+                txOutputGainView
 
-            Text(AudioGuidance.levelsFootnote(isMac: isMac))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                if showsHeadings {
+                    Text(AudioGuidance.levelsFootnote(isMac: isMac))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
 
-            Divider()
-            if isMac {
-                macAudioDeviceView
-            } else {
-                inputDeviceView
+            if parts.contains(.device) {
+                if showsHeadings, !parts.subtracting(.device).isEmpty { Divider() }
+                if isMac {
+                    macAudioDeviceView
+                } else {
+                    inputDeviceView
+                }
             }
         }
         .onAppear {
@@ -147,7 +173,7 @@ struct AudioSettingsContent: View {
 
                 Slider(
                     value: $frequencySliderValue,
-                    in: 0.1...3000,
+                    in: WaterfallViewModel.txFrequencyRange(isFT4: viewModel.isFT4),
                     step: 10,
                     onEditingChanged: { isEditing in
                         if !isEditing { viewModel.frequency = frequencySliderValue }
@@ -329,9 +355,9 @@ struct AudioSettingsContent: View {
     private func commitFrequencyText() {
         let formatter = Self.frequencyFormatter
         if let number = formatter.number(from: frequencyText) {
-            let valueHz = min(max(0, number.doubleValue * 1000), 3000)
-            viewModel.frequency = valueHz
-            frequencyText = formatter.string(from: NSNumber(value: valueHz / 1000)) ?? frequencyText
+            // The view model clamps to the allowed range: show what it kept.
+            viewModel.frequency = number.doubleValue * 1000
+            frequencyText = formatter.string(from: NSNumber(value: viewModel.frequency / 1000)) ?? frequencyText
         } else {
             frequencyText = formatter.string(
                 from: NSNumber(value: viewModel.frequency / 1000)

@@ -41,9 +41,21 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Premium Statistics: tabbed dashboard with band, mode and station
+    /// filters, map and tap-to-see-QSOs. On by default: it ships enabled with
+    /// the update (user decision). Turning it off remotely brings back the
+    /// single-scroll screen of 1.3.
+    case enableStatisticsV2
+
+    /// Premium: PSK Reporter dashboard (who hears us, with a map) and the
+    /// main-screen reporting chip.
+    case enablePSKReporterDashboard
     /// Logbook: a statistics summary card above the QSO list that opens
     /// Statistics (Premium) or the paywall (free users).
     case logbookStatsCard
+    /// Controls bar: a band menu pinned before the TX/RX buttons, which
+    /// scroll beside it.
+    case bandButton
     /// Premium: offer PSK Reporter once to operators who never decided
     /// about it (see `PSKReporterOptInPrompt`).
     case pskReporterOptInPrompt
@@ -72,13 +84,14 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .bandButton:
             #if DEBUG
             return true
             #else
             return false
             #endif
-        case .enableBandHopping, .enableICloudSync, .enablePresence:
+        case .enableStatisticsV2: return true
+        case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePSKReporterDashboard:
             #if DEBUG
             return true
             #else
