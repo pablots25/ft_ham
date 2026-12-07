@@ -230,6 +230,78 @@
         }
       }
     },
+    "Band hopping is on" : {
+      "comment" : "Shown in the status bar and band menu while automatic band hopping runs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandwechsel aktiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band hopping is on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salto de bandas activo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saut de bandes actif"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salto di banda attivo"
+          }
+        }
+      }
+    },
+    "Band hopping is paused" : {
+      "comment" : "Status bar hint while a QSO holds the band hopping countdown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandwechsel pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band hopping is paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salto de bandas en pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saut de bandes en pause"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salto di banda in pausa"
+          }
+        }
+      }
+    },
     "Both signal reports were exchanged with %@, but the final 73 has not arrived. Log it anyway?" : {
       "comment" : "Message of the alert that confirms logging an unfinished QSO. The argument is the other station's callsign.",
       "localizations" : {
@@ -325,6 +397,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile leggere l'ingresso audio. Controlla il dispositivo."
+          }
+        }
+      }
+    },
+    "Change band" : {
+      "comment" : "Tooltip and accessibility label of the band chip in the status bar.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change band"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar banda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de bande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia banda"
           }
         }
       }
@@ -1251,6 +1359,114 @@
         }
       }
     },
+    "PSK Reporter error: %@" : {
+      "comment" : "Status bar PSK chip after a failed send; %@ is the error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK-Reporter-Fehler: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter error: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error de PSK Reporter: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreur PSK Reporter : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Errore PSK Reporter: %@"
+          }
+        }
+      }
+    },
+    "PSK Reporter: %lld reports sent" : {
+      "comment" : "Status bar PSK chip; %lld is the number of reports sent this session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %lld Meldungen gesendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %lld reports sent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %lld reportes enviados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter : %lld rapports envoyés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %lld report inviati"
+          }
+        }
+      }
+    },
+    "PSK Reporter: waiting for the first report" : {
+      "comment" : "Status bar PSK chip, before any report was sent this session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: warte auf die erste Meldung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: waiting for the first report"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: esperando el primer envío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter : en attente du premier envoi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: in attesa del primo invio"
+          }
+        }
+      }
+    },
     "Premium reports to PSK Reporter so you can see where your signal is received." : {
       "comment" : "Premium prompt shown at a usage milestone (QSO logged, ADIF export, transmit).",
       "localizations" : {
@@ -1842,6 +2058,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le statistiche richiedono Premium"
+          }
+        }
+      }
+    },
+    "Stop band hopping" : {
+      "comment" : "Button in the status bar band menu that turns automatic band hopping off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandwechsel beenden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop band hopping"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detener salto de bandas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le saut de bandes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrompi salto di banda"
           }
         }
       }

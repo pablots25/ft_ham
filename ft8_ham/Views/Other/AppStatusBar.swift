@@ -1,0 +1,283 @@
+//
+//  AppStatusBar.swift
+//  ft_ham
+//
+//  The bar at the top of the app: the app name, the RX/TX state, band and
+//  mode (tap to change band), CAT, PSK Reporter, band hopping and the UTC
+//  clock on one row, with the slot progress across the full width below.
+//  It replaces the per-platform headers that showed the name and the slot
+//  bar, and the state and clock that iPhone layouts repeated in each tab.
+//
+
+import SwiftUI
+
+struct AppStatusBar<Progress: View>: View {
+    /// Whether "FT Ham" leads the row. Off on a Mac, where the window title
+    /// and the sidebar already name the app.
+    var showsAppName = true
+    /// Something placed before everything else (the Mac's sidebar button).
+    var leading: AnyView? = nil
+    @ViewBuilder var progress: () -> Progress
+
+    var body: some View {
+        VStack(spacing: 6) {
+            // The first layout that fits wins: as room runs out the secondary
+            // chips lose their text, then the state keeps only its dot.
+            ViewThatFits(in: .horizontal) {
+                row(.full)
+                row(.iconChips)
+                row(.minimal)
+            }
+            progress()
+        }
+        .operatingChromeTypeSize()
+    }
+
+    private enum Density {
+        case full, iconChips, minimal
+    }
+
+    private func row(_ density: Density) -> some View {
+        HStack(spacing: 10) {
+            if let leading { leading }
+
+            if showsAppName {
+                Text(verbatim: "FT Ham")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            StatusView(style: density == .minimal ? .dot : .chip)
+                .font(.subheadline)
+
+            BandStatusChip()
+
+            SecondaryStatusChips(iconOnly: density != .full)
+
+            Spacer(minLength: 8)
+
+            ClockView(font: .subheadline)
+                .fixedSize()
+        }
+        .lineLimit(1)
+    }
+}
+
+// MARK: - Secondary chips
+
+/// CAT, PSK Reporter and band hopping: each only while it is in use.
+private struct SecondaryStatusChips: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+    var iconOnly: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if viewModel.catEnabled {
+                CATStatusChip(iconOnly: iconOnly)
+            }
+            PSKStatusChip(iconOnly: iconOnly)
+            BandHopStatusChip()
+        }
+    }
+}
+
+// MARK: - Band chip
+
+/// "20m · FT8" (or the custom dial frequency). Tapping it opens a menu to
+/// change band; `selectedBand`'s setter already retunes the rig over CAT.
+/// While band hopping runs the bands are locked, with a button to stop it,
+/// so a manual pick is not overridden by the next hop without warning.
+struct BandStatusChip: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+
+    private var isHopping: Bool { viewModel.bandHopState != .stopped }
+
+    private var bandSelection: Binding<FT8Message.Band> {
+        Binding(
+            get: { viewModel.selectedBand },
+            set: { newBand in
+                guard newBand != viewModel.selectedBand else { return }
+                viewModel.selectedBand = newBand
+            }
+        )
+    }
+
+    var body: some View {
+        Menu {
+            if isHopping {
+                Section(String(localized: "Band hopping is on")) {
+                    Button(role: .destructive) {
+                        viewModel.bandHopEnabled = false
+                    } label: {
+                        Label(String(localized: "Stop band hopping"), systemImage: "stop.circle")
+                    }
+                }
+            }
+
+            Picker(String(localized: "Band"), selection: bandSelection) {
+                ForEach(FT8Message.Band.validBands, id: \.self) { band in
+                    Text(verbatim: AppStatusBarText.menuTitle(
+                        band: band,
+                        isFT4: viewModel.isFT4,
+                        customDialHz: viewModel.customDialFrequencyHz
+                    ))
+                    .tag(band)
+                }
+            }
+            .pickerStyle(.inline)
+            .disabled(isHopping)
+        } label: {
+            HStack(spacing: 3) {
+                Text(verbatim: AppStatusBarText.bandLabel(
+                    band: viewModel.selectedBand,
+                    isFT4: viewModel.isFT4,
+                    customDialHz: viewModel.customDialFrequencyHz
+                ))
+                .font(.subheadline.monospacedDigit().weight(.medium))
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(Color.accentColor)
+            .fixedSize()
+            .contentShape(Rectangle())
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(String(localized: "Change band"))
+        .accessibilityLabel(Text(String(localized: "Change band")))
+        .accessibilityValue(Text(verbatim: AppStatusBarText.bandLabel(
+            band: viewModel.selectedBand,
+            isFT4: viewModel.isFT4,
+            customDialHz: viewModel.customDialFrequencyHz
+        )))
+        .accessibilityIdentifier("chip_band")
+    }
+}
+
+// MARK: - PSK Reporter chip
+
+/// Shown while decodes in the current mode are being reported. Green once a
+/// report went out, red after an error, grey before the first send.
+struct PSKStatusChip: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+    @ObservedObject private var reporter = PSKReporterStatusSource.shared
+    @ObservedObject private var premium = PremiumManager.shared
+    var iconOnly = false
+
+    private var state: AppStatusBarText.PSKState {
+        AppStatusBarText.pskState(lastError: reporter.lastError, lastSuccess: reporter.lastSuccess)
+    }
+
+    private var color: Color {
+        switch state {
+        case .waiting: return .secondary
+        case .sent: return .green
+        case .failed: return .red
+        }
+    }
+
+    private var help: String {
+        switch state {
+        case .waiting:
+            return String(localized: "PSK Reporter: waiting for the first report")
+        case .sent:
+            return String(format: String(localized: "PSK Reporter: %lld reports sent"), Int64(reporter.sent))
+        case .failed:
+            return String(format: String(localized: "PSK Reporter error: %@"), reporter.lastError ?? "")
+        }
+    }
+
+    var body: some View {
+        if viewModel.pskReporterEnabled,
+           viewModel.isPSKReportingCurrentMode,
+           !premium.blocksPremiumFeatures {
+            HStack(spacing: 3) {
+                Image(systemName: "dot.radiowaves.up.forward")
+                    .font(.caption2)
+                if !iconOnly {
+                    Text(verbatim: "PSK")
+                        .font(.caption2)
+                }
+            }
+            .foregroundStyle(color)
+            .fixedSize()
+            .help(help)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(help))
+            .accessibilityIdentifier("chip_psk")
+        }
+    }
+}
+
+// MARK: - Band hopping chip
+
+/// Shown while band hopping runs; orange while a QSO holds the countdown.
+struct BandHopStatusChip: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+
+    var body: some View {
+        switch viewModel.bandHopState {
+        case .stopped:
+            EmptyView()
+        case .dwelling:
+            chip(color: .accentColor, help: String(localized: "Band hopping is on"))
+        case .paused:
+            chip(color: .orange, help: String(localized: "Band hopping is paused"))
+        }
+    }
+
+    private func chip(color: Color, help: String) -> some View {
+        Image(systemName: "arrow.triangle.2.circlepath")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(color)
+            .fixedSize()
+            .help(help)
+            .accessibilityLabel(Text(help))
+            .accessibilityIdentifier("chip_bandHop")
+    }
+}
+
+// MARK: - Text
+
+/// The status bar's wording, kept out of the views so it can be tested.
+enum AppStatusBarText {
+    enum PSKState: Equatable {
+        case waiting, sent, failed
+    }
+
+    static func modeName(isFT4: Bool) -> String {
+        isFT4 ? "FT4" : "FT8"
+    }
+
+    /// "20m · FT8"; for the Custom band the dial frequency: "14.074 MHz · FT8".
+    static func bandLabel(band: FT8Message.Band, isFT4: Bool, customDialHz: Double) -> String {
+        let mode = modeName(isFT4: isFT4)
+        if band == .custom {
+            return "\(megahertz(customDialHz)) · \(mode)"
+        }
+        return "\(band.rawValue) · \(mode)"
+    }
+
+    /// One row of the band menu: "20m  14.074 MHz". A band with no dial
+    /// frequency in this mode shows its name alone.
+    static func menuTitle(band: FT8Message.Band, isFT4: Bool, customDialHz: Double) -> String {
+        let hz: Double? = band == .custom ? customDialHz : band.frequency(for: isFT4 ? .ft4 : .ft8)
+        guard let hz, hz.isFinite, hz > 0 else { return band.rawValue }
+        return "\(band.rawValue)  \(megahertz(hz))"
+    }
+
+    static func megahertz(_ hz: Double) -> String {
+        guard hz.isFinite else { return "— MHz" }
+        return String(format: "%.3f MHz", hz / 1_000_000)
+    }
+
+    /// An error outranks an earlier success: it is what the operator has
+    /// to act on.
+    static func pskState(lastError: String?, lastSuccess: Date?) -> PSKState {
+        if lastError != nil { return .failed }
+        if lastSuccess != nil { return .sent }
+        return .waiting
+    }
+}
