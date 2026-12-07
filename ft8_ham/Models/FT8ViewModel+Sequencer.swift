@@ -590,6 +590,7 @@ extension FT8ViewModel {
         self.activeTXMessage = txMessage
         self.activeTXIsFreeText = isFreeText
         self.lastTransmittedSlotIndex = slot.slotIndex
+        self.lastTransmissionDate = Date()
         
         // Final QSO messages (RR73 / 73) are handled by QSOStatusManager
         // Sequencer only transmits and waits for RX confirmation or courtesy RX

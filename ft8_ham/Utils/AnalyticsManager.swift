@@ -50,6 +50,7 @@ enum AnalyticsScreen: String, CaseIterable {
     case freeTextTX = "free_text_tx"
     case messagesGuide = "messages_guide"
     case quickConfig = "quick_config"
+    case pskReporterDashboard = "psk_reporter_dashboard"
 
     /// The screen a tab shows. On the TX/RX tab the iPad dashboard counts
     /// as its own screen, so the tab logs `ipad_dashboard` instead of

@@ -70,14 +70,28 @@ struct AppStatusBar<Progress: View>: View {
 /// CAT, PSK Reporter and band hopping: each only while it is in use.
 private struct SecondaryStatusChips: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
+    @ObservedObject private var flags = FeatureFlagManager.shared
+    @ObservedObject private var premium = PremiumManager.shared
     var iconOnly: Bool
+
+    /// With the Premium PSK Reporter dashboard, its chip (which opens the
+    /// dashboard) takes the place of the plain PSK chip, so there is one.
+    private var showsPSKReporterDashboardChip: Bool {
+        flags.isEnabled(.enablePSKReporterDashboard)
+            && premium.isPremiumUnlocked
+            && viewModel.pskReporterEnabled
+    }
 
     var body: some View {
         HStack(spacing: 10) {
             if viewModel.catEnabled {
                 CATStatusChip(iconOnly: iconOnly)
             }
-            PSKStatusChip(iconOnly: iconOnly)
+            if showsPSKReporterDashboardChip {
+                PSKReporterStatusChip()
+            } else {
+                PSKStatusChip(iconOnly: iconOnly)
+            }
             BandHopStatusChip()
         }
     }

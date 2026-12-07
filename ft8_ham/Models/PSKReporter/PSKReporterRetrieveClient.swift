@@ -68,11 +68,17 @@ final class PSKReporterRetrieveClient: ReceptionReportFetching {
 }
 
 /// Parses the `<receptionReports>` document returned by the retrieve API.
+///
+/// Rows without a receiver, a sender or a time are dropped. A row with a
+/// missing or invalid grid, SNR or frequency is kept with that field nil.
+/// The same row sent twice is kept once. An empty body means no reports.
 final class ReceptionReportXMLParser: NSObject, XMLParserDelegate {
     private var reports: [ReceptionReport] = []
+    private var seen: Set<String> = []
     private var failed = false
 
     static func parse(_ data: Data) throws -> [ReceptionReport] {
+        if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [] }
         let delegate = ReceptionReportXMLParser()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
@@ -80,23 +86,34 @@ final class ReceptionReportXMLParser: NSObject, XMLParserDelegate {
         return delegate.reports
     }
 
+    /// A grid PSK Reporter sent, upper-cased, or nil when it is not one.
+    static func locator(_ raw: String?) -> String? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespaces), raw.count >= 4,
+              isValidLocator(String(raw.prefix(4))) else { return nil }
+        return raw.uppercased()
+    }
+
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
                 qualifiedName qName: String?, attributes: [String: String] = [:]) {
         guard elementName == "receptionReport" else { return }
         guard let receiver = attributes["receiverCallsign"]?.uppercased(), !receiver.isEmpty,
-              let locator = attributes["receiverLocator"], isValidLocator(String(locator.prefix(4))),
               let sender = attributes["senderCallsign"]?.uppercased(),
               let start = attributes["flowStartSeconds"].flatMap(Double.init) else { return }
 
-        reports.append(ReceptionReport(
+        let frequency = attributes["frequency"].flatMap(Int64.init).flatMap { $0 > 0 ? $0 : nil }
+        let dxcc = attributes["receiverDXCC"].flatMap { $0.isEmpty ? nil : $0 }
+        let report = ReceptionReport(
             receiverCallsign: receiver,
-            receiverLocator: locator.uppercased(),
+            receiverLocator: Self.locator(attributes["receiverLocator"]),
             senderCallsign: sender,
-            frequencyHz: attributes["frequency"].flatMap(Int64.init) ?? 0,
+            frequencyHz: frequency,
             snr: attributes["sNR"].flatMap(Int.init),
             mode: attributes["mode"] ?? "",
-            flowStart: Date(timeIntervalSince1970: start)
-        ))
+            flowStart: Date(timeIntervalSince1970: start),
+            receiverDXCC: dxcc
+        )
+        guard seen.insert(report.id).inserted else { return }
+        reports.append(report)
     }
 
     func parser(_ parser: XMLParser, parseErrorOccurred parseError: Error) {

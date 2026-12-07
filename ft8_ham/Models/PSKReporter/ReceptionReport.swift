@@ -11,16 +11,30 @@ import SwiftUI
 
 /// One `<receptionReport>` row from PSK Reporter: `receiverCallsign` heard
 /// `senderCallsign` at `frequencyHz` with `snr`.
-struct ReceptionReport: Identifiable, Hashable, Sendable {
+///
+/// A receiver that sends no valid grid is kept: it still heard us, it just
+/// cannot be placed on the map or given a distance.
+struct ReceptionReport: Identifiable, Hashable, Sendable, Codable {
     let receiverCallsign: String
-    let receiverLocator: String
+    /// Upper-cased; nil when the receiver sent no valid grid.
+    let receiverLocator: String?
     let senderCallsign: String
-    let frequencyHz: Int64
+    /// RF frequency; nil when the report carries none.
+    let frequencyHz: Int64?
     let snr: Int?
     let mode: String
     let flowStart: Date
+    /// The receiver's DXCC entity name, when PSK Reporter sends it.
+    var receiverDXCC: String? = nil
 
-    var id: String { "\(receiverCallsign)|\(frequencyHz)|\(Int(flowStart.timeIntervalSince1970))" }
+    var id: String { "\(receiverCallsign)|\(frequencyHz ?? 0)|\(Int(flowStart.timeIntervalSince1970))" }
+
+    /// The band the report was heard on, from its frequency.
+    var band: FT8Message.Band? {
+        guard let hz = frequencyHz, hz > 0 else { return nil }
+        let band = FT8Message.Band.fromFrequency(Double(hz))
+        return band == .unknown || band == .custom ? nil : band
+    }
 }
 
 /// How far back to ask PSK Reporter.

@@ -47,6 +47,9 @@ enum FeatureFlag: String, CaseIterable {
     /// single-scroll screen of 1.3.
     case enableStatisticsV2
 
+    /// Premium: PSK Reporter dashboard (who hears us, with a map) and the
+    /// main-screen reporting chip.
+    case enablePSKReporterDashboard
     /// Logbook: a statistics summary card above the QSO list that opens
     /// Statistics (Premium) or the paywall (free users).
     case logbookStatsCard
@@ -82,7 +85,7 @@ enum FeatureFlag: String, CaseIterable {
             return false
             #endif
         case .enableStatisticsV2: return true
-        case .enableBandHopping, .enableICloudSync, .enablePresence:
+        case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePSKReporterDashboard:
             #if DEBUG
             return true
             #else

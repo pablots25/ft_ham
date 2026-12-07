@@ -97,6 +97,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
 
     
     var lastTransmittedSlotIndex: Int?
+    /// When the last transmission started. The PSK Reporter dashboard
+    /// refreshes more often for a while after it.
+    var lastTransmissionDate: Date?
     var pendingTXMessageVersion: Int = 0
     var lastHandledTXMessageVersion: Int = 0
     
