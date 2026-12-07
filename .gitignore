@@ -110,6 +110,7 @@ ENV/
 # Release process files (tracked on purpose, despite *.md above)
 !.github/**/*.md
 !docs/RELEASING.md
+!docs/PORTING_PLAN.md
 !CREDITS.md
 !SUPPORTERS.md
 !TODO.md
