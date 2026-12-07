@@ -99,6 +99,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.bandButton) },
+                    set: { flags.setOverride(.bandButton, value: $0) }
+                )) {
+                    Label("Band Button in Controls", systemImage: "antenna.radiowaves.left.and.right")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.premiumMoments) },
                     set: { flags.setOverride(.premiumMoments, value: $0) }
                 )) {
