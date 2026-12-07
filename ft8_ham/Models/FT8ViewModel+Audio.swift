@@ -127,25 +127,35 @@ extension FT8ViewModel {
     internal func handleDecodedMessages(_ decodedAny: [Any], slotIndex: Int?, slotSequence: UInt? = nil) async {
         let batch = decodedAny as? [[String: Any]] ?? []
         rxLogger.debug("handleDecodedMessages: processing batch of \(batch.count)")
+        // The band this slot was mostly received on: a band change made late
+        // in the slot only counts from the next one, as in WSJT-X.
+        let tuning = tuningForDecodes()
         
         let result = await messageProcessor.process(
             batch,
             isFT4: isFT4,
-            selectedBand: selectedBand,
+            selectedBand: tuning.band,
             isTX: false,
             txMessage: transmittedMessages.last ?? FT8Message.empty(),
             existingLocators: workedLocatorsSet,
             decodeSelfTXMessages: decodeSelfTXMessages
         )
         
-        await self.applyBatchUpdates(result, slotIndex: slotIndex, slotSequence: slotSequence)
+        await self.applyBatchUpdates(result, slotIndex: slotIndex, slotSequence: slotSequence, tuning: tuning)
     }
     
     // MARK: - Apply Batch Updates
     @MainActor
     /// - Parameter slotSequence: the monitor slot the batch was decoded from,
     ///   which places the waterfall labels on their signals.
-    internal func applyBatchUpdates(_ result: BatchProcessResult, slotIndex: Int?, slotSequence: UInt? = nil) async {
+    /// - Parameter tuning: the band and dial frequency the slot belongs to,
+    ///   for PSK Reporter. Nil: the band selected now.
+    internal func applyBatchUpdates(
+        _ result: BatchProcessResult,
+        slotIndex: Int?,
+        slotSequence: UInt? = nil,
+        tuning: DecodeTuning? = nil
+    ) async {
         let performanceLog = OSLog(subsystem: "com.ft8ham.app", category: "Performance")
         os_signpost(.begin, log: performanceLog, name: "UI Update")
         defer { os_signpost(.end, log: performanceLog, name: "UI Update") }
@@ -271,7 +281,7 @@ extension FT8ViewModel {
         
         // PSK Reporter: queue this slot's valid receptions (sent later, off the main actor).
         if pskReporterEnabled {
-            reportToPSKReporter(result.messages)
+            reportToPSKReporter(result.messages, tuning: tuning ?? currentTuning)
         }
     }
     

@@ -369,7 +369,9 @@ struct StatusView: View {
         if viewModel.isTransmitting {
             return .red
         } else if viewModel.transmitLoopActive || viewModel.freeTextLoopActive {
-            return .yellow
+            // Orange rather than yellow: yellow text is hard to read on a
+            // light background.
+            return .orange
         } else if viewModel.isListening {
             return .green
         } else {
