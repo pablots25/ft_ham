@@ -329,6 +329,41 @@
         }
       }
     },
+    "Change band" : {
+      "comment" : "Tooltip of the band menu pinned in the controls bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Band wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change band"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar banda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de bande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia banda"
+          }
+        }
+      }
+    },
     "Check your callsign and locator in Configuration." : {
       "comment" : "Short audio error shown in a toast. Keep it within two lines.",
       "extractionState" : "manual",

@@ -153,6 +153,11 @@ enum FeatureStateCollector {
             states[.backgroundToast] = .on
         }
 
+        // Not a setting: the menu is there for the whole rollout group.
+        if context.isFlagEnabled(.bandButton) {
+            states[.bandButton] = .on
+        }
+
         // Both rollout groups report, so background decodes can be compared.
         states[.rxSlotCut] = onOff(context.isFlagEnabled(.rxSlotCutOnAudioTime))
 
