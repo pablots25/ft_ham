@@ -29,6 +29,7 @@ enum AnalyticsScreen: String, CaseIterable {
     case settingsDisplay = "settings_display"
     case settingsWaterfall = "settings_waterfall"
     case settingsReporting = "settings_reporting"
+    case settingsWSJTXUDP = "settings_wsjtx_udp"
     case settingsCATControl = "settings_cat_control"
     case settingsBandHopping = "settings_band_hopping"
     case settingsQRZ = "settings_qrz"

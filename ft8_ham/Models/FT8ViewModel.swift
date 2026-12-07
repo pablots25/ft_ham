@@ -395,6 +395,15 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     @AppStorage("pskReporterPrivacyAccepted") var pskReporterPrivacyAccepted: Bool = false
     @AppStorage("cqIncludeGrid") var cqIncludeGrid: Bool = true
 
+    // MARK: - WSJT-X UDP (GridTracker, JTAlert, loggers)
+    @AppStorage("wsjtxUDPEnabled") var wsjtxUDPEnabled: Bool = false {
+        didSet { updateWSJTXUDPLink() }
+    }
+    /// Where the client listens. 127.0.0.1 on a Mac running it, otherwise
+    /// the computer's address on the local network.
+    @AppStorage("wsjtxUDPHost") var wsjtxUDPHost: String = WSJTXProtocol.defaultHost
+    @AppStorage("wsjtxUDPPort") var wsjtxUDPPort: Int = Int(WSJTXProtocol.defaultPort)
+
     // MARK: - QRZ Logbook Integration (Premium)
     @AppStorage("qrzAutoUpload") var qrzAutoUpload: Bool = false
     @AppStorage("qrzConfirmationIntervalHours") var qrzConfirmationIntervalHours: Int = 6
@@ -584,6 +593,7 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
         setupCatStatusObserver()
         startCatFrequencyPollingIfNeeded()
         setupPremiumRevocationObserver()
+        setupWSJTXUDP()
 
         refreshMessagesIfNeeded(reason: "initial load")
     }

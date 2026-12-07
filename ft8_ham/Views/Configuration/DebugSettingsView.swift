@@ -64,6 +64,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableWSJTXUDP) },
+                    set: { flags.setOverride(.enableWSJTXUDP, value: $0) }
+                )) {
+                    Label("WSJT-X UDP", systemImage: "point.3.connected.trianglepath.dotted")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {
