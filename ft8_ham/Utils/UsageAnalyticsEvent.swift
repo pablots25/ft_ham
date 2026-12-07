@@ -79,6 +79,10 @@ enum AnalyticsFeature: String, CaseIterable {
     case bandButton = "band_button"
     /// The Quick config sheet next to the TX message. Sections go in `source`.
     case quickConfig = "quick_config"
+    /// The WSJT-X UDP link to loggers and helpers on the network (flag
+    /// `enableWSJTXUDP`). What happened goes in `source`, see
+    /// `WSJTXUDPAnalyticsSource`. The address and port are never sent.
+    case wsjtxUDP = "wsjtx_udp"
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -167,6 +171,20 @@ enum BackgroundRXSlotOutcome: String, CaseIterable {
     case decoded
     /// Too little audio to decode, so it was dropped.
     case short
+}
+
+/// The `source` of the `wsjtx_udp` actions.
+enum WSJTXUDPAnalyticsSource: String, CaseIterable {
+    /// Switched on or off in Settings (`started` / `stopped`).
+    case settings
+    /// A client asked to answer a station and FT Ham did (`selected`).
+    case reply
+    /// A client stopped the transmission (`stopped`).
+    case haltTX = "halt_tx"
+    /// A client stopped the TX loop only (`stopped`).
+    case haltAutoTX = "halt_auto_tx"
+    /// A logged QSO sent to the clients (`completed`).
+    case qsoLogged = "qso_logged"
 }
 
 /// Services whose uploads are counted in `sync_upload`.

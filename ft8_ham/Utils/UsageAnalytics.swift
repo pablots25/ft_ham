@@ -127,6 +127,29 @@ final class UsageAnalytics {
         recordAction(.bandButton, .selected, source: band == .custom ? "custom" : band.rawValue)
     }
 
+    // MARK: - WSJT-X UDP
+
+    /// `wsjtx_udp` started or stopped from Settings.
+    func recordWSJTXUDPSwitched(on isOn: Bool) {
+        recordAction(.wsjtxUDP, isOn ? .started : .stopped, source: WSJTXUDPAnalyticsSource.settings.rawValue)
+    }
+
+    /// `wsjtx_udp` / `connected` once a session, the first time a client
+    /// (GridTracker, JTAlert, a logger) sends anything back.
+    func recordWSJTXUDPClientHeard() {
+        recordActionOncePerSession(.wsjtxUDP, .connected)
+    }
+
+    /// A Reply or Halt Tx command FT Ham acted on.
+    func recordWSJTXUDPCommand(_ source: WSJTXUDPAnalyticsSource) {
+        switch source {
+        case .reply: recordAction(.wsjtxUDP, .selected, source: source.rawValue)
+        case .haltTX, .haltAutoTX: recordAction(.wsjtxUDP, .stopped, source: source.rawValue)
+        case .qsoLogged: recordAction(.wsjtxUDP, .completed, source: source.rawValue)
+        case .settings: break
+        }
+    }
+
     // MARK: - Presence
 
     /// Remembers the most operators seen at once; sent by `flush()`.

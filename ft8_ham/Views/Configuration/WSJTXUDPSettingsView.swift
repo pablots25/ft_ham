@@ -25,7 +25,14 @@ private struct WSJTXUDPSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Toggle("Send to WSJT-X apps", isOn: $viewModel.wsjtxUDPEnabled)
+            Toggle("Send to WSJT-X apps", isOn: Binding(
+                get: { viewModel.wsjtxUDPEnabled },
+                set: { isOn in
+                    guard isOn != viewModel.wsjtxUDPEnabled else { return }
+                    viewModel.wsjtxUDPEnabled = isOn
+                    UsageAnalytics.shared.recordWSJTXUDPSwitched(on: isOn)
+                }
+            ))
                 .accessibilityIdentifier("toggle_wsjtxUDPEnabled")
 
             Text("Sends your decodes, status and logged QSOs the way WSJT-X does, so GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it.")

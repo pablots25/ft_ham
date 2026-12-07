@@ -117,14 +117,23 @@ final class WSJTXUDPService {
 
     // MARK: - Receiving
 
+    /// How long to wait before listening again after a receive error.
+    static let receiveRetryDelay: Duration = .seconds(1)
+
     private func receive(on conn: NWConnection) {
         conn.receiveMessage { [weak self] data, _, _, error in
             if let data, let command = WSJTXIncoming.decode(data) {
                 Task { @MainActor in self?.handle(command: command) }
             }
-            guard error == nil else { return }
             Task { @MainActor in
-                // Keep listening on the same socket while it is ours.
+                // Keep listening on the same socket while it is ours. A
+                // datagram sent before the client was running comes back
+                // as "connection refused" on the next receive. That is not
+                // fatal: listen again after a moment, or Reply and Halt Tx
+                // would never arrive once the client starts.
+                if error != nil {
+                    try? await Task.sleep(for: Self.receiveRetryDelay)
+                }
                 guard let self, self.connection === conn else { return }
                 self.receive(on: conn)
             }
@@ -132,6 +141,7 @@ final class WSJTXUDPService {
     }
 
     private func handle(command: WSJTXIncoming) {
+        UsageAnalytics.shared.recordWSJTXUDPClientHeard()
         switch command {
         case .heartbeat:
             sendHeartbeat()
@@ -144,6 +154,7 @@ final class WSJTXUDPService {
         switch state {
         case .failed(let error):
             logger.warning("WSJT-X UDP failed: \(error.localizedDescription)")
+            UsageAnalytics.shared.recordServiceError(.wsjtxUDP, action: "connect", errorCode: UsageErrorCode.network)
             // Try again with the same destination, e.g. after a network change.
             if wantsRunning, let endpoint {
                 isRunning = false

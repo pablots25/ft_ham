@@ -62,6 +62,8 @@ enum FeatureStateCollector {
         static let macDashboardShowsMap = "macDashboardShowsMap"
         /// `QuickConfigLayout.storageKey`
         static let quickConfigLayout = "quickConfigLayout"
+        /// `FT8ViewModel.wsjtxUDPEnabled`
+        static let wsjtxUDPEnabled = "wsjtxUDPEnabled"
     }
 
     /// The band the app is on, as `FT8ViewModel.effectiveBand` works it out.
@@ -165,6 +167,11 @@ enum FeatureStateCollector {
         // Not a setting: the menu is there for the whole rollout group.
         if context.isFlagEnabled(.bandButton) {
             states[.bandButton] = .on
+        }
+
+        // Reported only while Settings shows it.
+        if context.isFlagEnabled(.enableWSJTXUDP) {
+            states[.wsjtxUDP] = onOff(bool(Keys.wsjtxUDPEnabled, default: false))
         }
 
         // Both rollout groups report, so background decodes can be compared.

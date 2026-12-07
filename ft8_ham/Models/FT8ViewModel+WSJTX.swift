@@ -125,6 +125,7 @@ extension FT8ViewModel {
         service.send(.qsoLogged(Self.wsjtxQSOLogged(from: entry, myCall: callsign, myGrid: locator)))
         let adif = LogSyncManager.shared.buildSingleEntryADIF(entry)
         service.send(.loggedADIF("<adif_ver:5>3.1.0\n<programid:6>FT Ham\n<EOH>\n" + adif))
+        UsageAnalytics.shared.recordWSJTXUDPCommand(.qsoLogged)
     }
 
     nonisolated static func wsjtxQSOLogged(from entry: LogEntry, myCall: String, myGrid: String) -> WSJTXQSOLogged {
@@ -164,8 +165,10 @@ extension FT8ViewModel {
             }
             appLogger.info("WSJT-X client asked to reply to \(message.callsign ?? "?")")
             reply(to: message)
+            UsageAnalytics.shared.recordWSJTXUDPCommand(.reply)
         case .haltTx(let autoTxOnly):
             appLogger.info("WSJT-X client asked to halt TX (auto TX only: \(autoTxOnly))")
+            UsageAnalytics.shared.recordWSJTXUDPCommand(autoTxOnly ? .haltAutoTX : .haltTX)
             if autoTxOnly {
                 if transmitLoopActive { toggleTransmit() }
             } else {
