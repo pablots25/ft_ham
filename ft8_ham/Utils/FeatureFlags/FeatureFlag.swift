@@ -56,6 +56,9 @@ enum FeatureFlag: String, CaseIterable {
     /// Network: send decodes, status and logged QSOs in the WSJT-X UDP
     /// format, for GridTracker, JTAlert and loggers.
     case enableWSJTXUDP
+    /// Premium: offer PSK Reporter once to operators who never decided
+    /// about it (see `PSKReporterOptInPrompt`).
+    case pskReporterOptInPrompt
 
     var defaultValue: Bool {
         switch self {
@@ -68,6 +71,9 @@ enum FeatureFlag: String, CaseIterable {
         case .backgroundToast: return false
         case .enableIpadDashboard: return false
         case .newConfigView: return true
+        // On everywhere: it only asks, reporting starts when the operator
+        // taps "Turn On". Remote Config can still turn it off.
+        case .pskReporterOptInPrompt: return true
         case .donationsEnabled: return true
         // Off everywhere, including debug builds: switch it on from the
         // Debug screen (or Remote Config in release) when wanted.

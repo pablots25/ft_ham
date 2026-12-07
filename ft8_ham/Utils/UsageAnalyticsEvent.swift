@@ -159,6 +159,8 @@ enum FeatureAction: String, CaseIterable {
     case shown
     /// The share sheet for something was opened (what in `source`).
     case shared
+    /// The user said no to an offer, such as the PSK Reporter prompt.
+    case declined
 }
 
 /// What happened to an RX slot the sequencer harvested while the app was

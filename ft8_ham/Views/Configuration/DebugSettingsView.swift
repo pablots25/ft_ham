@@ -78,6 +78,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.pskReporterOptInPrompt) },
+                    set: { flags.setOverride(.pskReporterOptInPrompt, value: $0) }
+                )) {
+                    Label("PSK Reporter Opt-In Prompt", systemImage: "antenna.radiowaves.left.and.right")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {
