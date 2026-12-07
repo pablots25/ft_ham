@@ -94,9 +94,10 @@ extension FT8ViewModel {
     func sendWSJTXStatus() {
         guard isWSJTXUDPActive else { return }
         let mode = WSJTXProtocol.modeName(isFT4: isFT4)
-        let report = qsoManager.lastReceivedSNR == Int.min ? "" : String(format: "%+03d", qsoManager.lastReceivedSNR)
+        let snr = qsoManager.lastReceivedSNR
+        let report = snr == Int.min ? "" : String(format: "%+03ld", snr)
         let status = WSJTXStatus(
-            dialFrequencyHz: UInt64(max(0, (effectiveDialFrequencyHz ?? 0).rounded())),
+            dialFrequencyHz: Self.wsjtxHz(effectiveDialFrequencyHz),
             mode: mode,
             dxCall: dxCallsign,
             report: report,
@@ -104,8 +105,8 @@ extension FT8ViewModel {
             txEnabled: transmitLoopActive,
             transmitting: isTransmitting,
             decoding: isListening,
-            rxDF: UInt32(clamping: Int(frequency.rounded())),
-            txDF: UInt32(clamping: Int(frequency.rounded())),
+            rxDF: UInt32(clamping: Self.wsjtxHz(frequency)),
+            txDF: UInt32(clamping: Self.wsjtxHz(frequency)),
             deCall: callsign,
             deGrid: locator,
             dxGrid: dxLocator,
@@ -131,7 +132,7 @@ extension FT8ViewModel {
             dateTimeOff: entry.date,
             dxCall: entry.callsign,
             dxGrid: entry.grid,
-            txFrequencyHz: UInt64(max(0, (entry.frequencyHz ?? 0).rounded())),
+            txFrequencyHz: wsjtxHz(entry.frequencyHz),
             mode: entry.mode,
             reportSent: entry.rstSent,
             reportReceived: entry.rstRcvd,
@@ -139,6 +140,12 @@ extension FT8ViewModel {
             myCall: entry.stationCallsign ?? myCall,
             myGrid: myGrid
         )
+    }
+
+    /// A frequency in whole hertz. Unknown, negative or non-finite is 0.
+    nonisolated static func wsjtxHz(_ hz: Double?) -> UInt64 {
+        guard let hz, hz.isFinite, hz > 0, hz < Double(UInt64.max) else { return 0 }
+        return UInt64(hz.rounded())
     }
 
     // MARK: - Incoming

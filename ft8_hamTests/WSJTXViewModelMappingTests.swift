@@ -58,3 +58,13 @@ final class WSJTXViewModelMappingTests: XCTestCase {
         XCTAssertNil(FT8ViewModel.messageToReply(text: "CQ K1ABC FN42", deltaFrequency: 1_500, in: []))
     }
 }
+
+extension WSJTXViewModelMappingTests {
+    /// A NaN or missing frequency must not trap when converted.
+    func test_frequency_unknownOrNotFinite_isZero() {
+        XCTAssertEqual(FT8ViewModel.wsjtxHz(nil), 0)
+        XCTAssertEqual(FT8ViewModel.wsjtxHz(.nan), 0)
+        XCTAssertEqual(FT8ViewModel.wsjtxHz(-5), 0)
+        XCTAssertEqual(FT8ViewModel.wsjtxHz(14_074_000.4), 14_074_000)
+    }
+}
