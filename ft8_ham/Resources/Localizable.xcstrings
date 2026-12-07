@@ -138,6 +138,40 @@
         }
       }
     },
+    "127.0.0.1 when the app runs on this Mac. Otherwise the address of the computer that runs it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1 when the app runs on this Mac. Otherwise the address of the computer that runs it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1 si la app se ejecuta en este Mac. Si no, la dirección del ordenador en el que se ejecuta."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1, wenn die App auf diesem Mac läuft. Sonst die Adresse des Computers, auf dem sie läuft."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1 si l'app tourne sur ce Mac. Sinon, l'adresse de l'ordinateur sur lequel elle tourne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1 se l'app è in esecuzione su questo Mac. Altrimenti l'indirizzo del computer su cui è in esecuzione."
+          }
+        }
+      }
+    },
     "Actual Size" : {
       "localizations" : {
         "de" : {
@@ -198,6 +232,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aggiungi %@"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo"
           }
         }
       }
@@ -1539,6 +1607,40 @@
         }
       }
     },
+    "Port" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta"
+          }
+        }
+      }
+    },
     "PSK Reporter error: %@" : {
       "comment" : "Status bar PSK chip after a failed send; %@ is the error.",
       "extractionState" : "manual",
@@ -2015,6 +2117,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seleziona un QSO per vederne i dettagli"
+          }
+        }
+      }
+    },
+    "Send to WSJT-X apps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to WSJT-X apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar a apps de WSJT-X"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An WSJT-X-Apps senden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer aux apps WSJT-X"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia alle app WSJT-X"
+          }
+        }
+      }
+    },
+    "Sends your decodes, status and logged QSOs the way WSJT-X does, so GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends your decodes, status and logged QSOs the way WSJT-X does, so GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía tus decodificaciones, tu estado y los QSO registrados como lo hace WSJT-X, para que GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog y N1MM funcionen con FT Ham. Haz doble clic en una estación en esas apps para responderla."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet deine Dekodierungen, deinen Status und geloggte QSOs wie WSJT-X, damit GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog und N1MM mit FT Ham funktionieren. Doppelklicke in diesen Apps auf eine Station, um ihr zu antworten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie vos décodages, votre état et les QSO enregistrés comme le fait WSJT-X, pour que GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog et N1MM fonctionnent avec FT Ham. Double-cliquez sur une station dans ces apps pour lui répondre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia le tue decodifiche, il tuo stato e i QSO registrati come fa WSJT-X, così GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog e N1MM funzionano con FT Ham. Fai doppio clic su una stazione in quelle app per risponderle."
           }
         }
       }
@@ -3304,6 +3474,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa la mia posizione"
+          }
+        }
+      }
+    },
+    "WSJT-X UDP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WSJT-X UDP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WSJT-X UDP"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WSJT-X UDP"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WSJT-X UDP"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WSJT-X UDP"
           }
         }
       }

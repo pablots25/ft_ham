@@ -305,6 +305,9 @@ extension FT8ViewModel {
         if pskReporterEnabled {
             reportToPSKReporter(result.messages, tuning: tuning ?? currentTuning)
         }
+
+        // WSJT-X UDP clients (GridTracker, JTAlert, loggers).
+        sendWSJTXDecodes(result.messages)
     }
     
     /// Applies a QSO state-machine action.
