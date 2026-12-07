@@ -11,9 +11,9 @@ import UIKit
 
 @MainActor
 final class BackgroundGrace {
-    typealias Begin = @MainActor (_ name: String, _ expiration: @escaping @MainActor () -> Void) -> UIBackgroundTaskIdentifier
+    typealias Begin = @MainActor (_ name: String, _ expiration: @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
     typealias End = @MainActor (_ identifier: UIBackgroundTaskIdentifier) -> Void
-    typealias Schedule = @MainActor (_ delay: TimeInterval, _ work: @escaping @MainActor () -> Void) -> Void
+    typealias Schedule = @MainActor (_ delay: TimeInterval, _ work: @escaping @MainActor @Sendable () -> Void) -> Void
 
     static let shared = BackgroundGrace()
 
