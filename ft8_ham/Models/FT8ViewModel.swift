@@ -472,7 +472,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     var selectedBand: FT8Message.Band {
         get { FT8Message.Band(rawValue: selectedBandRaw) ?? .band10m }
         set {
+            let previous = currentTuning
             selectedBandRaw = newValue.rawValue
+            if newValue != previous.band { recordTuningChange(from: previous) }
             UsageAnalytics.shared.recordBandInUse(effectiveBand)
             guard !isCatPollingUpdate else { return }
             scheduleCatFrequencyUpdate(reason: "band change")
@@ -480,7 +482,16 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     }
 
     /// Dial frequency in Hz used when the user selects the Custom band (default: 14.074 MHz)
-    @AppStorage("customDialFrequencyHz") var customDialFrequencyHz: Double = 14_074_000
+    @AppStorage("customDialFrequencyHz") var customDialFrequencyHz: Double = 14_074_000 {
+        didSet {
+            guard selectedBand == .custom, customDialFrequencyHz != oldValue else { return }
+            recordTuningChange(from: DecodeTuning(band: .custom, customDialHz: oldValue))
+        }
+    }
+
+    /// Holds band changes back for decodes (see `DecodeTuningTracker`).
+    /// Nil until the first change.
+    internal var decodeTuningTracker: DecodeTuningTracker?
 
     /// The effective band for QSO logging.
     /// When Custom is selected, the band is derived from the entered dial frequency.
