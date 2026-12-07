@@ -147,7 +147,7 @@ struct AudioSettingsContent: View {
 
                 Slider(
                     value: $frequencySliderValue,
-                    in: 0.1...3000,
+                    in: WaterfallViewModel.txFrequencyRange(isFT4: viewModel.isFT4),
                     step: 10,
                     onEditingChanged: { isEditing in
                         if !isEditing { viewModel.frequency = frequencySliderValue }
@@ -329,9 +329,9 @@ struct AudioSettingsContent: View {
     private func commitFrequencyText() {
         let formatter = Self.frequencyFormatter
         if let number = formatter.number(from: frequencyText) {
-            let valueHz = min(max(0, number.doubleValue * 1000), 3000)
-            viewModel.frequency = valueHz
-            frequencyText = formatter.string(from: NSNumber(value: valueHz / 1000)) ?? frequencyText
+            // The view model clamps to the allowed range: show what it kept.
+            viewModel.frequency = number.doubleValue * 1000
+            frequencyText = formatter.string(from: NSNumber(value: viewModel.frequency / 1000)) ?? frequencyText
         } else {
             frequencyText = formatter.string(
                 from: NSNumber(value: viewModel.frequency / 1000)

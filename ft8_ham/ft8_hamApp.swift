@@ -214,7 +214,11 @@ struct ft8_hamApp: App {
             }
             
             if newPhase == .background || newPhase == .inactive {
-                PremiumFeatures.pskReporter.flushPendingReports()
+                // The send is asynchronous: hold the app open for a few
+                // seconds so iOS does not suspend it before the report leaves.
+                BackgroundGrace.shared.run("PSKReporterFlush") {
+                    PremiumFeatures.pskReporter.flushPendingReports()
+                }
             }
         }
     }

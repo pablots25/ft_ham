@@ -336,7 +336,17 @@ struct SelectedTXMessageField: View {
 }
 
 struct StatusView: View {
+    /// How much of the state is shown in the app status bar.
+    enum Style {
+        /// A coloured dot and the state.
+        case chip
+        /// The coloured dot alone, when the bar is short of room. The state
+        /// is still read out by VoiceOver.
+        case dot
+    }
+
     @EnvironmentObject private var viewModel: FT8ViewModel
+    var style: Style = .chip
 
     // private var statusText: String {
     //     if viewModel.isTransmitting {
@@ -369,7 +379,9 @@ struct StatusView: View {
         if viewModel.isTransmitting {
             return .red
         } else if viewModel.transmitLoopActive || viewModel.freeTextLoopActive {
-            return .yellow
+            // Orange rather than yellow: yellow text is hard to read on a
+            // light background.
+            return .orange
         } else if viewModel.isListening {
             return .green
         } else {
@@ -378,25 +390,21 @@ struct StatusView: View {
     }
 
     var body: some View {
-        HStack {
-            Text("Status:")
-                .foregroundStyle(.gray)
-
-            Text(statusText)
-                .foregroundStyle(statusColor)
-
-            // CAT sits in the status bar, next to the RX/TX state, on every
-            // platform: it is about the radio link, not the current QSO.
-            if viewModel.catEnabled {
-                CATStatusChip()
-                    .padding(.leading, 4)
+        HStack(spacing: 5) {
+            Circle()
+                .fill(statusColor)
+                .frame(width: 8, height: 8)
+            if style == .chip {
+                Text(statusText)
+                    .foregroundStyle(statusColor)
             }
         }
-        .font(.body)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .fixedSize()
         .operatingChromeTypeSize()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(statusText))
+        .accessibilityIdentifier("chip_status")
     }
 }
 
@@ -406,6 +414,8 @@ struct StatusView: View {
 /// connected yet, red after an error. The tooltip says which.
 struct CATStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
+    /// The antenna alone, when the status bar is short of room.
+    var iconOnly = false
 
     private var color: Color {
         if !viewModel.catStatusOK { return .red }
@@ -423,8 +433,10 @@ struct CATStatusChip: View {
         HStack(spacing: 3) {
             Image(systemName: "antenna.radiowaves.left.and.right")
                 .font(.caption2)
-            Text("CAT")
-                .font(.caption2)
+            if !iconOnly {
+                Text("CAT")
+                    .font(.caption2)
+            }
         }
         .foregroundStyle(color)
         .fixedSize(horizontal: true, vertical: false)
@@ -436,6 +448,8 @@ struct CATStatusChip: View {
 // MARK: - Clock View
 
 struct ClockView: View {
+    var font: Font = .body
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
             // Show the SNTP-corrected clock, which is what the slots follow.
@@ -444,7 +458,7 @@ struct ClockView: View {
             HStack(spacing: 6) {
                 Text("UTC: \(currentUTC)")
                     .foregroundStyle(.gray)
-                    .font(.body)
+                    .font(font)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 ClockOffsetChip()
@@ -453,33 +467,6 @@ struct ClockView: View {
         }
     }
 }
-
-struct TransmissionControlPanel: View {
-    let showWaterfallDivider: Bool
-
-    init(showWaterfallDivider: Bool = true) {
-        self.showWaterfallDivider = showWaterfallDivider
-    }
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                ClockView()
-                    .frame(alignment: .leading)
-
-                StatusView()
-                    .frame(alignment: .leading)
-            }
-
-            TransmissionButtonsBar()
-
-            if showWaterfallDivider {
-                Divider()
-            }
-        }
-    }
-}
-
 
 /// How much room the QSO strip gets. Chosen by the caller rather than
 /// measured, so the strip does not change shape as the status text changes.

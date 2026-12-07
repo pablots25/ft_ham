@@ -19,7 +19,6 @@ enum LayoutConstants {
     static let standardSpacing: CGFloat = 12
     static let compactSpacing: CGFloat = 8
     static let largeSpacing: CGFloat = 20
-    static let headerSpacing: CGFloat = 50
     
     // MARK: - Corner Radius
     static let standardCornerRadius: CGFloat = 12
@@ -27,7 +26,6 @@ enum LayoutConstants {
     
     // MARK: - Heights
     static let controlBarHeight: CGFloat = 40
-    static let progressBarMaxWidth: CGFloat = 400
     
     // MARK: - Animation
     static let springResponse: CGFloat = 0.4

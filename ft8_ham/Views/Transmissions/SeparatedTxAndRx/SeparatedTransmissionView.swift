@@ -77,16 +77,7 @@ struct SeparatedTransmissionView: View {
 
     private func portraitLayout() -> some View {
         VStack(spacing: 10) {
-            let columns = [GridItem(.flexible()), GridItem(.flexible())]
-
-            if UIDevice.current.userInterfaceIdiom != .pad {
-                LazyVGrid(columns: columns, spacing: 12) {
-                    StatusView().gridCellColumns(2)
-                    ClockView().gridCellColumns(2)
-                }
-                .padding(.horizontal)
-            }
-
+            // The state and the UTC clock are in the app status bar above.
             TransmissionButtonsBar()
                 .padding(.horizontal)
                 .padding(.bottom)
