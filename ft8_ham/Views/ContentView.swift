@@ -34,6 +34,7 @@ struct ContentView: View {
     @AppStorage("hasLaunchedBefore") private var hasLaunchedBefore: Bool = false
     @AppStorage("lastSelectedTab") private var lastSelectedTab: Int = 0
     @AppStorage(MessagesGuidePrompt.seenKey) private var hasSeenMessagesGuide: Bool = false
+    @AppStorage(PSKReporterOptInPrompt.shownKey) private var hasShownPSKReporterPrompt: Bool = false
 
     @State private var selectedTab: Int = 0
     @State private var showConfigAlert = false
@@ -44,6 +45,7 @@ struct ContentView: View {
     @State private var isPresentingWhatsNew = false
     @State private var isPresentingRevocationAlert = false
     @State private var isPresentingMessagesGuide = false
+    @State private var isPresentingPSKReporterPrompt = false
     /// Set when the operator taps "Start receiving" on the last onboarding
     /// step. RX then starts once every launch prompt is out of the way.
     @State private var startRXAfterOnboarding = false
@@ -96,6 +98,30 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .premiumRevoked)) { _ in
                 isPresentingRevocationAlert = true
             }
+            // Same notice as the toggle in Settings: reporting only starts
+            // when the operator taps "Turn On".
+            .alert("Share your receptions?", isPresented: $isPresentingPSKReporterPrompt) {
+                Button("Turn On") {
+                    viewModel.pskReporterPrivacyAccepted = true
+                    viewModel.pskReporterEnabled = true
+                }
+                Button("Not now", role: .cancel) {}
+            } message: {
+                Text("FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time.")
+            }
+            // Premium can be confirmed by StoreKit after launch, or bought
+            // later in the session.
+            .onReceive(
+                PremiumManager.shared.$hasLoadedPremiumStatus
+                    .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+                    .removeDuplicates { $0 == $1 }
+                    .receive(on: RunLoop.main)
+            ) { _ in
+                presentPSKReporterPromptIfNeeded()
+            }
+            .onReceive(GuidanceCoordinator.shared.$activeTutorial.receive(on: RunLoop.main)) { tutorial in
+                if tutorial == nil { presentPSKReporterPromptIfNeeded() }
+            }
             .task {
                 // Set initial tab on first launch: TX/RX after the onboarding,
                 // Configuration when onboarding was already done. Otherwise
@@ -138,6 +164,7 @@ struct ContentView: View {
                 evaluateAutoRX()
                 presentMessagesGuideIfNeeded()
                 GuidanceCoordinator.shared.setBlocked(isGuidanceBlocked)
+                presentPSKReporterPromptIfNeeded()
             }
             .onChange(of: hasCompletedOnboarding) { completed in
                 if completed {
@@ -181,6 +208,7 @@ struct ContentView: View {
             // Tutorials wait for every launch prompt, alert and sheet above.
             .onChange(of: isGuidanceBlocked) { blocked in
                 GuidanceCoordinator.shared.setBlocked(blocked)
+                if !blocked { presentPSKReporterPromptIfNeeded() }
             }
             .onChange(of: autoRXAtStart) { enabled in
                 if enabled {
@@ -201,6 +229,7 @@ struct ContentView: View {
                 if loaded && autoRXAtStart {
                     evaluateAutoRX()
                 }
+                if loaded { presentPSKReporterPromptIfNeeded() }
             }
             .onChange(of: prompts.shouldNavigateToDonations) { shouldNavigate in
                 if shouldNavigate {
@@ -383,6 +412,37 @@ struct ContentView: View {
             || isPresentingOnboarding || isPresentingLicense || isPresentingWhatsNew
             || showConfigAlert || isPresentingMessagesGuide || isPresentingRevocationAlert
             || messagesGuideOwed || prompts.isPresentingPrompt
+            || isPresentingPSKReporterPrompt
+    }
+
+    /// Offers PSK Reporter once to Premium operators who never decided about
+    /// it. Waits for every launch prompt, tutorial and in-app prompt, then
+    /// checks again after a moment in case something took the screen.
+    private func presentPSKReporterPromptIfNeeded() {
+        guard shouldPresentPSKReporterPrompt else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: PSKReporterOptInPrompt.presentationDelay)
+            guard shouldPresentPSKReporterPrompt else { return }
+            hasShownPSKReporterPrompt = true
+            isPresentingPSKReporterPrompt = true
+        }
+    }
+
+    private var shouldPresentPSKReporterPrompt: Bool {
+        let premium = PremiumManager.shared
+        let isBlocked = AppEnvironment.current.isUITest
+            || isGuidanceBlocked || !GuidanceCoordinator.shared.isIdle
+            || !hasCompletedInitialPermissionFlow
+        return PSKReporterOptInPrompt.shouldPresent(
+            flagEnabled: flags.isEnabled(.pskReporterOptInPrompt),
+            hasLoadedPremiumStatus: premium.hasLoadedPremiumStatus,
+            isPremium: premium.isPremiumUnlocked,
+            reportingEnabled: viewModel.pskReporterEnabled,
+            privacyAccepted: viewModel.pskReporterPrivacyAccepted,
+            alreadyShown: hasShownPSKReporterPrompt,
+            hasStation: root.settingsLoaded,
+            isBlocked: isBlocked
+        )
     }
 
     /// Anything on screen, or still to come, that the guide must not cover.
