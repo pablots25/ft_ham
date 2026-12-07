@@ -73,21 +73,22 @@ final class PSKReporterIntegrationTests: XCTestCase {
         let sentDatagrams = await transport.datagrams
         let datagram = try XCTUnwrap(sentDatagrams.first)
         let sets = datagram.ipfixSets()
-        XCTAssertEqual(sets.map(\.id), [3, 2, 0x9992, 0x9993])
+        XCTAssertEqual(sets.map(\.id), [3, 2, 0x9992, 0x9993, 0x9994])
 
         let receiverSet = try XCTUnwrap(sets.first { $0.id == 0x9992 }).content
         XCTAssertEqual(receiverSet.prefix(14), bytes([6], "EA4IQL", [6], "IN80dj"))
 
         // K1ABC carried an SNR and a grid: 7 074 000 + 1 200 Hz.
         let withSNR = try XCTUnwrap(sets.first { $0.id == 0x9993 }).content
-        let k1abc = bytes([5], "K1ABC", [0x00, 0x6B, 0xF5, 0x80, 0xF8, 3], "FT8", [4], "FN42", [0x01])
+        let k1abc = bytes([5], "K1ABC", [0x00, 0x00, 0x6B, 0xF5, 0x80, 0xF8, 3], "FT8", [4], "FN42", [0x01])
         XCTAssertEqual(withSNR.prefix(k1abc.count), k1abc)
         XCTAssertEqual(withSNR.uint32(at: k1abc.count), UInt32(slot.timeIntervalSince1970))
 
-        // DL1ABC had no SNR: the sender template requires one, so it is not sent.
-        XCTAssertNil(datagram.range(of: Data("DL1ABC".utf8)))
-        let stats = await engine.currentStats
-        XCTAssertEqual(stats.successful, 1)
+        // DL1ABC had no SNR: the template without sNR. "EA4IQL DL1ABC JO62"
+        // is DL1ABC sending its own grid, so JO62 is the sender locator.
+        let withoutSNR = try XCTUnwrap(sets.first { $0.id == 0x9994 }).content
+        let dl1abc = bytes([6], "DL1ABC", [0x00, 0x00, 0x6B, 0xF3, 0xF0, 3], "FT8", [4], "JO62", [0x01])
+        XCTAssertEqual(withoutSNR.prefix(dl1abc.count), dl1abc)
     }
 
     func test_storedAntennaSetting_feedsTheReceiver() {

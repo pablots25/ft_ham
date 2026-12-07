@@ -254,6 +254,7 @@ final class PSKReporterEngineTests: XCTestCase {
 
     private func makeEngine(
         transport: MockPSKReporterTransport,
+        testTransport: MockPSKReporterTransport = MockPSKReporterTransport(),
         clock: TestClock,
         store: InMemoryDedupStore = InMemoryDedupStore()
     ) -> PSKReporterEngine {
@@ -261,7 +262,7 @@ final class PSKReporterEngineTests: XCTestCase {
         timing.flushInterval = 0 // the test drives flushes itself
         return PSKReporterEngine(
             transport: transport,
-            testTransport: MockPSKReporterTransport(),
+            testTransport: testTransport,
             encoder: PSKReporterIPFIXEncoder(decoderSoftware: "FT Ham v1.3.3"),
             dedupStore: store,
             timing: timing,
@@ -313,8 +314,8 @@ final class PSKReporterEngineTests: XCTestCase {
         let sentDatagrams = await transport.datagrams
         let datagram = try XCTUnwrap(sentDatagrams.first)
         let record = try XCTUnwrap(datagram.ipfixSets().first { $0.id == 0x9993 }).content
-        // K1ABC(6) freq(4) snr(1) FT8(4) empty grid(1) source(1) → time at 17.
-        XCTAssertEqual(record.uint32(at: 17), UInt32(t0.timeIntervalSince1970))
+        // K1ABC(6) freq(5) snr(1) FT8(4) empty grid(1) source(1) → time at 18.
+        XCTAssertEqual(record.uint32(at: 18), UInt32(t0.timeIntervalSince1970))
         XCTAssertEqual(datagram.uint32(at: 4), UInt32(clock.now.timeIntervalSince1970), "Export time is the send time")
     }
 
@@ -455,12 +456,54 @@ final class PSKReporterEngineTests: XCTestCase {
         XCTAssertEqual(stats.queued, 1)
     }
 
-    func test_receptionWithoutSNR_isNotReported() async {
+    func test_receptionWithoutSNR_isStillReported() async {
         let transport = MockPSKReporterTransport()
         let engine = makeEngine(transport: transport, clock: TestClock(t0))
         await engine.submit([reception("K1ABC", snr: nil), reception("DL1ABC")], receiver: receiver)
-        let queued = await engine.queuedReceptions
-        XCTAssertEqual(queued.map(\.senderCallsign), ["DL1ABC"])
+        await engine.timerFired()
+        let sent = await transport.datagrams
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertNotNil(sent[0].ipfixSets().first { $0.id == 0x9994 }, "Template without sNR")
+        XCTAssertNotNil(sent[0].ipfixSets().first { $0.id == 0x9993 }, "Template with sNR")
+    }
+
+    // MARK: Debug routing to the test listener
+
+    func test_routedToTestPort_realReportsGoToTheTestTransportOnly() async {
+        let transport = MockPSKReporterTransport()
+        let testTransport = MockPSKReporterTransport()
+        let engine = makeEngine(transport: transport, testTransport: testTransport, clock: TestClock(t0))
+        await engine.setRoutesReportsToTestPort(true)
+        await engine.submit([reception("K1ABC"), reception("DL1ABC")], receiver: receiver)
+        await engine.timerFired()
+
+        let real = await transport.datagrams
+        let test = await testTransport.datagrams
+        XCTAssertTrue(real.isEmpty)
+        XCTAssertEqual(test.count, 1)
+        XCTAssertNotNil(test[0].ipfixSets().first { $0.id == 3 }, "First datagram carries the templates")
+        XCTAssertEqual(test[0].ipfixSets().first { $0.id == 0x9993 }?.content.first, 5, "Real record, K1ABC first")
+    }
+
+    func test_routedToTestPort_doesNotHoldStationsBack() async {
+        let transport = MockPSKReporterTransport()
+        let testTransport = MockPSKReporterTransport()
+        let clock = TestClock(t0)
+        let store = InMemoryDedupStore()
+        let engine = makeEngine(transport: transport, testTransport: testTransport, clock: clock, store: store)
+        await engine.setRoutesReportsToTestPort(true)
+        await engine.submit([reception("K1ABC")], receiver: receiver)
+        await engine.timerFired()
+
+        await engine.setRoutesReportsToTestPort(false)
+        clock.advance(30)
+        await engine.submit([reception("K1ABC", at: 30)], receiver: receiver)
+        let stats = await engine.currentStats
+        XCTAssertEqual(stats.heldBack, 0, "A test-port send is not a real report")
+        await engine.timerFired()
+        let real = await transport.datagrams
+        XCTAssertEqual(real.count, 1)
+        XCTAssertNotNil(real[0].ipfixSets().first { $0.id == 3 }, "Switching back sends the templates again")
     }
 
     func test_fullQueue_isSentWithoutWaitingForTheTimer() async {

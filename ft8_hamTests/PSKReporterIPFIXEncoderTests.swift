@@ -9,10 +9,6 @@
 //  (set ID 2). The spec sends it as an options template set (set ID 3) with
 //  one scope field.
 //
-//  Regression (1.3.3): datagrams with a second sender template (0x9994, no
-//  sNR) and a 5-byte frequency stopped appearing on pskreporter.info. One
-//  sender template and a 4-byte frequency, as before 1.3.3.
-//
 
 #if canImport(FTHamPremium)
 import XCTest
@@ -65,21 +61,24 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
 
     // MARK: - Sender templates
 
-    func test_senderTemplate_isOneTemplateSetWithOneTemplate() {
+    func test_senderTemplates_areOneTemplateSetWithBothTemplates() {
         let set = PSKReporterIPFIXEncoder.senderTemplateSet()
-        XCTAssertEqual(set.uint16(at: 0), 2, "The sender template is a template set")
+        XCTAssertEqual(set.uint16(at: 0), 2, "Sender templates are a template set")
         XCTAssertEqual(Int(set.uint16(at: 2)), set.count)
         // 0x9993: 7 fields (6 enterprise x 8 bytes + flowStartSeconds 4) + 4 header.
         XCTAssertEqual(set.uint16(at: 4), 0x9993)
         XCTAssertEqual(set.uint16(at: 6), 7)
-        XCTAssertEqual(set.count, 4 + 56, "No second sender template")
+        // 0x9994 follows at 4 + 56.
+        XCTAssertEqual(set.uint16(at: 60), 0x9994)
+        XCTAssertEqual(set.uint16(at: 62), 6)
+        XCTAssertEqual(set.count, 4 + 56 + 48)
     }
 
-    func test_senderTemplate_fieldOrderAndLengths() {
-        let record = PSKReporterIPFIXEncoder.senderTemplateRecord(id: 0x9993)
+    func test_senderTemplateWithSNR_fieldOrderAndLengths() {
+        let record = PSKReporterIPFIXEncoder.senderTemplateRecord(id: 0x9993, includeSNR: true)
         let expected = "99 93 00 07 "
             + "80 01 FF FF 00 00 76 8F "   // senderCallsign, variable
-            + "80 05 00 04 00 00 76 8F "   // frequency, 4 bytes
+            + "80 05 00 05 00 00 76 8F "   // frequency, 5 bytes
             + "80 06 00 01 00 00 76 8F "   // sNR, 1 byte
             + "80 0A FF FF 00 00 76 8F "   // mode, variable
             + "80 03 FF FF 00 00 76 8F "   // senderLocator, variable
@@ -88,10 +87,10 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
         XCTAssertEqual(hex(record), expected)
     }
 
-    func test_senderRecord_withoutSNR_throws() {
-        XCTAssertThrowsError(try PSKReporterIPFIXEncoder.senderRecord(reception(snr: nil), informationSource: 1)) {
-            XCTAssertEqual($0 as? PSKReporterEncodingError, .missingSNR)
-        }
+    func test_senderTemplateWithoutSNR_hasNoSNRField() {
+        let record = PSKReporterIPFIXEncoder.senderTemplateRecord(id: 0x9994, includeSNR: false)
+        XCTAssertFalse(hex(record).contains("80 06 00 01"))
+        XCTAssertEqual(record.uint16(at: 2), 6)
     }
 
     // MARK: - Sender records
@@ -99,7 +98,7 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
     func test_senderRecord_bytes_bigEndian() throws {
         let record = try PSKReporterIPFIXEncoder.senderRecord(reception(), informationSource: 1)
         let expected = "05 4B 31 41 42 43 "   // K1ABC
-            + "00 D6 C6 6C "                // 14 075 500 Hz in 4 bytes
+            + "00 00 D6 C6 6C "             // 14 075 500 Hz in 5 bytes
             + "F4 "                         // -12 dB
             + "03 46 54 38 "                // FT8
             + "04 46 4E 34 32 "             // FN42
@@ -118,7 +117,7 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
             XCTAssertEqual($0 as? PSKReporterEncodingError, .emptyField(field: "senderCallsign"))
         }
         XCTAssertThrowsError(try PSKReporterIPFIXEncoder.senderRecord(reception(hz: 0), informationSource: 1))
-        XCTAssertThrowsError(try PSKReporterIPFIXEncoder.senderRecord(reception(hz: 1 << 32), informationSource: 1))
+        XCTAssertThrowsError(try PSKReporterIPFIXEncoder.senderRecord(reception(hz: 1 << 41), informationSource: 1))
         XCTAssertThrowsError(try PSKReporterIPFIXEncoder.senderRecord(
             reception(String(repeating: "A", count: 255)), informationSource: 1)) {
             XCTAssertEqual($0 as? PSKReporterEncodingError, .stringTooLong(field: "senderCallsign"))
@@ -135,7 +134,7 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
     func test_datagram_header_andSetLengthsAddUp() throws {
         let datagram = try encoder.encode(
             receiver: n1dq,
-            receptions: [reception(), reception("DL1ABC", locator: nil, snr: -5), reception("W1AW", mode: .ft4)],
+            receptions: [reception(), reception("DL1ABC", locator: nil, snr: nil), reception("W1AW", mode: .ft4)],
             includeTemplates: true,
             sequenceNumber: 41,
             observationDomainID: 0xCAFEBABE,
@@ -151,7 +150,7 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
         XCTAssertEqual(datagram.dataRecordCount, 4, "Receiver record plus three senders")
 
         let sets = data.ipfixSets()
-        XCTAssertEqual(sets.map(\.id), [3, 2, 0x9992, 0x9993])
+        XCTAssertEqual(sets.map(\.id), [3, 2, 0x9992, 0x9993, 0x9994])
         XCTAssertEqual(16 + sets.map(\.length).reduce(0, +), data.count)
         XCTAssertTrue(sets.allSatisfy { $0.length % 4 == 0 })
     }
