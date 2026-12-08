@@ -1,8 +1,8 @@
 //
-//  PSKReporterDashboardTests.swift
+//  PropagationTests.swift
 //  ft8_hamTests
 //
-//  The PSK Reporter dashboard: the lenient retrieve parser, the store's
+//  Propagation: the lenient retrieve parser, the store's
 //  disk cache and adaptive refresh, grouping, sorting and filtering, the
 //  main-screen indicator, the flag and the analytics it sends.
 //
@@ -115,7 +115,7 @@ final class PSKReporterRetrieveParserTests: XCTestCase {
 // MARK: - Store: cache and adaptive refresh
 
 @MainActor
-final class HeardMeStoreDashboardTests: XCTestCase {
+final class HeardMeStorePropagationTests: XCTestCase {
 
     private var defaults: UserDefaults!
     private var analytics: UsageAnalytics!
@@ -237,10 +237,10 @@ final class HeardMeStoreDashboardTests: XCTestCase {
 
 // MARK: - Grouping, sorting and filtering
 
-final class PSKReporterDashboardStationTests: XCTestCase {
+final class PropagationStationTests: XCTestCase {
 
     func test_group_keepsGridlessReceiversWithoutPositionOrDistance() throws {
-        let stations = PSKReporterDashboard.group([reception("NOGRID", locator: nil)], myLocator: "IN80")
+        let stations = Propagation.group([reception("NOGRID", locator: nil)], myLocator: "IN80")
         let station = try XCTUnwrap(stations.first)
         XCTAssertNil(station.locator)
         XCTAssertNil(station.coordinate)
@@ -248,7 +248,7 @@ final class PSKReporterDashboardStationTests: XCTestCase {
     }
 
     func test_group_aggregatesOneReceiver() throws {
-        let stations = PSKReporterDashboard.group([
+        let stations = Propagation.group([
             reception("DL1ABC", locator: "JO62", snr: -20, age: 900, frequency: 7_075_000),
             reception("DL1ABC", locator: nil, snr: -4, age: 600, frequency: 14_075_000, dxcc: "Germany"),
             reception("DL1ABC", locator: "JO62QM", snr: -12, age: 60, frequency: 14_075_100, mode: "ft4"),
@@ -267,23 +267,23 @@ final class PSKReporterDashboardStationTests: XCTestCase {
     }
 
     func test_distances_matchKnownPaths() throws {
-        let toUSA = try XCTUnwrap(PSKReporterDashboard.group([reception("K1ABC", locator: "FN31")], myLocator: "IN80").first?.distanceKm)
+        let toUSA = try XCTUnwrap(Propagation.group([reception("K1ABC", locator: "FN31")], myLocator: "IN80").first?.distanceKm)
         XCTAssertEqual(toUSA, 5_705, accuracy: 60)
-        let parisBerlin = try XCTUnwrap(PSKReporterDashboard.group([reception("DL1ABC", locator: "JO62")], myLocator: "JN18").first?.distanceKm)
+        let parisBerlin = try XCTUnwrap(Propagation.group([reception("DL1ABC", locator: "JO62")], myLocator: "JN18").first?.distanceKm)
         XCTAssertEqual(parisBerlin, 834, accuracy: 20)
     }
 
     func test_invalidOwnGrid_meansNoDistances() {
-        let stations = PSKReporterDashboard.group([reception("DL1ABC")], myLocator: "XX")
+        let stations = Propagation.group([reception("DL1ABC")], myLocator: "XX")
         XCTAssertNil(stations.first?.distanceKm)
         XCTAssertNotNil(stations.first?.coordinate)
     }
 
     func test_window_dropsOlderReports() {
         let reports = [reception("NEW", age: 60), reception("OLD", age: 2 * 3600)]
-        let lastHour = PSKReporterDashboard.stations(from: reports, myLocator: "IN80", window: .oneHour, now: now)
+        let lastHour = Propagation.stations(from: reports, myLocator: "IN80", window: .oneHour, now: now)
         XCTAssertEqual(lastHour.map(\.callsign), ["NEW"])
-        let day = PSKReporterDashboard.stations(from: reports, myLocator: "IN80", window: .twentyFourHours, now: now)
+        let day = Propagation.stations(from: reports, myLocator: "IN80", window: .twentyFourHours, now: now)
         XCTAssertEqual(Set(day.map(\.callsign)), ["NEW", "OLD"])
     }
 
@@ -293,27 +293,27 @@ final class PSKReporterDashboardStationTests: XCTestCase {
             reception("TWENTY", frequency: 14_075_000),
             reception("TWENTYFT4", frequency: 14_081_000, mode: "FT4"),
         ]
-        func calls(_ filter: PSKReporterStationFilter) -> Set<String> {
-            Set(PSKReporterDashboard.stations(from: reports, myLocator: "IN80", window: .oneHour, filter: filter, now: now).map(\.callsign))
+        func calls(_ filter: PropagationFilter) -> Set<String> {
+            Set(Propagation.stations(from: reports, myLocator: "IN80", window: .oneHour, filter: filter, now: now).map(\.callsign))
         }
         XCTAssertEqual(calls(.all), ["FORTY", "TWENTY", "TWENTYFT4"])
-        XCTAssertEqual(calls(PSKReporterStationFilter(band: .band20m)), ["TWENTY", "TWENTYFT4"])
-        XCTAssertEqual(calls(PSKReporterStationFilter(mode: "FT4")), ["TWENTYFT4"])
-        XCTAssertEqual(calls(PSKReporterStationFilter(band: .band40m, mode: "FT4")), [])
+        XCTAssertEqual(calls(PropagationFilter(band: .band20m)), ["TWENTY", "TWENTYFT4"])
+        XCTAssertEqual(calls(PropagationFilter(modes: ["FT4"])), ["TWENTYFT4"])
+        XCTAssertEqual(calls(PropagationFilter(band: .band40m, mode: "FT4")), [])
     }
 
     func test_bandFilter_usesEachReportNotTheStation() {
         // Heard on 40 m earlier and 20 m later: a 40 m filter still shows it.
         let reports = [reception("DL1ABC", age: 600, frequency: 7_075_000), reception("DL1ABC", age: 60, frequency: 14_075_000)]
-        let forty = PSKReporterDashboard.stations(
-            from: reports, myLocator: "IN80", window: .oneHour, filter: PSKReporterStationFilter(band: .band40m), now: now
+        let forty = Propagation.stations(
+            from: reports, myLocator: "IN80", window: .oneHour, filter: PropagationFilter(band: .band40m), now: now
         )
         XCTAssertEqual(forty.first?.band, .band40m)
         XCTAssertEqual(forty.first?.reportCount, 1)
     }
 
-    private var mixed: [PSKReporterHeardStation] {
-        PSKReporterDashboard.group([
+    private var mixed: [PropagationStation] {
+        Propagation.group([
             reception("NEAR", locator: "IN81", snr: -20, age: 300),
             reception("FAR", locator: "FN31", snr: 5, age: 600),
             reception("NOGRID", locator: nil, snr: nil, age: 30),
@@ -322,25 +322,25 @@ final class PSKReporterDashboardStationTests: XCTestCase {
     }
 
     func test_sort_byDistance_putsGridlessLast() {
-        XCTAssertEqual(PSKReporterDashboard.sorted(mixed, by: .distance).map(\.callsign), ["NEAR", "MID", "FAR", "NOGRID"])
+        XCTAssertEqual(Propagation.sorted(mixed, by: .distance).map(\.callsign), ["NEAR", "MID", "FAR", "NOGRID"])
     }
 
     func test_sort_bySNR_strongestFirstMissingLast() {
-        XCTAssertEqual(PSKReporterDashboard.sorted(mixed, by: .snr).map(\.callsign), ["FAR", "MID", "NEAR", "NOGRID"])
+        XCTAssertEqual(Propagation.sorted(mixed, by: .snr).map(\.callsign), ["FAR", "MID", "NEAR", "NOGRID"])
     }
 
     func test_sort_byTime_newestFirst() {
-        XCTAssertEqual(PSKReporterDashboard.sorted(mixed, by: .time).map(\.callsign), ["NOGRID", "MID", "NEAR", "FAR"])
+        XCTAssertEqual(Propagation.sorted(mixed, by: .time).map(\.callsign), ["NOGRID", "MID", "NEAR", "FAR"])
     }
 
     func test_sort_byCallsign() {
-        XCTAssertEqual(PSKReporterDashboard.sorted(mixed, by: .callsign).map(\.callsign), ["FAR", "MID", "NEAR", "NOGRID"])
+        XCTAssertEqual(Propagation.sorted(mixed, by: .callsign).map(\.callsign), ["FAR", "MID", "NEAR", "NOGRID"])
     }
 
     func test_sort_tiesFallBackToCallsign() {
-        let tied = PSKReporterDashboard.group([reception("B2B", snr: -5), reception("A1A", snr: -5)], myLocator: "IN80")
-        XCTAssertEqual(PSKReporterDashboard.sorted(tied, by: .snr).map(\.callsign), ["A1A", "B2B"])
-        XCTAssertEqual(PSKReporterDashboard.sorted(tied, by: .distance).map(\.callsign), ["A1A", "B2B"])
+        let tied = Propagation.group([reception("B2B", snr: -5), reception("A1A", snr: -5)], myLocator: "IN80")
+        XCTAssertEqual(Propagation.sorted(tied, by: .snr).map(\.callsign), ["A1A", "B2B"])
+        XCTAssertEqual(Propagation.sorted(tied, by: .distance).map(\.callsign), ["A1A", "B2B"])
     }
 
     func test_filterMenus_listWhatIsPresentInOrder() {
@@ -349,26 +349,26 @@ final class PSKReporterDashboardStationTests: XCTestCase {
             reception("B", frequency: 7_075_000, mode: "FT4"),
             reception("C", frequency: nil, mode: ""),
         ]
-        XCTAssertEqual(PSKReporterDashboard.bands(in: reports), [.band40m, .band20m])
-        XCTAssertEqual(PSKReporterDashboard.modes(in: reports), ["FT4", "FT8"])
+        XCTAssertEqual(Propagation.bands(in: reports), [.band40m, .band20m])
+        XCTAssertEqual(Propagation.modes(in: reports), ["FT4", "FT8"])
     }
 
     func test_summary() {
-        let summary = PSKReporterDashboard.summary(of: mixed)
+        let summary = Propagation.summary(of: mixed)
         XCTAssertEqual(summary.stationCount, 4)
         XCTAssertEqual(summary.reportCount, 4)
         XCTAssertEqual(summary.withoutGrid, 1)
         XCTAssertEqual(summary.farthest?.callsign, "FAR")
         XCTAssertEqual(summary.bestSNR, 5)
-        XCTAssertEqual(PSKReporterDashboard.summary(of: []), PSKReporterDashboard.Summary())
+        XCTAssertEqual(Propagation.summary(of: []), Propagation.Summary())
     }
 
     func test_sortRawValues_areStableAnalyticsSources() {
-        XCTAssertEqual(PSKReporterStationSort.allCases.map(\.rawValue), ["distance", "snr", "time", "callsign"])
+        XCTAssertEqual(PropagationSort.allCases.map(\.rawValue), ["distance", "snr", "time", "callsign"])
     }
 
     func test_mapRegion_fitsEveryPoint() throws {
-        XCTAssertNil(PSKReporterFormat.region(fitting: []))
+        XCTAssertNil(PropagationFormat.region(fitting: []))
         let points = [
             CLLocationCoordinate2D(latitude: 40.5, longitude: -3),    // IN80
             CLLocationCoordinate2D(latitude: 41.5, longitude: -73),   // FN31
@@ -376,7 +376,7 @@ final class PSKReporterDashboardStationTests: XCTestCase {
             CLLocationCoordinate2D(latitude: -33.5, longitude: 151),  // QF56
         ]
         for aspect in [0.5, 1, 1.6] {
-            let region = try XCTUnwrap(PSKReporterFormat.region(fitting: points, aspect: aspect))
+            let region = try XCTUnwrap(PropagationFormat.region(fitting: points, aspect: aspect))
             for point in points {
                 XCTAssertLessThanOrEqual(abs(point.latitude - region.center.latitude), region.span.latitudeDelta / 2, "\(point) \(aspect)")
                 XCTAssertLessThanOrEqual(abs(point.longitude - region.center.longitude), region.span.longitudeDelta / 2, "\(point) \(aspect)")
@@ -384,10 +384,10 @@ final class PSKReporterDashboardStationTests: XCTestCase {
         }
         // A tall map gets a taller region, so MapKit keeps the full width.
         let europe = [CLLocationCoordinate2D(latitude: 40, longitude: -3), CLLocationCoordinate2D(latitude: 52, longitude: 13)]
-        let wide = try XCTUnwrap(PSKReporterFormat.region(fitting: europe, aspect: 0.5))
-        let tall = try XCTUnwrap(PSKReporterFormat.region(fitting: europe, aspect: 2))
+        let wide = try XCTUnwrap(PropagationFormat.region(fitting: europe, aspect: 0.5))
+        let tall = try XCTUnwrap(PropagationFormat.region(fitting: europe, aspect: 2))
         XCTAssertGreaterThan(tall.span.latitudeDelta, wide.span.latitudeDelta)
-        let single = try XCTUnwrap(PSKReporterFormat.region(fitting: [CLLocationCoordinate2D(latitude: 1, longitude: 2)]))
+        let single = try XCTUnwrap(PropagationFormat.region(fitting: [CLLocationCoordinate2D(latitude: 1, longitude: 2)]))
         XCTAssertGreaterThan(single.span.latitudeDelta, 3, "a single point still gets a usable zoom")
         XCTAssertLessThan(single.span.latitudeDelta, 20)
     }
@@ -395,13 +395,13 @@ final class PSKReporterDashboardStationTests: XCTestCase {
 
 // MARK: - Indicator
 
-final class PSKReporterIndicatorTests: XCTestCase {
+final class PropagationIndicatorTests: XCTestCase {
 
     private func state(
         enabled: Bool = true, mode: Bool = true, receiver: Bool = true,
         lastSuccess: Date? = nil, error: String? = nil
-    ) -> PSKReporterIndicatorState? {
-        PSKReporterDashboard.indicatorState(
+    ) -> PropagationIndicatorState? {
+        Propagation.indicatorState(
             isEnabled: enabled, reportsCurrentMode: mode, hasReceiver: receiver,
             lastSuccess: lastSuccess, lastError: error, now: now
         )
@@ -418,58 +418,58 @@ final class PSKReporterIndicatorTests: XCTestCase {
     }
 
     func test_reportedModes() {
-        XCTAssertEqual(PSKReporterDashboard.reportedModes(ft8: true, ft4: false), "FT8")
-        XCTAssertEqual(PSKReporterDashboard.reportedModes(ft8: false, ft4: true), "FT4")
-        XCTAssertEqual(PSKReporterDashboard.reportedModes(ft8: true, ft4: true), String(localized: "FT8 and FT4"))
-        XCTAssertEqual(PSKReporterDashboard.reportedModes(ft8: false, ft4: false), String(localized: "None"))
+        XCTAssertEqual(Propagation.reportedModes(ft8: true, ft4: false), "FT8")
+        XCTAssertEqual(Propagation.reportedModes(ft8: false, ft4: true), "FT4")
+        XCTAssertEqual(Propagation.reportedModes(ft8: true, ft4: true), String(localized: "FT8 and FT4"))
+        XCTAssertEqual(Propagation.reportedModes(ft8: false, ft4: false), String(localized: "None"))
     }
 }
 
 // MARK: - Flag, feature state and analytics
 
 @MainActor
-final class PSKReporterDashboardAnalyticsTests: XCTestCase {
+final class PropagationAnalyticsTests: XCTestCase {
 
     private var defaults: UserDefaults!
     private var logger: MockAnalyticsLogger!
-    private var tracker: PSKReporterDashboardAnalytics!
+    private var tracker: PropagationAnalytics!
 
     override func setUp() {
         super.setUp()
-        defaults = UserDefaults(suiteName: "PSKReporterDashboardAnalyticsTests")!
-        defaults.removePersistentDomain(forName: "PSKReporterDashboardAnalyticsTests")
+        defaults = UserDefaults(suiteName: "PropagationAnalyticsTests")!
+        defaults.removePersistentDomain(forName: "PropagationAnalyticsTests")
         logger = MockAnalyticsLogger()
-        tracker = PSKReporterDashboardAnalytics(
+        tracker = PropagationAnalytics(
             analytics: UsageAnalytics(logger: logger, isOptedIn: { true }, defaults: defaults, now: { Date() })
         )
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: "PSKReporterDashboardAnalyticsTests")
+        defaults.removePersistentDomain(forName: "PropagationAnalyticsTests")
         super.tearDown()
     }
 
     private var actions: [(action: String?, source: String?)] {
         logger.events(named: "feature_action")
-            .filter { $0.string("feature") == "psk_reporter_dashboard" }
+            .filter { $0.string("feature") == "propagation" }
             .map { ($0.string("action"), $0.string("source")) }
     }
 
     func test_flag_usesItsRemoteConfigKeyAndIsOffInRelease() {
-        XCTAssertEqual(FeatureFlag.enablePSKReporterDashboard.rawValue, "enablePSKReporterDashboard")
+        XCTAssertEqual(FeatureFlag.enablePropagation.rawValue, "enablePropagation")
         #if DEBUG
-        XCTAssertTrue(FeatureFlag.enablePSKReporterDashboard.defaultValue)
+        XCTAssertTrue(FeatureFlag.enablePropagation.defaultValue)
         #else
-        XCTAssertFalse(FeatureFlag.enablePSKReporterDashboard.defaultValue)
+        XCTAssertFalse(FeatureFlag.enablePropagation.defaultValue)
         #endif
     }
 
     func test_rawValues() {
-        XCTAssertEqual(AnalyticsFeature.pskReporterDashboard.rawValue, "psk_reporter_dashboard")
-        XCTAssertEqual(AnalyticsScreen.pskReporterDashboard.rawValue, "psk_reporter_dashboard")
-        XCTAssertNil(AnalyticsFeature.pskReporterDashboard.premiumFeature, "gated by psk_reporter, not a product of its own")
-        XCTAssertEqual(PSKReporterDashboardSource.settings.rawValue, "settings")
-        XCTAssertEqual(PSKReporterDashboardSource.statusChip.rawValue, "status_chip")
+        XCTAssertEqual(AnalyticsFeature.propagation.rawValue, "propagation")
+        XCTAssertEqual(AnalyticsScreen.propagation.rawValue, "propagation")
+        XCTAssertNil(AnalyticsFeature.propagation.premiumFeature, "gated by psk_reporter, not a product of its own")
+        XCTAssertEqual(PropagationSource.settings.rawValue, "settings")
+        XCTAssertEqual(PropagationSource.statusChip.rawValue, "status_chip")
     }
 
     func test_featureState_followsFlagAndPremium() {
@@ -477,15 +477,15 @@ final class PSKReporterDashboardAnalyticsTests: XCTestCase {
             FeatureStateCollector.states(defaults: defaults, context: FeatureStateCollector.Context(
                 isPremium: premium, isFlagEnabled: { flags.contains($0) },
                 hasQRZKey: false, hasLoTWCertificate: false, hasEQSLCredentials: false
-            ))[.pskReporterDashboard]
+            ))[.propagation]
         }
         XCTAssertNil(state(premium: true, flags: []))
-        XCTAssertEqual(state(premium: true, flags: [.enablePSKReporterDashboard]), .on)
-        XCTAssertEqual(state(premium: false, flags: [.enablePSKReporterDashboard]), .locked)
+        XCTAssertEqual(state(premium: true, flags: [.enablePropagation]), .on)
+        XCTAssertEqual(state(premium: false, flags: [.enablePropagation]), .locked)
     }
 
     func test_actions_sendFeatureActionWithSource() {
-        tracker.opened(from: PSKReporterDashboardSource.statusChip.rawValue)
+        tracker.opened(from: PropagationSource.statusChip.rawValue)
         tracker.selectedTab("map")
         tracker.selectedSort(.snr)
         tracker.filteredWindow(.sixHours)
@@ -498,9 +498,10 @@ final class PSKReporterDashboardAnalyticsTests: XCTestCase {
     }
 
     func test_sources_fitFirebaseRules() {
-        let sources = PSKReporterStationSort.allCases.map { "sort_\($0.rawValue)" }
+        let sources = PropagationSort.allCases.map { "sort_\($0.rawValue)" }
             + HeardMeWindow.allCases.map { "window_\($0.analyticsSource)" }
-            + ["overview", "stations", "map", "band", "mode", "refresh", "settings", "status_chip"]
+            + PropagationDirectionFilter.allCases.map { "direction_\($0.rawValue)" }
+            + ["overview", "stations", "map", "band", "mode", "reset", "filters", "refresh", "settings", "status_chip"]
         for source in sources {
             XCTAssertNotNil(source.range(of: "^[a-z][a-z0-9_]*$", options: .regularExpression), source)
         }

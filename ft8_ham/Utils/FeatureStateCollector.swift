@@ -173,8 +173,8 @@ enum FeatureStateCollector {
         states[.rxSlotCut] = onOff(context.isFlagEnabled(.rxSlotCutOnAudioTime))
 
         // A screen, not a switch: available (`on`) or behind the paywall.
-        if context.isFlagEnabled(.enablePSKReporterDashboard) {
-            states[.pskReporterDashboard] = context.isPremium ? .on : .locked
+        if context.isFlagEnabled(.enablePropagation) {
+            states[.propagation] = context.isPremium ? .on : .locked
         }
 
         for (feature, state) in states {

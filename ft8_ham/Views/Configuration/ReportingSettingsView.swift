@@ -89,13 +89,13 @@ struct ReportingSettingsContent: View {
                 }
             }
 
-            if flags.isEnabled(.enablePSKReporterDashboard) {
+            if flags.isEnabled(.enablePropagation) {
                 Button {
                     showDashboard = true
                 } label: {
-                    Label("Who hears me", systemImage: "chart.bar.doc.horizontal")
+                    Label("Propagation", systemImage: "chart.bar.doc.horizontal")
                 }
-                .accessibilityIdentifier("button_pskReporterDashboard")
+                .accessibilityIdentifier("button_propagation")
             }
 
             Button("View on PSK Reporter →") {
@@ -124,7 +124,7 @@ struct ReportingSettingsContent: View {
         }
         .onAppear { activeHelp = nil }
         .sheet(isPresented: $showDashboard) {
-            PSKReporterDashboardView(source: .settings)
+            PropagationView(source: .settings)
                 .environmentObject(viewModel)
         }
         .sheet(isPresented: $showPSKReporter) {

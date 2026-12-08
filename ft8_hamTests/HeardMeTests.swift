@@ -18,9 +18,18 @@ final class MockReceptionReportFetcher: ReceptionReportFetching, @unchecked Send
 
     init(result: Result<[ReceptionReport], Error>) { self.result = result }
 
+    /// What `fetch(receiverCallsign:)` answers. Defaults to `result`.
+    var receiverResult: Result<[ReceptionReport], Error>?
+    private(set) var receiverCalls: [(callsign: String, window: HeardMeWindow)] = []
+
     func fetch(senderCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport] {
         lock.lock(); calls.append((senderCallsign, window)); lock.unlock()
         return try result.get()
+    }
+
+    func fetch(receiverCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport] {
+        lock.lock(); receiverCalls.append((receiverCallsign, window)); lock.unlock()
+        return try (receiverResult ?? result).get()
     }
 }
 

@@ -38,7 +38,7 @@ enum AnalyticsFeature: String, CaseIterable {
     case holdTXFrequency = "hold_tx_frequency"
     case heardMe = "heard_me"
     /// The Premium PSK Reporter dashboard (gated by Premium's `psk_reporter`).
-    case pskReporterDashboard = "psk_reporter_dashboard"
+    case propagation = "propagation"
     case logbookImport = "logbook_import"
     case qsoEdit = "qso_edit"
     case freeTextTX = "free_text_tx"

@@ -88,10 +88,10 @@ private struct SecondaryStatusChips: View {
     @ObservedObject private var premium = PremiumManager.shared
     var iconOnly: Bool
 
-    /// With the Premium PSK Reporter dashboard, its chip (which opens the
-    /// dashboard) takes the place of the plain PSK chip, so there is one.
-    private var showsPSKReporterDashboardChip: Bool {
-        flags.isEnabled(.enablePSKReporterDashboard)
+    /// With Premium Propagation, its chip (which opens the
+    /// Propagation screen) takes the place of the plain PSK chip, so there is one.
+    private var showsPropagationChip: Bool {
+        flags.isEnabled(.enablePropagation)
             && premium.isPremiumUnlocked
             && viewModel.pskReporterEnabled
     }
@@ -101,8 +101,8 @@ private struct SecondaryStatusChips: View {
             if viewModel.catEnabled {
                 CATStatusChip(iconOnly: iconOnly)
             }
-            if showsPSKReporterDashboardChip {
-                PSKReporterStatusChip(iconOnly: iconOnly)
+            if showsPropagationChip {
+                PropagationStatusChip(iconOnly: iconOnly)
             } else {
                 PSKStatusChip(iconOnly: iconOnly)
             }
@@ -189,8 +189,8 @@ struct BandStatusChip: View {
 /// Shown while decodes in the current mode are being reported. Green once a
 /// report went out in the last 10 minutes, orange when none has, red after
 /// an error, gray while paused (no station set up). The same states and
-/// colors as the Premium dashboard chip (`PSKReporterStatusChip`), which
-/// takes its place when the dashboard is on.
+/// colors as the Premium Propagation chip (`PropagationStatusChip`), which
+/// takes its place when Propagation is on.
 struct PSKStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
     @ObservedObject private var reporter = PSKReporterStatusSource.shared
@@ -203,7 +203,7 @@ struct PSKStatusChip: View {
            !premium.blocksPremiumFeatures {
             // Re-evaluated every 30 s so "active" turns back to "waiting".
             TimelineView(.periodic(from: .now, by: 30)) { context in
-                let state = PSKReporterDashboard.indicatorState(
+                let state = Propagation.indicatorState(
                     isEnabled: viewModel.pskReporterEnabled,
                     reportsCurrentMode: viewModel.isPSKReportingCurrentMode,
                     hasReceiver: viewModel.pskReporterReceiver != nil,
@@ -224,7 +224,7 @@ struct PSKStatusChip: View {
                             .font(.caption2)
                     }
                 }
-                .foregroundStyle(PSKReporterFormat.color(for: state))
+                .foregroundStyle(PropagationFormat.color(for: state))
                 .fixedSize()
                 .help(help)
                 .accessibilityElement(children: .ignore)
@@ -295,7 +295,7 @@ enum AppStatusBarText {
 
     /// The PSK chip's tooltip and VoiceOver label for a dashboard indicator
     /// state, so both chips mean the same thing by each color.
-    static func pskHelp(state: PSKReporterIndicatorState?, sent: Int, lastError: String?) -> String {
+    static func pskHelp(state: PropagationIndicatorState?, sent: Int, lastError: String?) -> String {
         switch state {
         case .error:
             return String(format: String(localized: "PSK Reporter error: %@"), lastError ?? "")
@@ -307,7 +307,7 @@ enum AppStatusBarText {
             // Sent before, but nothing in the last 10 minutes.
             return String(format: String(localized: "PSK Reporter: %lld reports sent"), Int64(sent))
         case .paused, nil:
-            return String(format: String(localized: "PSK Reporter: %@"), PSKReporterFormat.title(for: state))
+            return String(format: String(localized: "PSK Reporter: %@"), PropagationFormat.title(for: state))
         }
     }
 }
