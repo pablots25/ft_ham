@@ -173,54 +173,50 @@ struct BandStatusChip: View {
 // MARK: - PSK Reporter chip
 
 /// Shown while decodes in the current mode are being reported. Green once a
-/// report went out, red after an error, grey before the first send.
+/// report went out in the last 10 minutes, orange when none has, red after
+/// an error, gray while paused (no station set up). The same states and
+/// colors as the Premium dashboard chip (`PSKReporterStatusChip`), which
+/// takes its place when the dashboard is on.
 struct PSKStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
     @ObservedObject private var reporter = PSKReporterStatusSource.shared
     @ObservedObject private var premium = PremiumManager.shared
     var iconOnly = false
 
-    private var state: AppStatusBarText.PSKState {
-        AppStatusBarText.pskState(lastError: reporter.lastError, lastSuccess: reporter.lastSuccess)
-    }
-
-    private var color: Color {
-        switch state {
-        case .waiting: return .secondary
-        case .sent: return .green
-        case .failed: return .red
-        }
-    }
-
-    private var help: String {
-        switch state {
-        case .waiting:
-            return String(localized: "PSK Reporter: waiting for the first report")
-        case .sent:
-            return String(format: String(localized: "PSK Reporter: %lld reports sent"), Int64(reporter.sent))
-        case .failed:
-            return String(format: String(localized: "PSK Reporter error: %@"), reporter.lastError ?? "")
-        }
-    }
-
     var body: some View {
         if viewModel.pskReporterEnabled,
            viewModel.isPSKReportingCurrentMode,
            !premium.blocksPremiumFeatures {
-            HStack(spacing: 3) {
-                Image(systemName: "dot.radiowaves.up.forward")
-                    .font(.caption2)
-                if !iconOnly {
-                    Text(verbatim: "PSK")
+            // Re-evaluated every 30 s so "active" turns back to "waiting".
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+                let state = PSKReporterDashboard.indicatorState(
+                    isEnabled: viewModel.pskReporterEnabled,
+                    reportsCurrentMode: viewModel.isPSKReportingCurrentMode,
+                    hasReceiver: viewModel.pskReporterReceiver != nil,
+                    lastSuccess: reporter.lastSuccess,
+                    lastError: reporter.lastError,
+                    now: context.date
+                )
+                let help = AppStatusBarText.pskHelp(
+                    state: state,
+                    sent: reporter.sent,
+                    lastError: reporter.lastError
+                )
+                HStack(spacing: 3) {
+                    Image(systemName: "dot.radiowaves.up.forward")
                         .font(.caption2)
+                    if !iconOnly {
+                        Text(verbatim: "PSK")
+                            .font(.caption2)
+                    }
                 }
+                .foregroundStyle(PSKReporterFormat.color(for: state))
+                .fixedSize()
+                .help(help)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(help))
+                .accessibilityIdentifier("chip_psk")
             }
-            .foregroundStyle(color)
-            .fixedSize()
-            .help(help)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(help))
-            .accessibilityIdentifier("chip_psk")
         }
     }
 }
@@ -257,10 +253,6 @@ struct BandHopStatusChip: View {
 
 /// The status bar's wording, kept out of the views so it can be tested.
 enum AppStatusBarText {
-    enum PSKState: Equatable {
-        case waiting, sent, failed
-    }
-
     static func modeName(isFT4: Bool) -> String {
         isFT4 ? "FT4" : "FT8"
     }
@@ -287,11 +279,21 @@ enum AppStatusBarText {
         return String(format: "%.3f MHz", hz / 1_000_000)
     }
 
-    /// An error outranks an earlier success: it is what the operator has
-    /// to act on.
-    static func pskState(lastError: String?, lastSuccess: Date?) -> PSKState {
-        if lastError != nil { return .failed }
-        if lastSuccess != nil { return .sent }
-        return .waiting
+    /// The PSK chip's tooltip and VoiceOver label for a dashboard indicator
+    /// state, so both chips mean the same thing by each color.
+    static func pskHelp(state: PSKReporterIndicatorState?, sent: Int, lastError: String?) -> String {
+        switch state {
+        case .error:
+            return String(format: String(localized: "PSK Reporter error: %@"), lastError ?? "")
+        case .active:
+            return String(format: String(localized: "PSK Reporter: %lld reports sent"), Int64(sent))
+        case .waiting where sent == 0:
+            return String(localized: "PSK Reporter: waiting for the first report")
+        case .waiting:
+            // Sent before, but nothing in the last 10 minutes.
+            return String(format: String(localized: "PSK Reporter: %lld reports sent"), Int64(sent))
+        case .paused, nil:
+            return String(format: String(localized: "PSK Reporter: %@"), PSKReporterFormat.title(for: state))
+        }
     }
 }
