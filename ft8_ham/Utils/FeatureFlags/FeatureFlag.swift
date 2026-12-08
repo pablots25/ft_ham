@@ -59,6 +59,9 @@ enum FeatureFlag: String, CaseIterable {
     /// Premium: offer PSK Reporter once to operators who never decided
     /// about it (see `PSKReporterOptInPrompt`).
     case pskReporterOptInPrompt
+    /// Statistics: record what the station hears and sends (every operator)
+    /// and show it in the "On Air" tab (Premium).
+    case enableOperatingHistory
 
     var defaultValue: Bool {
         switch self {
@@ -84,7 +87,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableWSJTXUDP:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableWSJTXUDP, .enableOperatingHistory:
             #if DEBUG
             return true
             #else

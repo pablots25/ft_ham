@@ -177,6 +177,11 @@ enum FeatureStateCollector {
             states[.pskReporterDashboard] = context.isPremium ? .on : .locked
         }
 
+        // Recorded for everyone while the flag is on, shown with Premium.
+        if context.isFlagEnabled(.enableOperatingHistory) {
+            states[.operatingHistory] = context.isPremium ? .on : .locked
+        }
+
         for (feature, state) in states {
             guard let premium = feature.premiumFeature else { continue }
             // A feature the remote flag hides is not reported at all.
