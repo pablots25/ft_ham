@@ -22,10 +22,14 @@ struct AppStatusBar<Progress: View>: View {
     var body: some View {
         VStack(spacing: 6) {
             // The first layout that fits wins: as room runs out the secondary
-            // chips lose their text, then the state keeps only its dot.
+            // chips lose their text, then the app name goes and the clock gets
+            // short, then the state keeps only its dot. The last layout is
+            // used even when it does not fit, so its clock may shrink instead
+            // of widening the screen.
             ViewThatFits(in: .horizontal) {
                 row(.full)
                 row(.iconChips)
+                row(.compact)
                 row(.minimal)
             }
             progress()
@@ -33,15 +37,11 @@ struct AppStatusBar<Progress: View>: View {
         .operatingChromeTypeSize()
     }
 
-    private enum Density {
-        case full, iconChips, minimal
-    }
-
-    private func row(_ density: Density) -> some View {
+    private func row(_ density: AppStatusBarDensity) -> some View {
         HStack(spacing: 10) {
             if let leading { leading }
 
-            if showsAppName {
+            if showsAppName, density.showsAppName {
                 Text(verbatim: "FT Ham")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -49,20 +49,34 @@ struct AppStatusBar<Progress: View>: View {
                     .accessibilityAddTraits(.isHeader)
             }
 
-            StatusView(style: density == .minimal ? .dot : .chip)
+            StatusView(style: density.showsStateText ? .chip : .dot)
                 .font(.subheadline)
 
             BandStatusChip()
 
-            SecondaryStatusChips(iconOnly: density != .full)
+            SecondaryStatusChips(iconOnly: !density.showsChipText)
 
             Spacer(minLength: 8)
 
-            ClockView(font: .subheadline)
-                .fixedSize()
+            ClockView(font: .subheadline, showsLabel: density.showsClockLabel)
+                .fixedSize(horizontal: density.clockIsFixed, vertical: true)
         }
         .lineLimit(1)
     }
+}
+
+// MARK: - Density
+
+/// The status bar's layouts, roomiest first. Each one gives up a little more.
+enum AppStatusBarDensity: CaseIterable {
+    case full, iconChips, compact, minimal
+
+    var showsAppName: Bool { self == .full || self == .iconChips }
+    var showsChipText: Bool { self == .full }
+    var showsClockLabel: Bool { self == .full || self == .iconChips }
+    var showsStateText: Bool { self != .minimal }
+    /// Only the last layout lets the clock shrink below its ideal width.
+    var clockIsFixed: Bool { self != .minimal }
 }
 
 // MARK: - Secondary chips
@@ -88,7 +102,7 @@ private struct SecondaryStatusChips: View {
                 CATStatusChip(iconOnly: iconOnly)
             }
             if showsPSKReporterDashboardChip {
-                PSKReporterStatusChip()
+                PSKReporterStatusChip(iconOnly: iconOnly)
             } else {
                 PSKStatusChip(iconOnly: iconOnly)
             }

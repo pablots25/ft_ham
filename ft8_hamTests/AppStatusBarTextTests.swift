@@ -126,4 +126,37 @@ final class AppStatusBarTextTests: XCTestCase {
             String(format: String(localized: "PSK Reporter: %@"), PSKReporterFormat.title(for: .paused))
         )
     }
+
+    // MARK: - Density
+
+    /// Each layout gives up at least as much as the one before it, so
+    /// ViewThatFits always moves towards a narrower row.
+    func testDensity_eachLayoutIsNoWiderThanTheOneBefore() {
+        let all = AppStatusBarDensity.allCases
+        XCTAssertEqual(all, [.full, .iconChips, .compact, .minimal])
+        for (wider, narrower) in zip(all, all.dropFirst()) {
+            XCTAssertTrue(!narrower.showsAppName || wider.showsAppName, "\(narrower)")
+            XCTAssertTrue(!narrower.showsChipText || wider.showsChipText, "\(narrower)")
+            XCTAssertTrue(!narrower.showsClockLabel || wider.showsClockLabel, "\(narrower)")
+            XCTAssertTrue(!narrower.showsStateText || wider.showsStateText, "\(narrower)")
+        }
+    }
+
+    /// The compact layouts drop the name and shorten the clock, which is what
+    /// keeps the row inside an iPhone when the clock-offset badge shows.
+    func testDensity_compactDropsTheNameAndTheClockLabel() {
+        XCTAssertFalse(AppStatusBarDensity.compact.showsAppName)
+        XCTAssertFalse(AppStatusBarDensity.compact.showsClockLabel)
+        XCTAssertTrue(AppStatusBarDensity.compact.showsStateText)
+    }
+
+    /// ViewThatFits uses the last layout even when it does not fit: only that
+    /// one lets the clock shrink, so the row never widens the screen.
+    func testDensity_onlyTheLastLayoutLetsTheClockShrink() {
+        XCTAssertEqual(AppStatusBarDensity.allCases.filter { !$0.clockIsFixed }, [.minimal])
+    }
+
+    func testClockShortTime_endsInZ() {
+        XCTAssertEqual(ClockView.shortTime("08:17:09"), "08:17:09Z")
+    }
 }
