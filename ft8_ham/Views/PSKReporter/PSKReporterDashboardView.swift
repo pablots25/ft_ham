@@ -563,6 +563,8 @@ struct PSKReporterStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
     @ObservedObject private var status = PSKReporterStatusSource.shared
     @State private var showDashboard = false
+    /// The status bar drops "PSK" when it runs out of room.
+    var iconOnly = false
 
     var body: some View {
         // Re-evaluated every 30 s so "active" turns back to "waiting".
@@ -581,8 +583,10 @@ struct PSKReporterStatusChip: View {
                     HStack(spacing: 3) {
                         Image(systemName: "dot.radiowaves.up.forward")
                             .font(.caption2)
-                        Text("PSK")
-                            .font(.caption2)
+                        if !iconOnly {
+                            Text("PSK")
+                                .font(.caption2)
+                        }
                     }
                     .foregroundStyle(PSKReporterFormat.color(for: state))
                     .fixedSize(horizontal: true, vertical: false)

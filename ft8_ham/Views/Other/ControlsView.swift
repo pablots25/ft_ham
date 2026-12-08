@@ -385,6 +385,10 @@ struct CATStatusChip: View {
 
 struct ClockView: View {
     var font: Font = .body
+    /// "UTC: 08:17:09" when true. When false, the short "08:17:09Z" (Z is
+    /// the usual radio shorthand for UTC) and the clock offset as an icon,
+    /// for a status bar with little room.
+    var showsLabel = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
@@ -392,15 +396,27 @@ struct ClockView: View {
             let currentUTC = DateFormatter.utcFormatterClock.string(from: AppClock.corrected(context.date))
 
             HStack(spacing: 6) {
-                Text("UTC: \(currentUTC)")
-                    .foregroundStyle(.gray)
-                    .font(font)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                ClockOffsetChip()
+                Group {
+                    if showsLabel {
+                        Text("UTC: \(currentUTC)")
+                    } else {
+                        Text(verbatim: Self.shortTime(currentUTC))
+                            .accessibilityLabel(Text("UTC: \(currentUTC)"))
+                    }
+                }
+                .foregroundStyle(.gray)
+                .font(font)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                ClockOffsetChip(showsValue: showsLabel)
             }
             .operatingChromeTypeSize()
         }
+    }
+
+    /// "08:17:09" → "08:17:09Z".
+    static func shortTime(_ time: String) -> String {
+        time + "Z"
     }
 }
 
@@ -576,13 +592,16 @@ private struct QSOStripLabelStyle: ViewModifier {
 /// correction is negligible; orange up to 1 s, red beyond (FT8 needs < 1 s).
 struct ClockOffsetChip: View {
     @ObservedObject private var clockSync = ClockSyncManager.shared
+    /// Off in a tight status bar: the icon stays, colored, and the value is
+    /// in its help text and accessibility label.
+    var showsValue = true
 
     var body: some View {
         if clockSync.isEnabled, abs(clockSync.offset) >= 0.3 || clockSync.lastError != nil {
             HStack(spacing: 2) {
                 Image(systemName: clockSync.lastError == nil ? "clock.badge.checkmark" : "clock.badge.exclamationmark")
                     .font(.caption2)
-                if clockSync.lastError == nil {
+                if showsValue, clockSync.lastError == nil {
                     Text("Δ\(String(format: "%+.1f", clockSync.offset))s")
                         .font(.caption2.monospacedDigit())
                 }
