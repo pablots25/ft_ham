@@ -44,7 +44,7 @@ LIST="${app_common}/integration-branches"
 LOG_DIR="${app_common}/integration-logs"
 
 say()  { printf '▸ %s\n' "$*"; }
-fail() { printf '✖ %s\n' "$*" >&2; exit "${2:-1}"; }
+fail() { printf '✖ %s\n' "$1" >&2; exit "${2:-1}"; }
 
 # ---------------------------------------------------------------- arguments
 branch=""; do_build=1; do_install=1; list_only=0
