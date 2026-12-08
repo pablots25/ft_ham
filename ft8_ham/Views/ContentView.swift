@@ -305,13 +305,19 @@ struct ContentView: View {
                     VStack(spacing: 0) {
                         // MARK: - Header
 
-                        if isIPad {
-                            headerIPad
-                        } else if isLandscape {
-                            headerLandscape
-                        } else {
-                            headerPortrait(geo: geo)
+                        // The header sits outside the TabView, so it gets the
+                        // system background itself. Without it, whatever is
+                        // behind shows through, black in light mode too.
+                        Group {
+                            if isIPad {
+                                headerIPad
+                            } else if isLandscape {
+                                headerLandscape
+                            } else {
+                                headerPortrait(geo: geo)
+                            }
                         }
+                        .background(Color(.systemBackground).ignoresSafeArea(edges: .top))
 
                         // MARK: - TabView
                         // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
