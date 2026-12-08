@@ -85,7 +85,10 @@ final class BehaviorSettingsTests: XCTestCase {
         XCTAssertFalse(viewModel.holdTXFrequency, "holdTXFrequency should default to false")
     }
 
-    func testPSKReporterEnabledDefaultIsFalse() {
+    func testPSKReporterEnabledDefaultIsFalse() throws {
+        // Checks the declared @AppStorage default, so the key must really be absent.
+        try TestDefaults.removeOrSkip("pskReporterEnabled")
+        viewModel = FT8ViewModel(txMessages: [], rxMessages: [])
         XCTAssertFalse(viewModel.pskReporterEnabled, "pskReporterEnabled should default to false")
     }
 
