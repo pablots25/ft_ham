@@ -68,6 +68,35 @@
         }
       }
     },
+    "%lld on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld an"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld activadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld activées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld attive"
+          }
+        }
+      }
+    },
     "%lld QSOs" : {
       "comment" : "Statistics: list of the QSOs behind a tapped value.",
       "extractionState" : "manual",
@@ -236,6 +265,35 @@
         }
       }
     },
+    "Add stations in Configuration > Alerts. They get a star in the RX list and can play a sound when heard." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Stationen unter Konfiguration > Hinweise hinzu. Sie erhalten einen Stern in der RX-Liste und können beim Empfang einen Ton abspielen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade estaciones en Configuración > Avisos. Llevan una estrella en la lista RX y pueden sonar cuando se oyen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez des stations dans Configuration > Alertes. Elles reçoivent une étoile dans la liste RX et peuvent émettre un son quand elles sont entendues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi stazioni in Configurazione > Avvisi. Ricevono una stella nella lista RX e possono emettere un suono quando vengono ascoltate."
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "en" : {
@@ -266,6 +324,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indirizzo"
+          }
+        }
+      }
+    },
+    "Answer with a tap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem Tippen antworten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Responde con un toque"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Répondez d'un toucher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rispondi con un tocco"
           }
         }
       }
@@ -537,6 +624,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile leggere l'ingresso audio. Controlla il dispositivo."
+          }
+        }
+      }
+    },
+    "CAT control, PSK Reporter, logbook sync and more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CAT-Steuerung, PSK Reporter, Logbuch-Sync und mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control CAT, PSK Reporter, sincronización del libro de guardia y más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle CAT, PSK Reporter, synchro du carnet de trafic et plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo CAT, PSK Reporter, sincronizzazione del log e altro"
           }
         }
       }
@@ -1040,6 +1156,35 @@
         }
       }
     },
+    "Find any setting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Einstellung finden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra cualquier ajuste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvez n'importe quel réglage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova qualsiasi impostazione"
+          }
+        }
+      }
+    },
     "FT Ham Help" : {
       "localizations" : {
         "de" : {
@@ -1092,6 +1237,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FT Ham ha bisogno del microfono per sentire la radio. Attiva l'accesso al microfono per FT Ham nelle Impostazioni."
+          }
+        }
+      }
+    },
+    "Go to Configuration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Konfiguration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a Configuración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à Configuration"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai a Configurazione"
           }
         }
       }
@@ -1364,6 +1538,64 @@
         }
       }
     },
+    "New" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo"
+          }
+        }
+      }
+    },
+    "New settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Einstellungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes nuevos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveaux réglages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuove impostazioni"
+          }
+        }
+      }
+    },
     "No audio output. Check your audio device." : {
       "comment" : "Short audio error shown in a toast. Keep it within two lines.",
       "extractionState" : "manual",
@@ -1519,6 +1751,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun rapporto è stato scambiato con %@. Il QSO verrà registrato senza rapporti. Registrarlo comunque?"
+          }
+        }
+      }
+    },
+    "On" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivato"
           }
         }
       }
@@ -1974,6 +2235,35 @@
         }
       }
     },
+    "Rows marked New were added in this update. Alerts and watched stations now have their own row." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Neu markierte Zeilen sind in diesem Update hinzugekommen. Hinweise und beobachtete Stationen haben jetzt eine eigene Zeile."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las filas marcadas como Nuevo llegan con esta actualización. Los avisos y las estaciones vigiladas tienen ahora su propia fila."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lignes marquées Nouveau arrivent avec cette mise à jour. Les alertes et les stations surveillées ont maintenant leur propre ligne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le righe contrassegnate come Nuovo arrivano con questo aggiornamento. Avvisi e stazioni osservate hanno ora una riga propria."
+          }
+        }
+      }
+    },
     "RST Rcvd" : {
       "localizations" : {
         "de" : {
@@ -2026,6 +2316,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerca"
+          }
+        }
+      }
+    },
+    "Search for alerts, antenna or reply gesture to jump straight to the control." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nach Hinweisen, Antenne oder Antwortgeste, um direkt zur Einstellung zu springen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca avisos, antena o gesto de respuesta para ir directo al control."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherchez alertes, antenne ou geste de réponse pour aller droit au réglage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca avvisi, antenna o gesto di risposta per andare dritto al controllo."
           }
         }
       }
@@ -2520,6 +2839,35 @@
         }
       }
     },
+    "Tap a caller to reply. To avoid accidental replies, switch to double tap in Configuration > Display." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf eine rufende Station, um zu antworten. Um versehentliche Antworten zu vermeiden, wechsle unter Konfiguration > Anzeige zu Doppeltippen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca una estación que llama para responder. Para evitar respuestas accidentales, cambia a doble toque en Configuración > Visualización."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez une station qui appelle pour répondre. Pour éviter les réponses accidentelles, passez au double toucher dans Configuration > Affichage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca una stazione che chiama per rispondere. Per evitare risposte accidentali, passa al doppio tocco in Configurazione > Visualizzazione."
+          }
+        }
+      }
+    },
     "The input is the Mac's built-in microphone. It works, but it hears the room, not your radio. Choose your radio's audio interface as the input." : {
       "localizations" : {
         "de" : {
@@ -2791,6 +3139,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa da 1 a 4 lettere, oppure 3 cifre per la frequenza su cui ascolti. Nel frattempo il CQ viene inviato senza modificatore."
+          }
+        }
+      }
+    },
+    "Watch for a DXpedition" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf eine DXpedition achten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vigila una DXpedición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surveillez une DXpédition"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni d'occhio una DXpedition"
           }
         }
       }

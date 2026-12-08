@@ -80,6 +80,10 @@ enum AnalyticsFeature: String, CaseIterable {
     /// `enableWSJTXUDP`). What happened goes in `source`, see
     /// `WSJTXUDPAnalyticsSource`. The address and port are never sent.
     case wsjtxUDP = "wsjtx_udp"
+    /// The Settings screen itself: search, "New" badges, Help rows and
+    /// tips (flag `settingsDiscoverability`). What was opened goes in
+    /// `source`, never the typed search text.
+    case settings
 
     init(_ premium: PremiumFeature) {
         switch premium {

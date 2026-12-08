@@ -41,6 +41,12 @@ struct CondensedMsgListView: View {
             Divider()
                 .padding(.vertical, 2)
 
+            // Reply gesture and watch list tips (iOS 17, flag
+            // `settingsDiscoverability`), on the RX list only.
+            if allowReply && FeatureFlagManager.shared.isEnabled(.settingsDiscoverability) {
+                DecodeListTips()
+            }
+
             // MARK: - Messages
             ScrollViewReader { proxy in
                 ScrollView {

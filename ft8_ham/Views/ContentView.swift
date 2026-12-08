@@ -21,6 +21,8 @@ struct ContentView: View {
     @StateObject private var progressVM = ProgressViewModel()
     @ObservedObject private var prompts = InAppPrompts.shared
     @ObservedObject private var macView = MacViewSettings.shared
+    @ObservedObject private var settingsBadges = SettingsNewBadgeStore.shared
+    @ObservedObject private var premiumForBadges = PremiumManager.shared
     private let mapSettings = MapSettingsModel.shared
 
     init(viewModel: FT8ViewModel) {
@@ -162,6 +164,9 @@ struct ContentView: View {
                 }
                 // After the decision above: on a fresh install this stores the
                 // version What's New compares against on the next update.
+                // Before What's New stores its baseline: a fresh install
+                // has none yet, so no "New" badge shows in Settings.
+                SettingsNewBadgeStore.shared.recordBaselineIfNeeded()
                 AppVersionManager.shared.recordInstallBaselineIfNeeded()
                 // Once UI is ready, evaluate RX start
                 evaluateAutoRX()
@@ -254,6 +259,15 @@ struct ContentView: View {
             }
     }
 
+    /// Settings rows with a "New" badge, shown on the Settings tab (flag
+    /// `settingsDiscoverability`; the store checks the flags).
+    private var newSettingsRowCount: Int {
+        settingsBadges.shownBadges(
+            isPremium: premiumForBadges.isPremiumUnlocked,
+            isEnabled: flags.isEnabled
+        ).count
+    }
+
     /// Logs the `screen_view` of the selected tab. Driven by `selectedTab`
     /// rather than each tab's `onAppear`: at launch the TabView renders the
     /// first tab before the saved one is restored, which would log a TX/RX
@@ -322,6 +336,7 @@ struct ContentView: View {
                             ForEach(AppTab.allCases) { tab in
                                 tabContent(tab)
                                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                                    .badge(tab == .configuration ? newSettingsRowCount : 0)
                                     .tag(tab.rawValue)
                             }
                         }

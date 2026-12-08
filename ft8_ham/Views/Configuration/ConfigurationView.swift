@@ -7,101 +7,6 @@
 
 import SwiftUI
 
-// MARK: - Settings Catalogue
-
-/// Screens reachable from the configuration list. Rows that only trigger an
-/// action (help links, the paywall) are not destinations; they are laid out
-/// by hand in the Help section.
-private enum SettingsDestination: Hashable {
-    case station, radio, audio, automation, display, waterfall, reporting, wsjtxUDP
-    #if canImport(FTHamPremium)
-    case catControl, bandHopping, qrzLogbook, loTW, eQSL, iCloudSync
-    #endif
-    case tutorials
-    #if DEBUG
-    case debug
-    #endif
-    case legal
-
-    /// The `screen_view` name of this settings screen.
-    var analyticsScreen: AnalyticsScreen {
-        switch self {
-        case .station: return .settingsStation
-        case .radio: return .settingsRadio
-        case .audio: return .settingsAudio
-        case .automation: return .settingsAutomation
-        case .display: return .settingsDisplay
-        case .waterfall: return .settingsWaterfall
-        case .reporting: return .settingsReporting
-        case .wsjtxUDP: return .settingsWSJTXUDP
-        #if canImport(FTHamPremium)
-        case .catControl: return .settingsCATControl
-        case .bandHopping: return .settingsBandHopping
-        case .qrzLogbook: return .settingsQRZ
-        case .loTW: return .settingsLoTW
-        case .eQSL: return .settingsEQSL
-        case .iCloudSync: return .settingsICloudSync
-        #endif
-        case .tutorials: return .settingsTutorials
-        #if DEBUG
-        case .debug: return .settingsDebug
-        #endif
-        case .legal: return .settingsLegal
-        }
-    }
-}
-
-private struct SettingsItem: Identifiable {
-    let destination: SettingsDestination
-    let title: String
-    let systemImage: String
-    /// Terms the search box should also match, beyond the title: the
-    /// headings and notable controls inside the screen.
-    let keywords: [String]
-    /// Feature that must be unlocked to open the row; `nil` for free rows.
-    let premiumFeature: PremiumFeature?
-    /// Flag that must be on for the row to exist at all.
-    let flag: FeatureFlag?
-
-    // Stable identity: the catalogue is rebuilt on each body pass, and a fresh
-    // UUID per pass would make SwiftUI recreate every row.
-    var id: SettingsDestination { destination }
-
-    init(
-        _ destination: SettingsDestination,
-        title: String,
-        systemImage: String,
-        keywords: [String] = [],
-        premium: PremiumFeature? = nil,
-        flag: FeatureFlag? = nil
-    ) {
-        self.destination = destination
-        self.title = title
-        self.systemImage = systemImage
-        self.keywords = keywords
-        self.premiumFeature = premium
-        self.flag = flag
-    }
-
-    func matches(_ query: String) -> Bool {
-        let q = query.lowercased()
-        return title.lowercased().contains(q)
-            || keywords.contains { $0.lowercased().contains(q) }
-    }
-}
-
-private struct SettingsGroup: Identifiable {
-    let title: String
-    let items: [SettingsItem]
-    var id: String { title }
-}
-
-private struct SettingsSearchMatch: Identifiable {
-    let item: SettingsItem
-    let group: String
-    var id: SettingsDestination { item.id }
-}
-
 // MARK: - Configuration View
 
 struct ConfigurationView: View {
@@ -113,6 +18,10 @@ struct ConfigurationView: View {
     @State private var showHelp = false
     @State private var showSupport = false
     @State private var showPremium = false
+    @State private var showWhatsNew = false
+    @State private var showFeatureTour = false
+    @State private var showPSKDashboard = false
+    @ObservedObject private var badgeStore = SettingsNewBadgeStore.shared
     /// Feature whose locked row opened the paywall, for analytics attribution.
     @State private var paywallFeature: PremiumFeature?
     @State private var searchText = ""
@@ -120,6 +29,13 @@ struct ConfigurationView: View {
     @State private var macSelection: SettingsDestination = .station
 
     private var isMacLayout: Bool { RunningPlatform.isMac }
+
+    /// Flag `settingsDiscoverability`.
+    private var isDiscoverable: Bool { flags.isEnabled(.settingsDiscoverability) }
+
+    private var catalog: SettingsCatalog {
+        SettingsCatalog(isDiscoverabilityEnabled: isDiscoverable)
+    }
 
     var body: some View {
         Group {
@@ -160,6 +76,17 @@ struct ConfigurationView: View {
             // The paywall brings its own navigation bar and close button.
             PremiumPaywallView(source: paywallFeature.map(PaywallSource.feature) ?? .screen("configuration"))
         }
+        .sheet(isPresented: $showWhatsNew) {
+            WhatsNewView()
+                .trackScreen(.whatsNew)
+        }
+        .sheet(isPresented: $showFeatureTour) {
+            FeatureTourView()
+        }
+        .sheet(isPresented: $showPSKDashboard) {
+            PSKReporterDashboardView(source: .settings)
+                .environmentObject(viewModel)
+        }
         .sheet(isPresented: $showHelp) {
             SafariView(url: URL(string: "https://ftham.turrion.dev/#getting-started")!)
                 .ignoresSafeArea()
@@ -184,6 +111,11 @@ struct ConfigurationView: View {
         }
         .listStyle(.plain)
         .searchable(text: $searchText, prompt: "Search settings…")
+        .onChange(of: searchText) { text in
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            SettingsAnalytics.recordSearch()
+            SettingsListTip.searchUsed()
+        }
     }
 
     /// Highlights the row of the screen shown on the right, on a Mac.
@@ -200,13 +132,23 @@ struct ConfigurationView: View {
                 accountRow
             }
 
+            if isDiscoverable {
+                Section {
+                    SettingsListTip(hasNewRows: !shownBadges.isEmpty)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
+
             // Sections are laid out one by one rather than through a
             // ForEach over `groups`: a List with a ForEach of Sections jumps
             // to the bottom when a flag flips and a row disappears.
-            section(for: radioGroup)
-            section(for: operatingGroup)
+            section(for: catalog.radioGroup)
+            section(for: catalog.operatingGroup) {
+                whoHearsMeRow
+            }
             #if canImport(FTHamPremium)
-            section(for: logbookGroup)
+            section(for: catalog.logbookGroup)
             #endif
 
             if !premiumManager.isPremiumUnlocked {
@@ -221,7 +163,27 @@ struct ConfigurationView: View {
                     ExternalActionRow(title: "Getting Started", systemImage: "book")
                 }
 
-                row(for: tutorialsItem)
+                if isDiscoverable {
+                    if AppVersionManager.shared.whatsNewContent != nil {
+                        Button {
+                            SettingsAnalytics.recordOpened("whats_new")
+                            showWhatsNew = true
+                        } label: {
+                            Label("What's New", systemImage: "sparkles")
+                        }
+                        .accessibilityIdentifier("button_whatsNew")
+                    }
+
+                    Button {
+                        SettingsAnalytics.recordOpened("feature_tour")
+                        showFeatureTour = true
+                    } label: {
+                        Label("onb_feature_tour", systemImage: "rectangle.stack")
+                    }
+                    .accessibilityIdentifier("button_featureTour")
+                }
+
+                row(for: catalog.tutorialsItem)
 
                 Button {
                     if let url = URL(string: "mailto:ftham@turrion.dev?subject=FT8%20Ham%20App%20Feedback") {
@@ -244,7 +206,7 @@ struct ConfigurationView: View {
 
             // MARK: About
             Section {
-                row(for: legalItem)
+                row(for: catalog.legalItem)
             } header: {
                 Text("About")
             } footer: {
@@ -253,7 +215,7 @@ struct ConfigurationView: View {
 
             #if DEBUG
             Section {
-                row(for: debugItem)
+                row(for: catalog.debugItem)
             } header: {
                 Text("Debug")
             }
@@ -316,7 +278,18 @@ struct ConfigurationView: View {
                 paywallFeature = nil
                 showPremium = true
             } label: {
-                Label("Become Premium", systemImage: "star")
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Become Premium")
+                        if isDiscoverable {
+                            Text("CAT control, PSK Reporter, logbook sync and more")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: "star")
+                }
             }
             .accessibilityIdentifier("button_become_premium")
         } header: {
@@ -329,24 +302,46 @@ struct ConfigurationView: View {
     /// A locked row for gated features, a navigation link otherwise. The
     /// subtitle names the row's group in search results.
     @ViewBuilder
-    private func row(for item: SettingsItem, subtitle: String? = nil) -> some View {
+    private func row(
+        for item: SettingsItem,
+        title: String? = nil,
+        subtitle: String? = nil,
+        onOpen: (() -> Void)? = nil
+    ) -> some View {
         if let feature = item.premiumFeature, !premiumManager.isPremiumUnlocked {
-            PremiumLockedRow(feature: feature, title: item.title, systemImage: item.systemImage) {
+            PremiumLockedRow(feature: feature, title: title ?? item.title, systemImage: item.systemImage) {
+                onOpen?()
                 presentPaywall(for: feature)
             }
         } else {
-            settingsLink(to: item.destination) {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                        if let subtitle {
-                            Text(subtitle)
-                                .font(.caption)
+            settingsLink(to: item.destination, onOpen: onOpen) {
+                HStack {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(title ?? item.title)
+                            if let subtitle {
+                                Text(subtitle)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } icon: {
+                        Image(systemName: item.systemImage)
+                    }
+                    // Search rows keep their two lines only: the summary and
+                    // badge belong to the list.
+                    if subtitle == nil && isDiscoverable {
+                        Spacer(minLength: 8)
+                        if let badge = newBadge(for: item.destination) {
+                            SettingsNewBadgeLabel()
+                                .accessibilityIdentifier("badge_new_\(badge.rawValue)")
+                        }
+                        if let summary = SettingsRowSummary.text(for: item.destination, snapshot: rowSnapshot) {
+                            Text(summary)
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
-                } icon: {
-                    Image(systemName: item.systemImage)
                 }
             }
             .listRowBackground(macRowBackground(item.destination))
@@ -358,10 +353,13 @@ struct ConfigurationView: View {
     @ViewBuilder
     private func settingsLink<Label: View>(
         to destination: SettingsDestination,
+        onOpen: (() -> Void)? = nil,
         @ViewBuilder label: () -> Label
     ) -> some View {
         if isMacLayout {
             Button {
+                onOpen?()
+                markBadgeSeen(for: destination)
                 macSelection = destination
             } label: {
                 label()
@@ -373,6 +371,10 @@ struct ConfigurationView: View {
             NavigationLink {
                 self.destination(for: destination)
                     .trackScreen(destination.analyticsScreen)
+                    .onAppear {
+                        onOpen?()
+                        markBadgeSeen(for: destination)
+                    }
             } label: {
                 label()
             }
@@ -384,11 +386,15 @@ struct ConfigurationView: View {
         showPremium = true
     }
 
-    private func section(for group: SettingsGroup) -> some View {
+    private func section<Extra: View>(
+        for group: SettingsGroup,
+        @ViewBuilder extra: () -> Extra = { EmptyView() }
+    ) -> some View {
         Section {
             ForEach(visibleItems(in: group)) { item in
                 row(for: item)
             }
+            extra()
         } header: {
             Text(group.title)
         }
@@ -398,6 +404,84 @@ struct ConfigurationView: View {
         group.items.filter { item in
             item.flag.map { flags.isEnabled($0) } ?? true
         }
+    }
+
+    /// The PSK Reporter dashboard, one tap from the list for Premium
+    /// operators instead of a button at the bottom of PSK Reporter.
+    @ViewBuilder
+    private var whoHearsMeRow: some View {
+        if isDiscoverable
+            && flags.isEnabled(.enablePSKReporterDashboard)
+            && premiumManager.isPremiumUnlocked {
+            Button {
+                if badgeStore.markSeen(.whoHearsMe, isPremium: true, isEnabled: flags.isEnabled) {
+                    SettingsAnalytics.recordNewBadgeOpened(.whoHearsMe)
+                }
+                refreshNewRowsTip()
+                SettingsAnalytics.recordOpened("who_hears_me")
+                showPSKDashboard = true
+            } label: {
+                HStack {
+                    Label("Who hears me", systemImage: "chart.bar.doc.horizontal")
+                    Spacer(minLength: 8)
+                    if isBadgeShown(.whoHearsMe) {
+                        SettingsNewBadgeLabel()
+                    }
+                }
+            }
+            .accessibilityIdentifier("row_whoHearsMe")
+        }
+    }
+
+    // MARK: - "New" badges
+
+    private var shownBadges: [SettingsNewBadge] {
+        badgeStore.shownBadges(isPremium: premiumManager.isPremiumUnlocked, isEnabled: flags.isEnabled)
+    }
+
+    private func isBadgeShown(_ badge: SettingsNewBadge) -> Bool {
+        badgeStore.isShown(badge, isPremium: premiumManager.isPremiumUnlocked, isEnabled: flags.isEnabled)
+    }
+
+    private func newBadge(for destination: SettingsDestination) -> SettingsNewBadge? {
+        SettingsNewBadge.allCases.first { $0.destination == destination && isBadgeShown($0) }
+    }
+
+    private func markBadgeSeen(for destination: SettingsDestination) {
+        guard let badge = SettingsNewBadge.allCases.first(where: { $0.destination == destination }) else { return }
+        if badgeStore.markSeen(badge, isPremium: premiumManager.isPremiumUnlocked, isEnabled: flags.isEnabled) {
+            SettingsAnalytics.recordNewBadgeOpened(badge)
+        }
+        refreshNewRowsTip()
+    }
+
+    private func refreshNewRowsTip() {
+        if shownBadges.isEmpty { SettingsListTip.newRowsSeen() }
+    }
+
+    // MARK: - Row summaries
+
+    private var rowSnapshot: SettingsRowSnapshot {
+        let band = viewModel.effectiveBand
+        let automation = [
+            viewModel.autoRXAtStart,
+            viewModel.autoCQReplyEnabled,
+            viewModel.autoSequencingEnabled,
+            viewModel.autoQSOLogging,
+            viewModel.holdTXFrequency,
+        ]
+        let watchesStations = !viewModel.watchedCallsignsStorage
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return SettingsRowSnapshot(
+            isFT4: viewModel.isFT4,
+            band: band == .custom || band == .unknown ? nil : band.rawValue,
+            automationTogglesOn: automation.filter { $0 }.count,
+            alertsOn: viewModel.callAlertSound || viewModel.callAlertHaptic
+                || viewModel.callAlertNotification
+                || (watchesStations && viewModel.watchAlertEnabled),
+            pskReporterOn: viewModel.pskReporterEnabled,
+            wsjtxUDPOn: viewModel.wsjtxUDPEnabled
+        )
     }
 
     // MARK: - Search Results
@@ -414,7 +498,9 @@ struct ConfigurationView: View {
         } else {
             Section("Results") {
                 ForEach(filteredItems) { match in
-                    row(for: match.item, subtitle: match.group)
+                    row(for: match.item, title: match.title, subtitle: match.subtitle) {
+                        SettingsAnalytics.recordSearchResultOpened(match)
+                    }
                 }
             }
             .padding(.horizontal)
@@ -422,154 +508,13 @@ struct ConfigurationView: View {
     }
 
     private var filteredItems: [SettingsSearchMatch] {
-        guard !searchText.isEmpty else { return [] }
-        let searchable = [SettingsGroup(title: String(localized: "Station"), items: [stationItem])] + groups + [
-            SettingsGroup(title: String(localized: "Help"), items: [tutorialsItem]),
-            SettingsGroup(title: String(localized: "About"), items: [legalItem]),
-        ]
-        return searchable.flatMap { group in
-            visibleItems(in: group)
-                .filter { $0.matches(searchText) }
-                .map { SettingsSearchMatch(item: $0, group: group.title) }
-        }
+        SettingsSearch.results(
+            for: searchText,
+            in: catalog.searchableGroups,
+            includeEntries: true,
+            isEnabled: flags.isEnabled
+        )
     }
-
-    // MARK: - Catalogue
-
-    /// The navigable groups, in display order. Locked premium rows stay in
-    /// the catalogue so they show up in search and lead to the paywall.
-    private var groups: [SettingsGroup] {
-        var result = [radioGroup, operatingGroup]
-        #if canImport(FTHamPremium)
-        result.append(logbookGroup)
-        #endif
-        return result
-    }
-
-    private var radioGroup: SettingsGroup {
-        var items: [SettingsItem] = [
-            .init(.radio,
-                  title: String(localized: "Mode & Band"),
-                  systemImage: "dial.low",
-                  keywords: ["radio", "band", "dial", "frequency", "mode", "ft8", "ft4",
-                             "cycle", "even", "odd", "clock", "time", "sync", "sntp"]),
-            .init(.audio,
-                  title: String(localized: "Audio"),
-                  systemImage: "waveform",
-                  keywords: ["audio", "offset", "tone", "gain", "rx gain", "input",
-                             "microphone", "tx output", "level", "vox", "volume", "db"]),
-        ]
-        #if canImport(FTHamPremium)
-        items += [
-            .init(.catControl,
-                  title: String(localized: "CAT Control"),
-                  systemImage: "dot.radiowaves.left.and.right",
-                  keywords: ["rig", "transceiver", "serial", "hamlib", "cat", "udp"],
-                  premium: .catControl),
-            .init(.bandHopping,
-                  title: String(localized: "Band Hopping"),
-                  systemImage: "arrow.triangle.2.circlepath",
-                  keywords: ["band", "hop", "rotate", "schedule", "cat"],
-                  premium: .bandHopping,
-                  flag: .enableBandHopping),
-        ]
-        #endif
-        return SettingsGroup(title: String(localized: "Radio"), items: items)
-    }
-
-    private var operatingGroup: SettingsGroup {
-        SettingsGroup(title: String(localized: "Operating"), items: [
-            .init(.automation,
-                  title: String(localized: "Behavior"),
-                  systemImage: "gearshape.2",
-                  keywords: ["auto rx", "cq", "reply", "auto-sequence", "sequence",
-                             "retries", "pile-up", "pileup", "logging", "hold tx",
-                             "transmit", "automation", "automatic"]),
-            .init(.display,
-                  title: String(localized: "Display"),
-                  systemImage: "rectangle.3.group",
-                  keywords: ["view mode", "list", "highlight", "badges", "new grid",
-                             "dxcc", "gesture", "double tap", "appearance", "interface"]),
-            .init(.waterfall,
-                  title: String(localized: "Waterfall"),
-                  systemImage: "waveform",
-                  keywords: ["waterfall", "spectrum", "palette", "color", "colour",
-                             "gain", "zero", "level", "flatten", "noise"]),
-            .init(.reporting,
-                  title: ReportingSettingsView.localizedTitle,
-                  systemImage: "dot.radiowaves.up.forward",
-                  keywords: ["psk", "pskreporter", "reporting", "spots", "map", "online",
-                             "presence", "community"],
-                  premium: .pskReporter),
-            .init(.wsjtxUDP,
-                  title: WSJTXUDPSettingsView.localizedTitle,
-                  systemImage: "point.3.connected.trianglepath.dotted",
-                  keywords: ["wsjt", "wsjt-x", "udp", "gridtracker", "jtalert", "log4om",
-                             "macloggerdx", "rumlog", "n1mm", "logger", "network"],
-                  flag: .enableWSJTXUDP),
-        ])
-    }
-
-    #if canImport(FTHamPremium)
-    private var logbookGroup: SettingsGroup {
-        SettingsGroup(title: String(localized: "Logbook"), items: [
-            .init(.iCloudSync,
-                  title: String(localized: "iCloud Sync"),
-                  systemImage: "icloud",
-                  keywords: ["icloud", "sync", "backup", "devices", "cloudkit"],
-                  premium: .iCloudSync,
-                  flag: .enableICloudSync),
-            .init(.qrzLogbook,
-                  title: String(localized: "QRZ Logbook"),
-                  systemImage: "network",
-                  keywords: ["qrz", "logbook", "xml", "upload", "log"],
-                  premium: .qrzLogbook),
-            .init(.loTW,
-                  title: String(localized: "LoTW"),
-                  systemImage: "checkmark.seal",
-                  keywords: ["lotw", "arrl", "certificate", "award"],
-                  premium: .lotwSync),
-            .init(.eQSL,
-                  title: String(localized: "eQSL"),
-                  systemImage: "envelope.badge.shield.half.filled",
-                  keywords: ["eqsl", "digital", "qsl", "card"],
-                  premium: .eqslSync),
-        ])
-    }
-    #endif
-
-    /// Reached through the account row rather than a list row, but still
-    /// offered by search.
-    private var stationItem: SettingsItem {
-        .init(.station,
-              title: String(localized: "Station"),
-              systemImage: "antenna.radiowaves.left.and.right",
-              keywords: ["callsign", "grid", "locator", "gps", "11 m", "cb",
-                         "swl", "free-text", "cq", "modifier", "pota", "sota"])
-    }
-
-    private var tutorialsItem: SettingsItem {
-        .init(.tutorials,
-              title: String(localized: "Tutorials"),
-              systemImage: "graduationcap",
-              keywords: ["onboarding", "help", "tips", "tutorial", "reset"])
-    }
-
-    private var legalItem: SettingsItem {
-        .init(.legal,
-              title: String(localized: "Legal & Licenses"),
-              systemImage: "hand.raised",
-              keywords: ["privacy", "license", "terms", "legal", "open source"])
-    }
-
-    #if DEBUG
-    private var debugItem: SettingsItem {
-        .init(.debug,
-              title: String(localized: "Debug"),
-              systemImage: "ladybug",
-              keywords: ["developer", "flags", "feature", "testing"])
-    }
-    #endif
 
     /// Bands with an FT8 dial frequency, as offered by the band-hop editor.
     static var bandHopBands: [String] {
@@ -590,9 +535,12 @@ struct ConfigurationView: View {
         case .audio:
             AudioSettingsView().padding(.horizontal)
         case .automation:
-            AutomationSettingsView().padding(.horizontal)
+            AutomationSettingsView(title: isDiscoverable ? "Automation" : "Behavior")
+                .padding(.horizontal)
         case .display:
-            DisplaySettingsView().padding(.horizontal)
+            DisplaySettingsView(includesAlerts: !isDiscoverable).padding(.horizontal)
+        case .alerts:
+            AlertsSettingsView().padding(.horizontal)
         case .waterfall:
             WaterfallSettingsView().padding(.horizontal)
         case .reporting:
@@ -657,6 +605,19 @@ struct ConfigurationView: View {
         .frame(maxWidth: .infinity)
         .multilineTextAlignment(.center)
         .padding(.top, 8)
+    }
+}
+
+/// The "New" capsule on a settings row added in this update.
+private struct SettingsNewBadgeLabel: View {
+    var body: some View {
+        Text("New")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.accentColor))
+            .accessibilityLabel(Text("New"))
     }
 }
 

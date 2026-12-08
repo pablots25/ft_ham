@@ -85,6 +85,17 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.settingsDiscoverability) },
+                    set: { flags.setOverride(.settingsDiscoverability, value: $0) }
+                )) {
+                    Label("Settings Discoverability", systemImage: "sparkle.magnifyingglass")
+                }
+
+                Button("Show Settings \"New\" Badges Again") {
+                    SettingsNewBadgeStore.shared.resetForTesting()
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
                     set: { flags.setOverride(.enableBandHopping, value: $0) }
                 )) {

@@ -152,9 +152,12 @@ struct QuickAutomationToggles: View {
 }
 
 struct AutomationSettingsView: View {
+    /// "Automation" with flag `settingsDiscoverability`.
+    var title: LocalizedStringKey = "Behavior"
+
     var body: some View {
         SettingsScrollContainer(
-            title: "Behavior",
+            title: title,
             alignment: .leading,
             spacing: 10,
             contentBottomPadding: 20,
