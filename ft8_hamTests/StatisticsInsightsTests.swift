@@ -186,7 +186,7 @@ final class StatsRecapTests: XCTestCase {
     @MainActor
     func test_periodLabel_addsBandModeAndStation() async {
         let entries = [qso(band: "20m"), qso(band: "40m")]
-        let vm = StatisticsDashboardViewModel(entries: entries)
+        let vm = StatisticsDashboardViewModel(entries: entries, filter: StatsFilter())
         vm.toggleBand("20m")
         vm.toggleMode("FT8")
         vm.setStationCallsign("EA4XX")

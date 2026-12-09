@@ -97,7 +97,11 @@ extension OperatingHistory {
         StatsOnAirSource(
             loadBuckets: { [self] in buckets().map { Self.statisticsBucket($0.bucket, day: $0.day) } },
             detailDays: Self.detailDays,
-            onDelete: { Task { await OperatingHistory.shared.deleteAll() } }
+            onDelete: { Task { await OperatingHistory.shared.deleteAll() } },
+            loadRecent: { since in
+                await OperatingHistory.shared.recentBuckets(since: since)
+                    .map { Self.statisticsBucket($0.bucket, day: $0.day) }
+            }
         )
     }
 

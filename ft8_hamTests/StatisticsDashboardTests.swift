@@ -193,7 +193,7 @@ final class StatsSelectionTests: XCTestCase {
 final class StatisticsDashboardViewModelTests: XCTestCase {
 
     func test_init_computesWholeLog() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         await vm.waitForCompute()
         XCTAssertEqual(vm.summary?.totalQSOs, Fixture.log.count)
         XCTAssertEqual(vm.filteredEntries.count, Fixture.log.count)
@@ -201,7 +201,7 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_toggleBand_recomputes_andTogglesBack() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.toggleBand("40m")
         await vm.waitForCompute()
         XCTAssertEqual(vm.summary?.totalQSOs, 3)
@@ -212,7 +212,7 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_rapidChanges_endOnTheLastFilter() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.toggleBand("40m")
         vm.toggleMode("FT4")
         vm.setPeriod(.last30Days)
@@ -225,7 +225,7 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_filterChange_clearsSelection() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         await vm.waitForCompute()
         vm.selection = .country("Japan")
         vm.toggleMode("FT8")
@@ -233,7 +233,7 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_applySelectionAsFilter_addsBandOnce() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.selection = .band("20m")
         vm.applySelectionAsFilter(.band("20m"))
         vm.applySelectionAsFilter(.band("20m"))
@@ -244,13 +244,13 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_applySelectionAsFilter_ignoresNonFilterableKinds() {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.applySelectionAsFilter(.country("Japan"))
         XCTAssertFalse(vm.filter.hasRefinements)
     }
 
     func test_clearRefinements_keepsPeriod() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.setPeriod(.last30Days)
         vm.toggleBand("20m")
         vm.setStationCallsign("EA4XX")
@@ -260,7 +260,7 @@ final class StatisticsDashboardViewModelTests: XCTestCase {
     }
 
     func test_drillDownRequest_usesFilteredLog() async {
-        let vm = StatisticsDashboardViewModel(entries: Fixture.log)
+        let vm = StatisticsDashboardViewModel(entries: Fixture.log, filter: StatsFilter())
         vm.toggleMode("FT8")
         await vm.waitForCompute()
         let request = vm.drillDownRequest(for: .callsign("K1AAA"), title: "K1AAA")

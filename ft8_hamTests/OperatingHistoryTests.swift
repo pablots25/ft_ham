@@ -101,6 +101,27 @@ final class OperatingHistoryTests: XCTestCase {
         XCTAssertTrue(bucket(history)?.stations.isEmpty ?? false)
     }
 
+    func test_recentBuckets_countOnlyWhatWasHeardSinceTheStart() async {
+        let history = makeHistory()
+        await history.waitUntilLoaded()
+        let start = clock
+        clock = start.addingTimeInterval(-3 * 3_600)
+        history.recordSlot([message("CQ K1ABC FN42"), message("CQ JA1XYZ PM95")], band: "20m", mode: "FT8", myGrid: "")
+        clock = start.addingTimeInterval(-26 * 3_600) // the day before, UTC
+        history.recordSlot([message("CQ VK2AA QF56")], band: "40m", mode: "FT8", myGrid: "")
+        clock = start
+        history.recordSlot([message("CQ K1ABC FN42")], band: "20m", mode: "FT8", myGrid: "")
+        await history.waitForWrites()
+
+        let lastHour = await history.recentBuckets(since: start.addingTimeInterval(-3_600))
+        XCTAssertEqual(lastHour.map(\.bucket.decodes), [1])
+        XCTAssertEqual(lastHour.first?.bucket.stations.keys.sorted(), ["K1ABC"])
+
+        let lastDay = await history.recentBuckets(since: start.addingTimeInterval(-27 * 3_600))
+        XCTAssertEqual(lastDay.map(\.bucket.decodes).reduce(0, +), 4, "Crosses into the previous UTC day")
+        XCTAssertEqual(lastDay.count, 2)
+    }
+
     func test_recordTransmission_countsCQs() async {
         let history = makeHistory()
         await history.waitUntilLoaded()

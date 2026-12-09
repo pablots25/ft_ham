@@ -162,7 +162,7 @@ final class StatisticsMapViewModelTests: XCTestCase {
                           mode: "FT4", band: "40m", rstSent: "", rstRcvd: "", stationCallsign: nil,
                           cqModifier: nil, mySigInfo: nil, country: nil, flag: nil),
         ]
-        let vm = StatisticsDashboardViewModel(entries: entries, myGrid: "IN80")
+        let vm = StatisticsDashboardViewModel(entries: entries, myGrid: "IN80", filter: StatsFilter())
         await vm.waitForCompute()
         XCTAssertEqual(Set(vm.mapData.squares.map(\.locator)), ["JN11", "FN31"])
 
