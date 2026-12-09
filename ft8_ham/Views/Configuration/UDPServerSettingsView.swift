@@ -67,7 +67,7 @@ private struct UDPServerSettingsContent: View {
 
             Button("Apply", action: apply)
                 .disabled(!hasChanges)
-                .accessibilityIdentifier("button_wsjtxUDPApply")
+                .accessibilityIdentifier("button_udpServerApply")
         }
         .onAppear {
             host = viewModel.udpServerHost
