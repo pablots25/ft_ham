@@ -11,21 +11,31 @@ import XCTest
 
 final class AppStatusBarTextTests: XCTestCase {
 
-    // MARK: - Band chip
+    // MARK: - Band and mode menus
 
-    func testBandLabel_showsBandAndMode() {
-        XCTAssertEqual(AppStatusBarText.bandLabel(band: .band20m, isFT4: false, customDialHz: 0), "20m · FT8")
-        XCTAssertEqual(AppStatusBarText.bandLabel(band: .band40m, isFT4: true, customDialHz: 0), "40m · FT4")
+    func testBandLabel_showsTheBandOnly() {
+        XCTAssertEqual(AppStatusBarText.bandLabel(band: .band20m, customDialHz: 0), "20m")
+        XCTAssertEqual(AppStatusBarText.bandLabel(band: .band70cm, customDialHz: 0), "70cm")
     }
 
     func testBandLabel_customBandShowsTheDialFrequency() {
-        let label = AppStatusBarText.bandLabel(band: .custom, isFT4: false, customDialHz: 14_074_000)
-        XCTAssertEqual(label, "14.074 MHz · FT8")
+        let label = AppStatusBarText.bandLabel(band: .custom, customDialHz: 14_074_000)
+        XCTAssertEqual(label, "14.074 MHz")
     }
 
     func testBandLabel_customBandWithABadFrequencyDoesNotShowNaN() {
-        let label = AppStatusBarText.bandLabel(band: .custom, isFT4: false, customDialHz: .nan)
+        let label = AppStatusBarText.bandLabel(band: .custom, customDialHz: .nan)
         XCTAssertFalse(label.contains("nan"), label)
+    }
+
+    func testModeName() {
+        XCTAssertEqual(AppStatusBarText.modeName(isFT4: false), "FT8")
+        XCTAssertEqual(AppStatusBarText.modeName(isFT4: true), "FT4")
+    }
+
+    func testModeMenuTitle_showsTheSlotLength() {
+        XCTAssertEqual(AppStatusBarText.modeMenuTitle(isFT4: false), "FT8  15 s")
+        XCTAssertEqual(AppStatusBarText.modeMenuTitle(isFT4: true), "FT4  7.5 s")
     }
 
     // MARK: - Band menu

@@ -541,6 +541,41 @@
         }
       }
     },
+    "Change mode" : {
+      "comment" : "Tooltip and VoiceOver label of the mode menu in the status bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modus wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar modo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de mode"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia modo"
+          }
+        }
+      }
+    },
     "Change band" : {
       "comment" : "Tooltip and accessibility label of the band chip in the status bar.",
       "extractionState" : "manual",
