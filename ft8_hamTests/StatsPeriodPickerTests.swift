@@ -105,6 +105,49 @@ final class StatsPeriodPickerTests: XCTestCase {
         XCTAssertEqual(asked.count, 1)
     }
 
+    func test_bandAndModeMenus_showWithASingleValue() {
+        let qso = StatisticsQSO(id: UUID(), callsign: "A", grid: "", date: Date(), frequencyHz: nil,
+                                mode: "FT8", band: "20m", rstSent: "", rstRcvd: "", stationCallsign: nil,
+                                cqModifier: nil, mySigInfo: nil, country: nil, flag: nil)
+        let vm = StatisticsDashboardViewModel(entries: [qso])
+        XCTAssertTrue(vm.showsBandFilter)
+        XCTAssertTrue(vm.showsModeFilter, "Only FT8 in the log still shows the Mode menu")
+
+        let empty = StatisticsDashboardViewModel(entries: [])
+        XCTAssertFalse(empty.showsBandFilter)
+        XCTAssertFalse(empty.showsModeFilter)
+    }
+
+    // MARK: - QSOs and On Air apart
+
+    func test_sections_splitQSOTabsFromOnAir() {
+        let source = StatsOnAirSource(loadBuckets: { [] })
+        let vm = StatisticsDashboardViewModel(entries: [], onAir: source)
+        XCTAssertTrue(vm.showsSectionPicker)
+        XCTAssertEqual(vm.qsoTabs, [.overview, .map, .bandsAndTime, .dx], "On Air is not a QSO tab")
+
+        vm.selectedTab = .dx
+        XCTAssertEqual(vm.section, .qsos)
+        vm.selection = .band("20m")
+        vm.selectSection(.onAir)
+        XCTAssertEqual(vm.selectedTab, .onAir)
+        XCTAssertEqual(vm.section, .onAir)
+        XCTAssertNil(vm.selection)
+
+        vm.selectSection(.qsos)
+        XCTAssertEqual(vm.selectedTab, .dx, "Back to the last QSO tab")
+    }
+
+    func test_sectionPicker_hiddenWithoutHistory() {
+        let vm = StatisticsDashboardViewModel(entries: [])
+        XCTAssertFalse(vm.showsSectionPicker)
+        XCTAssertEqual(vm.section, .qsos)
+    }
+
+    func test_sectionRawValues_matchTheTabAnalytics() {
+        XCTAssertEqual(StatsSection.onAir.rawValue, StatsTab.onAir.rawValue)
+    }
+
     func test_periodSelection_reusesThePeriodEvent() {
         let logger = MockAnalyticsLogger()
         let suite = "StatsPeriodPickerTests"
