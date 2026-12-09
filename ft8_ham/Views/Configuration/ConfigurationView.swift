@@ -480,7 +480,7 @@ struct ConfigurationView: View {
                 || viewModel.callAlertNotification
                 || (watchesStations && viewModel.watchAlertEnabled),
             pskReporterOn: viewModel.pskReporterEnabled,
-            wsjtxUDPOn: viewModel.wsjtxUDPEnabled
+            udpServerOn: viewModel.udpServerEnabled
         )
     }
 
@@ -545,8 +545,8 @@ struct ConfigurationView: View {
             WaterfallSettingsView().padding(.horizontal)
         case .reporting:
             ReportingSettingsView().padding(.horizontal)
-        case .wsjtxUDP:
-            WSJTXUDPSettingsView().padding(.horizontal)
+        case .udpServer:
+            UDPServerSettingsView().padding(.horizontal)
         #if canImport(FTHamPremium)
         case .catControl:
             CatSettingsView(initialFrequencyMHz: viewModel.catDialFrequencyMHz)

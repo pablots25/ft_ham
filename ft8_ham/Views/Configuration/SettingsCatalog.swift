@@ -13,7 +13,7 @@ import Foundation
 /// action (help links, the paywall, sheets) are not destinations; they are
 /// laid out by hand in `ConfigurationView`.
 enum SettingsDestination: String, Hashable, CaseIterable {
-    case station, radio, audio, automation, display, alerts, waterfall, reporting, wsjtxUDP
+    case station, radio, audio, automation, display, alerts, waterfall, reporting, udpServer
     #if canImport(FTHamPremium)
     case catControl, bandHopping, qrzLogbook, loTW, eQSL, iCloudSync
     #endif
@@ -34,7 +34,7 @@ enum SettingsDestination: String, Hashable, CaseIterable {
         case .alerts: return .settingsAlerts
         case .waterfall: return .settingsWaterfall
         case .reporting: return .settingsReporting
-        case .wsjtxUDP: return .settingsWSJTXUDP
+        case .udpServer: return .settingsUDPServer
         #if canImport(FTHamPremium)
         case .catControl: return .settingsCATControl
         case .bandHopping: return .settingsBandHopping
@@ -304,7 +304,7 @@ struct SettingsCatalog {
                                keywords: alertKeywords,
                                entries: alertEntries))
         }
-        items += [waterfallItem, reportingItem, wsjtxUDPItem]
+        items += [waterfallItem, reportingItem, udpServerItem]
         return SettingsGroup(title: String(localized: "Operating"), items: items)
     }
 
@@ -344,16 +344,16 @@ struct SettingsCatalog {
         ]
     }
 
-    private var wsjtxUDPItem: SettingsItem {
-        .init(.wsjtxUDP,
-              title: WSJTXUDPSettingsView.localizedTitle,
+    private var udpServerItem: SettingsItem {
+        .init(.udpServer,
+              title: UDPServerSettingsView.localizedTitle,
               systemImage: "point.3.connected.trianglepath.dotted",
               keywords: ["wsjt", "wsjt-x", "udp", "gridtracker", "jtalert", "log4om",
                          "macloggerdx", "rumlog", "n1mm", "logger", "network"],
               entries: [
-                  .init(String(localized: "Send to WSJT-X apps"), keywords: ["udp", "logger"]),
+                  .init(String(localized: "Send to loggers and apps"), keywords: ["udp", "logger"]),
               ],
-              flag: .enableWSJTXUDP)
+              flag: .enableUDPServer)
     }
 
     /// With its own Alerts row the alert terms leave Display.
@@ -478,7 +478,7 @@ struct SettingsRowSnapshot {
     var automationTogglesOn = 0
     var alertsOn = false
     var pskReporterOn = false
-    var wsjtxUDPOn = false
+    var udpServerOn = false
 }
 
 enum SettingsRowSummary {
@@ -496,8 +496,8 @@ enum SettingsRowSummary {
             return onOff(snapshot.alertsOn)
         case .reporting:
             return onOff(snapshot.pskReporterOn)
-        case .wsjtxUDP:
-            return onOff(snapshot.wsjtxUDPOn)
+        case .udpServer:
+            return onOff(snapshot.udpServerOn)
         default:
             return nil
         }
@@ -515,13 +515,13 @@ enum SettingsRowSummary {
 /// new to them.
 enum SettingsNewBadge: String, CaseIterable {
     case alerts
-    case wsjtxUDP = "wsjtx_udp"
+    case udpServer = "udp_server"
     case whoHearsMe = "who_hears_me"
 
     /// The version that brought the row.
     var introducedIn: String {
         switch self {
-        case .alerts, .wsjtxUDP, .whoHearsMe: return "1.3.4"
+        case .alerts, .udpServer, .whoHearsMe: return "1.3.4"
         }
     }
 
@@ -529,7 +529,7 @@ enum SettingsNewBadge: String, CaseIterable {
     var flags: [FeatureFlag] {
         switch self {
         case .alerts: return [.settingsDiscoverability]
-        case .wsjtxUDP: return [.settingsDiscoverability, .enableWSJTXUDP]
+        case .udpServer: return [.settingsDiscoverability, .enableUDPServer]
         case .whoHearsMe: return [.settingsDiscoverability, .enablePSKReporterDashboard]
         }
     }
@@ -540,7 +540,7 @@ enum SettingsNewBadge: String, CaseIterable {
     var destination: SettingsDestination? {
         switch self {
         case .alerts: return .alerts
-        case .wsjtxUDP: return .wsjtxUDP
+        case .udpServer: return .udpServer
         case .whoHearsMe: return nil
         }
     }

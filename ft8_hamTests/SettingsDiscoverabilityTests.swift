@@ -81,7 +81,7 @@ final class SettingsDiscoverabilityTests: XCTestCase {
 
     func test_flagGatedScreen_isHiddenWithItsControls() {
         let results = search("WSJT-X", discoverable: true, isEnabled: allFlagsOff)
-        XCTAssertFalse(results.contains { $0.item.destination == .wsjtxUDP })
+        XCTAssertFalse(results.contains { $0.item.destination == .udpServer })
     }
 
     func test_withoutEntries_onlyScreensAreReturned() {
@@ -142,16 +142,16 @@ final class SettingsDiscoverabilityTests: XCTestCase {
         XCTAssertEqual(SettingsRowSummary.text(for: .automation, snapshot: snapshot), "Off")
         XCTAssertEqual(SettingsRowSummary.text(for: .alerts, snapshot: snapshot), "Off")
         XCTAssertEqual(SettingsRowSummary.text(for: .reporting, snapshot: snapshot), "Off")
-        XCTAssertEqual(SettingsRowSummary.text(for: .wsjtxUDP, snapshot: snapshot), "Off")
+        XCTAssertEqual(SettingsRowSummary.text(for: .udpServer, snapshot: snapshot), "Off")
 
         snapshot.automationTogglesOn = 3
         snapshot.alertsOn = true
         snapshot.pskReporterOn = true
-        snapshot.wsjtxUDPOn = true
+        snapshot.udpServerOn = true
         XCTAssertEqual(SettingsRowSummary.text(for: .automation, snapshot: snapshot), "3 on")
         XCTAssertEqual(SettingsRowSummary.text(for: .alerts, snapshot: snapshot), "On")
         XCTAssertEqual(SettingsRowSummary.text(for: .reporting, snapshot: snapshot), "On")
-        XCTAssertEqual(SettingsRowSummary.text(for: .wsjtxUDP, snapshot: snapshot), "On")
+        XCTAssertEqual(SettingsRowSummary.text(for: .udpServer, snapshot: snapshot), "On")
     }
 
     func test_screensWithoutAState_haveNoSummary() {
@@ -184,13 +184,13 @@ final class SettingsDiscoverabilityTests: XCTestCase {
 
     func test_badge_hiddenOnceSeen() {
         XCTAssertFalse(SettingsNewBadgePolicy.isShown(
-            .wsjtxUDP, baselineVersion: "1.3.3", seen: ["wsjtx_udp"], isPremium: false, isEnabled: allFlagsOn))
+            .udpServer, baselineVersion: "1.3.3", seen: ["udp_server"], isPremium: false, isEnabled: allFlagsOn))
     }
 
     func test_badge_hiddenWhileAFlagIsOff() {
         XCTAssertFalse(SettingsNewBadgePolicy.isShown(
-            .wsjtxUDP, baselineVersion: "1.3.3", seen: [], isPremium: false,
-            isEnabled: { $0 != .enableWSJTXUDP }))
+            .udpServer, baselineVersion: "1.3.3", seen: [], isPremium: false,
+            isEnabled: { $0 != .enableUDPServer }))
         XCTAssertFalse(SettingsNewBadgePolicy.isShown(
             .alerts, baselineVersion: "1.3.3", seen: [], isPremium: false,
             isEnabled: { $0 != .settingsDiscoverability }))
@@ -216,7 +216,7 @@ final class SettingsDiscoverabilityTests: XCTestCase {
         defaults.set("1.3.3", forKey: AppVersionManager.Keys.lastSeenAppVersion)
         store.recordBaselineIfNeeded()
         XCTAssertEqual(store.baselineVersion, "1.3.3")
-        XCTAssertEqual(store.shownBadges(isPremium: false, isEnabled: allFlagsOn), [.alerts, .wsjtxUDP])
+        XCTAssertEqual(store.shownBadges(isPremium: false, isEnabled: allFlagsOn), [.alerts, .udpServer])
 
         // Later launches keep it, whatever What's New stores next.
         defaults.set("1.3.4", forKey: AppVersionManager.Keys.lastSeenAppVersion)
@@ -242,7 +242,7 @@ final class SettingsDiscoverabilityTests: XCTestCase {
 
         let reloaded = SettingsNewBadgeStore(defaults: defaults, currentVersion: { "1.3.4" })
         XCTAssertFalse(reloaded.isShown(.alerts, isPremium: false, isEnabled: allFlagsOn))
-        XCTAssertTrue(reloaded.isShown(.wsjtxUDP, isPremium: false, isEnabled: allFlagsOn))
+        XCTAssertTrue(reloaded.isShown(.udpServer, isPremium: false, isEnabled: allFlagsOn))
     }
 
     func test_store_resetForTesting_bringsBadgesBack() {
@@ -301,7 +301,7 @@ final class SettingsAnalyticsTests: XCTestCase {
         XCTAssertEqual(AnalyticsScreen.settingsAlerts.rawValue, "settings_alerts")
         XCTAssertEqual(SettingsDestination.alerts.analyticsScreen, .settingsAlerts)
         XCTAssertEqual(SettingsNewBadge.allCases.map(\.analyticsSource),
-                       ["new_badge_alerts", "new_badge_wsjtx_udp", "new_badge_who_hears_me"])
+                       ["new_badge_alerts", "new_badge_udp_server", "new_badge_who_hears_me"])
     }
 
     func test_search_isRecordedOncePerSession() {
@@ -328,9 +328,9 @@ final class SettingsAnalyticsTests: XCTestCase {
     }
 
     func test_newBadgeOpened() {
-        SettingsAnalytics.recordNewBadgeOpened(.wsjtxUDP, analytics: analytics)
+        SettingsAnalytics.recordNewBadgeOpened(.udpServer, analytics: analytics)
         XCTAssertEqual(actions.last?.string(AnalyticsParam.action), "opened")
-        XCTAssertEqual(actions.last?.string(AnalyticsParam.source), "new_badge_wsjtx_udp")
+        XCTAssertEqual(actions.last?.string(AnalyticsParam.source), "new_badge_udp_server")
     }
 
     func test_helpRowsAndTipActions() {

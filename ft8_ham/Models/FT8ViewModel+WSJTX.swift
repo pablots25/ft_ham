@@ -13,31 +13,31 @@ import Combine
 extension FT8ViewModel {
 
     /// The link runs when the operator turned it on and the
-    /// `enableWSJTXUDP` flag allows it.
-    var isWSJTXUDPActive: Bool {
-        wsjtxUDPEnabled && FeatureFlagManager.shared.isEnabled(.enableWSJTXUDP)
+    /// `enableUDPServer` flag allows it.
+    var isUDPServerActive: Bool {
+        udpServerEnabled && FeatureFlagManager.shared.isEnabled(.enableUDPServer)
     }
 
     /// Starts, restarts or stops the link from the current settings.
     @MainActor
-    func updateWSJTXUDPLink() {
+    func updateUDPServerLink() {
         let service = WSJTXUDPService.shared
-        guard isWSJTXUDPActive,
-              let port = UInt16(exactly: wsjtxUDPPort), port > 0 else {
+        guard isUDPServerActive,
+              let port = UInt16(exactly: udpServerPort), port > 0 else {
             service.stop()
             return
         }
         service.onCommand = { [weak self] command in
             self?.handleWSJTXCommand(command)
         }
-        service.start(host: wsjtxUDPHost, port: port)
+        service.start(host: udpServerHost, port: port)
         sendWSJTXStatus()
     }
 
     /// Called once from `init`.
     @MainActor
-    func setupWSJTXUDP() {
-        updateWSJTXUDPLink()
+    func setupUDPServer() {
+        updateUDPServerLink()
 
         // TX state, the station we work and the mode all show in the
         // client's status. Sent on change only (see `sendStatus`).
@@ -54,7 +54,7 @@ extension FT8ViewModel {
             .map { _ in () }
             .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.updateWSJTXUDPLink() }
+            .sink { [weak self] _ in self?.updateUDPServerLink() }
             .store(in: &cancellables)
     }
 
@@ -64,7 +64,7 @@ extension FT8ViewModel {
     /// separators are left out.
     @MainActor
     func sendWSJTXDecodes(_ messages: [FT8Message]) {
-        guard isWSJTXUDPActive else { return }
+        guard isUDPServerActive else { return }
         let service = WSJTXUDPService.shared
         for decode in Self.wsjtxDecodes(from: messages, isFT4: isFT4) {
             service.send(.decode(decode))
@@ -92,7 +92,7 @@ extension FT8ViewModel {
 
     @MainActor
     func sendWSJTXStatus() {
-        guard isWSJTXUDPActive else { return }
+        guard isUDPServerActive else { return }
         let mode = WSJTXProtocol.modeName(isFT4: isFT4)
         let snr = qsoManager.lastReceivedSNR
         let report = snr == Int.min ? "" : String(format: "%+03ld", snr)
@@ -120,12 +120,12 @@ extension FT8ViewModel {
     /// helpers such as GridTracker, and the ADIF record for loggers.
     @MainActor
     func sendWSJTXLoggedQSO(_ entry: LogEntry) {
-        guard isWSJTXUDPActive else { return }
+        guard isUDPServerActive else { return }
         let service = WSJTXUDPService.shared
         service.send(.qsoLogged(Self.wsjtxQSOLogged(from: entry, myCall: callsign, myGrid: locator)))
         let adif = LogSyncManager.shared.buildSingleEntryADIF(entry)
         service.send(.loggedADIF("<adif_ver:5>3.1.0\n<programid:6>FT Ham\n<EOH>\n" + adif))
-        UsageAnalytics.shared.recordWSJTXUDPCommand(.qsoLogged)
+        UsageAnalytics.shared.recordUDPServerCommand(.qsoLogged)
     }
 
     nonisolated static func wsjtxQSOLogged(from entry: LogEntry, myCall: String, myGrid: String) -> WSJTXQSOLogged {
@@ -165,10 +165,10 @@ extension FT8ViewModel {
             }
             appLogger.info("WSJT-X client asked to reply to \(message.callsign ?? "?")")
             reply(to: message)
-            UsageAnalytics.shared.recordWSJTXUDPCommand(.reply)
+            UsageAnalytics.shared.recordUDPServerCommand(.reply)
         case .haltTx(let autoTxOnly):
             appLogger.info("WSJT-X client asked to halt TX (auto TX only: \(autoTxOnly))")
-            UsageAnalytics.shared.recordWSJTXUDPCommand(autoTxOnly ? .haltAutoTX : .haltTX)
+            UsageAnalytics.shared.recordUDPServerCommand(autoTxOnly ? .haltAutoTX : .haltTX)
             if autoTxOnly {
                 if transmitLoopActive { toggleTransmit() }
             } else {

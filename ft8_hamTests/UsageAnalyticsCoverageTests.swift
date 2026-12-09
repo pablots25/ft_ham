@@ -186,7 +186,7 @@ final class UsageAnalyticsCoverageTests: XCTestCase {
     func test_settingsScreenNames_fitFirebaseRules() {
         let names: [AnalyticsScreen] = [
             .settingsStation, .settingsRadio, .settingsAudio, .settingsAutomation,
-            .settingsDisplay, .settingsWaterfall, .settingsReporting, .settingsWSJTXUDP, .settingsCATControl,
+            .settingsDisplay, .settingsWaterfall, .settingsReporting, .settingsUDPServer, .settingsCATControl,
             .settingsBandHopping, .settingsQRZ, .settingsLoTW, .settingsEQSL,
             .settingsICloudSync, .settingsTutorials, .settingsDebug, .settingsLegal
         ]
