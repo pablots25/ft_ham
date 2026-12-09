@@ -78,13 +78,17 @@ enum AnalyticsFeature: String, CaseIterable {
     case activation
     /// The Quick config sheet next to the TX message. Sections go in `source`.
     case quickConfig = "quick_config"
-    /// The WSJT-X UDP link to loggers and helpers on the network (flag
-    /// `enableWSJTXUDP`). What happened goes in `source`, see
-    /// `WSJTXUDPAnalyticsSource`. The address and port are never sent.
-    case wsjtxUDP = "wsjtx_udp"
+    /// The UDP server (WSJT-X UDP protocol) to loggers and helpers on the network (flag
+    /// `enableUDPServer`). What happened goes in `source`, see
+    /// `UDPServerAnalyticsSource`. The address and port are never sent.
+    case udpServer = "udp_server"
     /// The band and mode menus in the status bar. Which menu goes in
     /// `source`: "band" or "mode". See `StatusBarMenu`.
     case statusBar = "status_bar"
+    /// The Settings screen itself: search, "New" badges, Help rows and
+    /// tips (flag `settingsDiscoverability`). What was opened goes in
+    /// `source`, never the typed search text.
+    case settings
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -183,8 +187,8 @@ enum BackgroundRXSlotOutcome: String, CaseIterable {
     case short
 }
 
-/// The `source` of the `wsjtx_udp` actions.
-enum WSJTXUDPAnalyticsSource: String, CaseIterable {
+/// The `source` of the `udp_server` actions.
+enum UDPServerAnalyticsSource: String, CaseIterable {
     /// Switched on or off in Settings (`started` / `stopped`).
     case settings
     /// A client asked to answer a station and FT Ham did (`selected`).

@@ -141,7 +141,7 @@ final class WSJTXUDPService {
     }
 
     private func handle(command: WSJTXIncoming) {
-        UsageAnalytics.shared.recordWSJTXUDPClientHeard()
+        UsageAnalytics.shared.recordUDPServerClientHeard()
         switch command {
         case .heartbeat:
             sendHeartbeat()
@@ -154,7 +154,7 @@ final class WSJTXUDPService {
         switch state {
         case .failed(let error):
             logger.warning("WSJT-X UDP failed: \(error.localizedDescription)")
-            UsageAnalytics.shared.recordServiceError(.wsjtxUDP, action: "connect", errorCode: UsageErrorCode.network)
+            UsageAnalytics.shared.recordServiceError(.udpServer, action: "connect", errorCode: UsageErrorCode.network)
             // Try again with the same destination, e.g. after a network change.
             if wantsRunning, let endpoint {
                 isRunning = false

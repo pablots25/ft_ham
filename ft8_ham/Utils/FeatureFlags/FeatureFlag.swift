@@ -55,13 +55,17 @@ enum FeatureFlag: String, CaseIterable {
     case logbookStatsCard
     /// Network: send decodes, status and logged QSOs in the WSJT-X UDP
     /// format, for GridTracker, JTAlert and loggers.
-    case enableWSJTXUDP
+    case enableUDPServer
     /// Premium: offer PSK Reporter once to operators who never decided
     /// about it (see `PSKReporterOptInPrompt`).
     case pskReporterOptInPrompt
     /// Statistics: record what the station hears and sends (every operator)
     /// and show it in the "On Air" tab (Premium).
     case enableOperatingHistory
+    /// Settings discoverability: Alerts gets its own row, Behavior becomes
+    /// Automation, rows show their state and a "New" badge, Help lists
+    /// What's New and the feature tour, and TipKit tips point at settings.
+    case settingsDiscoverability
 
     var defaultValue: Bool {
         switch self {
@@ -87,7 +91,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableWSJTXUDP, .enableOperatingHistory:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer, .enableOperatingHistory, .settingsDiscoverability:
             #if DEBUG
             return true
             #else

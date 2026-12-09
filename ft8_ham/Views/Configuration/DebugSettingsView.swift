@@ -71,10 +71,10 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
-                    get: { flags.isEnabled(.enableWSJTXUDP) },
-                    set: { flags.setOverride(.enableWSJTXUDP, value: $0) }
+                    get: { flags.isEnabled(.enableUDPServer) },
+                    set: { flags.setOverride(.enableUDPServer, value: $0) }
                 )) {
-                    Label("WSJT-X UDP", systemImage: "point.3.connected.trianglepath.dotted")
+                    Label("UDP Server", systemImage: "point.3.connected.trianglepath.dotted")
                 }
 
                 Toggle(isOn: Binding(
@@ -89,6 +89,17 @@ struct DebugSettingsView: View {
                     set: { flags.setOverride(.pskReporterOptInPrompt, value: $0) }
                 )) {
                     Label("PSK Reporter Opt-In Prompt", systemImage: "antenna.radiowaves.left.and.right")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.settingsDiscoverability) },
+                    set: { flags.setOverride(.settingsDiscoverability, value: $0) }
+                )) {
+                    Label("Settings Discoverability", systemImage: "sparkle.magnifyingglass")
+                }
+
+                Button("Show Settings \"New\" Badges Again") {
+                    SettingsNewBadgeStore.shared.resetForTesting()
                 }
 
                 Toggle(isOn: Binding(

@@ -62,8 +62,8 @@ enum FeatureStateCollector {
         static let macDashboardShowsMap = "macDashboardShowsMap"
         /// `QuickConfigLayout.storageKey`
         static let quickConfigLayout = "quickConfigLayout"
-        /// `FT8ViewModel.wsjtxUDPEnabled`
-        static let wsjtxUDPEnabled = "wsjtxUDPEnabled"
+        /// `FT8ViewModel.udpServerEnabled`
+        static let udpServerEnabled = "udpServerEnabled"
     }
 
     /// The band the app is on, as `FT8ViewModel.effectiveBand` works it out.
@@ -165,8 +165,8 @@ enum FeatureStateCollector {
         }
 
         // Reported only while Settings shows it.
-        if context.isFlagEnabled(.enableWSJTXUDP) {
-            states[.wsjtxUDP] = onOff(bool(Keys.wsjtxUDPEnabled, default: false))
+        if context.isFlagEnabled(.enableUDPServer) {
+            states[.udpServer] = onOff(bool(Keys.udpServerEnabled, default: false))
         }
 
         // Both rollout groups report, so background decodes can be compared.

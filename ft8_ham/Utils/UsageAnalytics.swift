@@ -120,25 +120,25 @@ final class UsageAnalytics {
         recordActionOncePerSession(.band, .used, source: band.rawValue)
     }
 
-    // MARK: - WSJT-X UDP
+    // MARK: - UDP server
 
-    /// `wsjtx_udp` started or stopped from Settings.
-    func recordWSJTXUDPSwitched(on isOn: Bool) {
-        recordAction(.wsjtxUDP, isOn ? .started : .stopped, source: WSJTXUDPAnalyticsSource.settings.rawValue)
+    /// `udp_server` started or stopped from Settings.
+    func recordUDPServerSwitched(on isOn: Bool) {
+        recordAction(.udpServer, isOn ? .started : .stopped, source: UDPServerAnalyticsSource.settings.rawValue)
     }
 
-    /// `wsjtx_udp` / `connected` once a session, the first time a client
+    /// `udp_server` / `connected` once a session, the first time a client
     /// (GridTracker, JTAlert, a logger) sends anything back.
-    func recordWSJTXUDPClientHeard() {
-        recordActionOncePerSession(.wsjtxUDP, .connected)
+    func recordUDPServerClientHeard() {
+        recordActionOncePerSession(.udpServer, .connected)
     }
 
     /// A Reply or Halt Tx command FT Ham acted on.
-    func recordWSJTXUDPCommand(_ source: WSJTXUDPAnalyticsSource) {
+    func recordUDPServerCommand(_ source: UDPServerAnalyticsSource) {
         switch source {
-        case .reply: recordAction(.wsjtxUDP, .selected, source: source.rawValue)
-        case .haltTX, .haltAutoTX: recordAction(.wsjtxUDP, .stopped, source: source.rawValue)
-        case .qsoLogged: recordAction(.wsjtxUDP, .completed, source: source.rawValue)
+        case .reply: recordAction(.udpServer, .selected, source: source.rawValue)
+        case .haltTX, .haltAutoTX: recordAction(.udpServer, .stopped, source: source.rawValue)
+        case .qsoLogged: recordAction(.udpServer, .completed, source: source.rawValue)
         case .settings: break
         }
     }
