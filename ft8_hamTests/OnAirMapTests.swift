@@ -119,6 +119,23 @@ final class OnAirMapTests: XCTestCase {
         XCTAssertEqual(december.suffix(2).map(\.latitude), [85, 85])
     }
 
+    // Regression: one ring spanning -180...180 wrapped round the world and
+    // drew a dark wedge across Asia.
+    func test_nightStrips_areNarrowerThanHalfTheWorldAndCoverIt() {
+        let strips = StatsGreyline.nightStrips(at: utc(2027, 12, 9, 10))
+        XCTAssertEqual(strips.count, 12)
+        XCTAssertEqual(strips.first?.first?.longitude, -180)
+        XCTAssertEqual(strips.last?.suffix(2).first?.longitude, 180)
+        for (index, strip) in strips.enumerated() {
+            let longitudes = strip.map(\.longitude)
+            XCTAssertLessThan(longitudes.max()! - longitudes.min()!, 180, "Strip \(index) would wrap")
+            XCTAssertEqual(strip.suffix(2).map(\.latitude), [85, 85], "December: the north pole is dark")
+            if index > 0 {
+                XCTAssertEqual(strip.first?.longitude, strips[index - 1].suffix(2).first?.longitude, "Strips touch")
+            }
+        }
+    }
+
     func test_terminator_isNinetyDegreesFromTheSun() {
         let sun = StatsGreyline.subsolarPoint(at: utc(2027, 6, 21, 12))
         // On the sun's meridian the terminator sits 90° from the subsolar point.
@@ -138,8 +155,8 @@ final class OnAirMapTests: XCTestCase {
             date: Date(timeIntervalSince1970: 1_799_971_200)
         )
         let titles = overlays.compactMap { ($0 as? MKShape)?.title }
-        XCTAssertEqual(overlays.count, 5, "Night, two paths, two squares")
-        XCTAssertEqual(titles.first, StatsOnAirMapView.OverlayKind.night)
+        XCTAssertEqual(overlays.count, 12 + 4, "Twelve night strips, two paths, two squares")
+        XCTAssertEqual(titles.prefix(12).allSatisfy { $0 == StatsOnAirMapView.OverlayKind.night }, true)
         XCTAssertEqual(titles.filter { $0.hasPrefix("path:") }.sorted(), ["path:20m", "path:40m"])
         XCTAssertEqual(titles.filter { $0.hasPrefix("square:") }.sorted(), ["square:FN42", "square:PM95"])
         // MapKit's initializers return the base classes: the map must not rely on subclasses.
