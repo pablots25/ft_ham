@@ -163,6 +163,8 @@ struct ft8_hamApp: App {
                     MacWindowTitle.apply(viewModel.macWindowTitle)
                 }
                 .task {
+                    // Statistics reads the operating history from memory.
+                    OperatingHistory.shared.startIfNeeded()
 #if canImport(TipKit)
                     if #available(iOS 17.0, *) {
                         try? Tips.configure()

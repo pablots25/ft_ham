@@ -78,6 +78,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableOperatingHistory) },
+                    set: { flags.setOverride(.enableOperatingHistory, value: $0) }
+                )) {
+                    Label("Operating History", systemImage: "ear")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.pskReporterOptInPrompt) },
                     set: { flags.setOverride(.pskReporterOptInPrompt, value: $0) }
                 )) {

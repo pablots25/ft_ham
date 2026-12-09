@@ -306,6 +306,9 @@ extension FT8ViewModel {
             reportToPSKReporter(result.messages, tuning: tuning ?? currentTuning)
         }
 
+        // Operating history for Statistics (heard stations, time on the air).
+        recordOperatingSlot(result.messages, tuning: tuning ?? currentTuning)
+
         // WSJT-X UDP clients (GridTracker, JTAlert, loggers).
         sendWSJTXDecodes(result.messages)
     }

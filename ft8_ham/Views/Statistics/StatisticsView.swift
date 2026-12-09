@@ -39,6 +39,7 @@ struct StatisticsView: View {
             FTHamPremium.StatisticsDashboardView(
                 loadEntries: { [entries] in entries.map { $0.toStatisticsQSO() } },
                 myGrid: myGrid,
+                onAir: flags.isEnabled(.enableOperatingHistory) ? OperatingHistory.shared.statisticsSource() : nil,
                 onShowQSOs: { request in
                     drillDown = request
                     showDrillDown = true
@@ -87,6 +88,45 @@ enum StatisticsAnalytics {
         case .chartShared(let section):
             analytics.recordAction(.statistics, .shared, source: "chart_\(section)")
         }
+    }
+}
+
+extension OperatingHistory {
+    /// The history as the Statistics dashboard reads it.
+    func statisticsSource() -> StatsOnAirSource {
+        StatsOnAirSource(
+            loadBuckets: { [self] in buckets().map { Self.statisticsBucket($0.bucket, day: $0.day) } },
+            detailDays: Self.detailDays,
+            onDelete: { Task { await OperatingHistory.shared.deleteAll() } }
+        )
+    }
+
+    nonisolated static func statisticsBucket(_ bucket: OperatingBucket, day: Date) -> StatsOnAirBucket {
+        StatsOnAirBucket(
+            day: day,
+            band: bucket.band,
+            mode: bucket.mode,
+            rxSlots: bucket.rxSlots,
+            slotSeconds: bucket.slotSeconds,
+            decodes: bucket.decodes,
+            transmissions: bucket.transmissions,
+            cqCalls: bucket.cqCalls,
+            callsToMe: bucket.callsToMe,
+            decodesByHour: bucket.decodesByHour,
+            slotsByHour: bucket.slotsByHour,
+            stations: bucket.stations
+                .map { call, station in
+                    StatsHeardStation(
+                        callsign: call,
+                        decodes: station.decodes,
+                        bestSNR: station.bestSNR,
+                        grid: station.grid,
+                        distanceKm: station.distanceKm.map(Double.init),
+                        country: station.country
+                    )
+                }
+                .sorted { $0.callsign < $1.callsign }
+        )
     }
 }
 

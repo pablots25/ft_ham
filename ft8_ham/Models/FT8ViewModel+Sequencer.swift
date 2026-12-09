@@ -556,6 +556,7 @@ extension FT8ViewModel {
         )
         
         transmittedMessages.append(txMessage)
+        recordOperatingTransmission(txMessage, isFreeText: isFreeText)
         txLogger.info("Added to TX list: \(message)")
         
         // Clear isReadyForTX after successful TX preparation
