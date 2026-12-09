@@ -59,13 +59,14 @@ enum PSKReporterOptInPrompt {
 @MainActor
 enum PSKReporterOptInPromptAnalytics {
     /// The prompt appeared (`shown`).
-    static func shown(analytics: UsageAnalytics = .shared) {
-        analytics.recordAction(.pskReporter, .shown, source: PSKReporterOptInPrompt.analyticsSource)
+    static func shown(analytics: UsageAnalytics? = nil) {
+        (analytics ?? .shared).recordAction(.pskReporter, .shown, source: PSKReporterOptInPrompt.analyticsSource)
     }
 
     /// "Turn On" (`started`) or "Not now" (`declined`).
-    static func answered(turnedOn: Bool, analytics: UsageAnalytics = .shared) {
-        analytics.recordAction(
+    static func answered(turnedOn: Bool, analytics: UsageAnalytics? = nil) {
+        // A default of `.shared` would be read off the main actor.
+        (analytics ?? .shared).recordAction(
             .pskReporter,
             turnedOn ? .started : .declined,
             source: PSKReporterOptInPrompt.analyticsSource
