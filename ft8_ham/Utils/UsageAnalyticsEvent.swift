@@ -80,6 +80,9 @@ enum AnalyticsFeature: String, CaseIterable {
     /// `enableWSJTXUDP`). What happened goes in `source`, see
     /// `WSJTXUDPAnalyticsSource`. The address and port are never sent.
     case wsjtxUDP = "wsjtx_udp"
+    /// The band and mode menus in the status bar. Which menu goes in
+    /// `source`: "band" or "mode". See `StatusBarMenu`.
+    case statusBar = "status_bar"
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -123,6 +126,12 @@ enum FeatureStateTrigger: String {
 }
 
 /// The `action` parameter of `feature_action`.
+/// The status bar menu a pick came from (`feature_action` status_bar source).
+enum StatusBarMenu: String, CaseIterable {
+    case band
+    case mode
+}
+
 enum FeatureAction: String, CaseIterable {
     case opened
     case started

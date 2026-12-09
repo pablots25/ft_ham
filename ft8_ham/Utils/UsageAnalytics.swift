@@ -143,6 +143,15 @@ final class UsageAnalytics {
         }
     }
 
+    // MARK: - Status bar
+
+    /// Sends `feature_action` status_bar/selected when a band or mode is
+    /// picked from the status bar menus. The band itself is already counted
+    /// by `recordBandInUse`.
+    func recordStatusBarSelection(_ menu: StatusBarMenu) {
+        recordAction(.statusBar, .selected, source: menu.rawValue)
+    }
+
     // MARK: - Presence
 
     /// Remembers the most operators seen at once; sent by `flush()`.

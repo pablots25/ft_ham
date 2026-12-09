@@ -2,8 +2,8 @@
 //  AppStatusBar.swift
 //  ft_ham
 //
-//  The bar at the top of the app: the app name, the RX/TX state, band and
-//  mode (tap to change band), CAT, PSK Reporter, band hopping and the UTC
+//  The bar at the top of the app: the app name, the RX/TX state, the band
+//  and mode menus, CAT, PSK Reporter, band hopping and the UTC
 //  clock on one row, with the slot progress across the full width below.
 //  It replaces the per-platform headers that showed the name and the slot
 //  bar, and the state and clock that iPhone layouts repeated in each tab.
@@ -53,6 +53,7 @@ struct AppStatusBar<Progress: View>: View {
                 .font(.subheadline)
 
             BandStatusChip()
+            ModeStatusChip()
 
             SecondaryStatusChips(iconOnly: !density.showsChipText)
 
@@ -111,16 +112,23 @@ private struct SecondaryStatusChips: View {
     }
 }
 
-// MARK: - Band chip
+// MARK: - Band and mode menus
 
-/// "20m · FT8" (or the custom dial frequency). Tapping it opens a menu to
-/// change band; `selectedBand`'s setter already retunes the rig over CAT.
-/// While band hopping runs the bands are locked, with a button to stop it,
-/// so a manual pick is not overridden by the next hop without warning.
+/// "20m" (or the custom dial frequency). Tapping it opens a menu to change
+/// band; `selectedBand`'s setter already retunes the rig over CAT. While
+/// band hopping runs the bands are locked, with a button to stop it, so a
+/// manual pick is not overridden by the next hop without warning.
 struct BandStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
 
     private var isHopping: Bool { viewModel.bandHopState != .stopped }
+
+    private var label: String {
+        AppStatusBarText.bandLabel(
+            band: viewModel.selectedBand,
+            customDialHz: viewModel.customDialFrequencyHz
+        )
+    }
 
     private var bandSelection: Binding<FT8Message.Band> {
         Binding(
@@ -128,6 +136,7 @@ struct BandStatusChip: View {
             set: { newBand in
                 guard newBand != viewModel.selectedBand else { return }
                 viewModel.selectedBand = newBand
+                UsageAnalytics.shared.recordStatusBarSelection(.band)
             }
         )
     }
@@ -157,30 +166,70 @@ struct BandStatusChip: View {
             .pickerStyle(.inline)
             .disabled(isHopping)
         } label: {
-            HStack(spacing: 3) {
-                Text(verbatim: AppStatusBarText.bandLabel(
-                    band: viewModel.selectedBand,
-                    isFT4: viewModel.isFT4,
-                    customDialHz: viewModel.customDialFrequencyHz
-                ))
-                .font(.subheadline.monospacedDigit().weight(.medium))
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.semibold))
-            }
-            .foregroundStyle(Color.accentColor)
-            .fixedSize()
-            .contentShape(Rectangle())
+            StatusMenuLabel(text: label)
         }
         .menuIndicator(.hidden)
         .fixedSize()
         .help(String(localized: "Change band"))
         .accessibilityLabel(Text(String(localized: "Change band")))
-        .accessibilityValue(Text(verbatim: AppStatusBarText.bandLabel(
-            band: viewModel.selectedBand,
-            isFT4: viewModel.isFT4,
-            customDialHz: viewModel.customDialFrequencyHz
-        )))
+        .accessibilityValue(Text(verbatim: label))
         .accessibilityIdentifier("chip_band")
+    }
+}
+
+/// "FT8" or "FT4". Tapping it opens a menu to change mode; `isFT4`'s setter
+/// restarts a running sequencer on the new slot length and retunes the rig.
+struct ModeStatusChip: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+
+    private var label: String { AppStatusBarText.modeName(isFT4: viewModel.isFT4) }
+
+    private var modeSelection: Binding<Bool> {
+        Binding(
+            get: { viewModel.isFT4 },
+            set: { isFT4 in
+                guard isFT4 != viewModel.isFT4 else { return }
+                viewModel.isFT4 = isFT4
+                UsageAnalytics.shared.recordStatusBarSelection(.mode)
+            }
+        )
+    }
+
+    var body: some View {
+        Menu {
+            Picker(String(localized: "Mode"), selection: modeSelection) {
+                ForEach([false, true], id: \.self) { isFT4 in
+                    Text(verbatim: AppStatusBarText.modeMenuTitle(isFT4: isFT4))
+                        .tag(isFT4)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            StatusMenuLabel(text: label)
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(String(localized: "Change mode"))
+        .accessibilityLabel(Text(String(localized: "Change mode")))
+        .accessibilityValue(Text(verbatim: label))
+        .accessibilityIdentifier("chip_mode")
+    }
+}
+
+/// The band and mode menus' label: the value and a small chevron.
+private struct StatusMenuLabel: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Text(verbatim: text)
+                .font(.subheadline.monospacedDigit().weight(.medium))
+            Image(systemName: "chevron.down")
+                .font(.caption2.weight(.semibold))
+        }
+        .foregroundStyle(Color.accentColor)
+        .fixedSize()
+        .contentShape(Rectangle())
     }
 }
 
@@ -271,13 +320,14 @@ enum AppStatusBarText {
         isFT4 ? "FT4" : "FT8"
     }
 
-    /// "20m · FT8"; for the Custom band the dial frequency: "14.074 MHz · FT8".
-    static func bandLabel(band: FT8Message.Band, isFT4: Bool, customDialHz: Double) -> String {
-        let mode = modeName(isFT4: isFT4)
-        if band == .custom {
-            return "\(megahertz(customDialHz)) · \(mode)"
-        }
-        return "\(band.rawValue) · \(mode)"
+    /// "20m"; for the Custom band the dial frequency: "14.074 MHz".
+    static func bandLabel(band: FT8Message.Band, customDialHz: Double) -> String {
+        band == .custom ? megahertz(customDialHz) : band.rawValue
+    }
+
+    /// One row of the mode menu: "FT8  15 s", "FT4  7.5 s".
+    static func modeMenuTitle(isFT4: Bool) -> String {
+        "\(modeName(isFT4: isFT4))  \(isFT4 ? "7.5" : "15") s"
     }
 
     /// One row of the band menu: "20m  14.074 MHz". A band with no dial
