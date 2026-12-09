@@ -255,12 +255,8 @@ final class SettingsDiscoverabilityTests: XCTestCase {
 
     // MARK: - Flag
 
-    func test_flag_isOffByDefaultInRelease() {
-        #if DEBUG
+    func test_flag_isOnByDefault() {
         XCTAssertTrue(FeatureFlag.settingsDiscoverability.defaultValue)
-        #else
-        XCTAssertFalse(FeatureFlag.settingsDiscoverability.defaultValue)
-        #endif
         XCTAssertEqual(FeatureFlag.settingsDiscoverability.rawValue, "settingsDiscoverability")
     }
 }
