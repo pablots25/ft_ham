@@ -179,7 +179,13 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     /// replied to with Command-Return. See `KeyboardMessageSelection`.
     @Published var keyboardSelectedMessageID: UUID?
     @Published var transmittedMessages: [FT8Message] = []
-    @Published var qsoList: [LogEntry] = []
+    @Published var qsoList: [LogEntry] = [] {
+        didSet { qsoListRevision &+= 1 }
+    }
+    /// Changes on every change to `qsoList`, editing a QSO in place included.
+    /// Views that cache a filtered copy of the logbook refresh on it. Count or
+    /// first-ID checks miss an edit, which left the old values on screen.
+    private(set) var qsoListRevision = 0
     @Published var audioError: String?
     @Published var adifURL: URL?
     @Published var logbookLoadError: String?
@@ -851,13 +857,25 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     func restoreLogbookFromBackup() {
         do {
             let restored = try logbookManager.restoreFromBackup()
-            qsoList = restored
+            // QSOs logged (or pulled from iCloud) since the log failed to load
+            // are only in memory. Keep them on top of the restored backup.
+            qsoList = Self.mergeRestoredLogbook(restored, keeping: qsoList)
             adifURL = logbookManager.getEmptyADIFURL()
             logbookLoadError = nil
             appLogger.info("Logbook restored from backup: \(restored.count) entries")
         } catch {
             logbookLoadError = "Could not restore backup: \(error.localizedDescription)"
         }
+    }
+
+    /// The restored backup plus the in-memory QSOs it does not hold, matched
+    /// by `dedupKey`.
+    nonisolated static func mergeRestoredLogbook(
+        _ restored: [LogEntry],
+        keeping current: [LogEntry]
+    ) -> [LogEntry] {
+        let restoredKeys = Set(restored.map(\.dedupKey))
+        return restored + current.filter { !restoredKeys.contains($0.dedupKey) }
     }
 
     // MARK: - Location Manager Setup
