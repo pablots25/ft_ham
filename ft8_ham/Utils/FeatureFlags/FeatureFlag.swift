@@ -87,13 +87,16 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableWSJTXUDP, .enableOperatingHistory:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableWSJTXUDP:
             #if DEBUG
             return true
             #else
             return false
             #endif
         case .enableStatisticsV2: return true
+        // On everywhere: recording starts with the update, so the On Air tab
+        // has history the day a user opens it. Remote Config can turn it off.
+        case .enableOperatingHistory: return true
         case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePSKReporterDashboard:
             #if DEBUG
             return true

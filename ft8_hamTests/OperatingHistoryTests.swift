@@ -271,6 +271,11 @@ final class OperatingHistoryTests: XCTestCase {
         XCTAssertNil(state(premium: true, flag: false))
     }
 
+    func test_flag_usesItsRemoteConfigKeyAndIsOnByDefault() {
+        XCTAssertEqual(FeatureFlag.enableOperatingHistory.rawValue, "enableOperatingHistory")
+        XCTAssertTrue(FeatureFlag.enableOperatingHistory.defaultValue)
+    }
+
     func test_bandName_mapsCustomDialToItsBand() {
         XCTAssertEqual(OperatingHistory.bandName(for: DecodeTuning(band: .band40m, customDialHz: 0)), "40m")
         XCTAssertEqual(OperatingHistory.bandName(for: DecodeTuning(band: .custom, customDialHz: 14_080_000)), "20m")
