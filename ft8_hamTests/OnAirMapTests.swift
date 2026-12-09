@@ -163,6 +163,22 @@ final class OnAirMapTests: XCTestCase {
         XCTAssertTrue(overlays.contains { type(of: $0) == MKGeodesicPolyline.self })
     }
 
+    func test_nightAndDataOverlays_areSeparate() {
+        let squares = StatsOnAirEngine.compute([bucket(band: "20m", [station("K1ABC", grid: "FN42")])]).squares
+        let night = StatsOnAirMapView.nightOverlays(at: Date())
+        XCTAssertEqual(night.count, 12)
+        XCTAssertTrue(night.allSatisfy(StatsOnAirMapView.isNight))
+        let data = StatsOnAirMapView.dataOverlays(squares: squares, home: nil, layers: Set(StatsOnAirMapLayer.allCases))
+        XCTAssertFalse(data.contains(where: StatsOnAirMapView.isNight), "The minute tick only touches the night layer")
+    }
+
+    func test_nightShade_isStrongerInDarkMode() {
+        var light: CGFloat = 0, dark: CGFloat = 0, white: CGFloat = 0
+        StatsOnAirMapColors.night.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).getWhite(&white, alpha: &light)
+        StatsOnAirMapColors.night.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)).getWhite(&white, alpha: &dark)
+        XCTAssertGreaterThan(dark, light)
+    }
+
     func test_overlays_withoutHomeHaveNoPaths() {
         let squares = StatsOnAirEngine.compute([bucket(band: "20m", [station("K1ABC", grid: "FN42")])]).squares
         let overlays = StatsOnAirMapView.overlays(squares: squares, home: nil, layers: [.grids, .paths], date: Date())
