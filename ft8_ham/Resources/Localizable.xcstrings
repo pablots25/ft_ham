@@ -2121,70 +2121,70 @@
         }
       }
     },
-    "Send to WSJT-X apps" : {
+    "Send to loggers and apps" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Send to WSJT-X apps"
+            "value" : "Send to loggers and apps"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviar a apps de WSJT-X"
+            "value" : "Enviar a loggers y apps"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An WSJT-X-Apps senden"
+            "value" : "An Logger und Apps senden"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoyer aux apps WSJT-X"
+            "value" : "Envoyer aux logiciels de log et apps"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia alle app WSJT-X"
+            "value" : "Invia a logger e app"
           }
         }
       }
     },
-    "Sends your decodes, status and logged QSOs the way WSJT-X does, so GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it." : {
+    "Sends your decodes, status and logged QSOs over the network, so loggers and helper apps such as GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sends your decodes, status and logged QSOs the way WSJT-X does, so GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it."
+            "value" : "Sends your decodes, status and logged QSOs over the network, so loggers and helper apps such as GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog and N1MM work with FT Ham. Double-click a station in those apps to answer it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía tus decodificaciones, tu estado y los QSO registrados como lo hace WSJT-X, para que GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog y N1MM funcionen con FT Ham. Haz doble clic en una estación en esas apps para responderla."
+            "value" : "Envía tus decodificaciones, tu estado y los QSO registrados por la red, para que loggers y apps de ayuda como GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog y N1MM funcionen con FT Ham. Haz doble clic en una estación en esas apps para responderla."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet deine Dekodierungen, deinen Status und geloggte QSOs wie WSJT-X, damit GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog und N1MM mit FT Ham funktionieren. Doppelklicke in diesen Apps auf eine Station, um ihr zu antworten."
+            "value" : "Sendet deine Dekodierungen, deinen Status und geloggte QSOs über das Netzwerk, damit Logger und Hilfs-Apps wie GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog und N1MM mit FT Ham funktionieren. Doppelklicke in diesen Apps auf eine Station, um ihr zu antworten."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie vos décodages, votre état et les QSO enregistrés comme le fait WSJT-X, pour que GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog et N1MM fonctionnent avec FT Ham. Double-cliquez sur une station dans ces apps pour lui répondre."
+            "value" : "Envoie vos décodages, votre état et les QSO enregistrés sur le réseau, pour que les logiciels de log et les apps d’aide comme GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog et N1MM fonctionnent avec FT Ham. Double-cliquez sur une station dans ces apps pour lui répondre."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia le tue decodifiche, il tuo stato e i QSO registrati come fa WSJT-X, così GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog e N1MM funzionano con FT Ham. Fai doppio clic su una stazione in quelle app per risponderle."
+            "value" : "Invia le tue decodifiche, il tuo stato e i QSO registrati sulla rete, così logger e app di supporto come GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog e N1MM funzionano con FT Ham. Fai doppio clic su una stazione in quelle app per risponderle."
           }
         }
       }
@@ -3478,36 +3478,36 @@
         }
       }
     },
-    "WSJT-X UDP" : {
+    "UDP Server" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WSJT-X UDP"
+            "value" : "UDP Server"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WSJT-X UDP"
+            "value" : "Servidor UDP"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WSJT-X UDP"
+            "value" : "UDP-Server"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WSJT-X UDP"
+            "value" : "Serveur UDP"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WSJT-X UDP"
+            "value" : "Server UDP"
           }
         }
       }

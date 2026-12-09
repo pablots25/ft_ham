@@ -13,7 +13,7 @@ import SwiftUI
 /// action (help links, the paywall) are not destinations; they are laid out
 /// by hand in the Help section.
 private enum SettingsDestination: Hashable {
-    case station, radio, audio, automation, display, waterfall, reporting, wsjtxUDP
+    case station, radio, audio, automation, display, waterfall, reporting, udpServer
     #if canImport(FTHamPremium)
     case catControl, bandHopping, qrzLogbook, loTW, eQSL, iCloudSync
     #endif
@@ -33,7 +33,7 @@ private enum SettingsDestination: Hashable {
         case .display: return .settingsDisplay
         case .waterfall: return .settingsWaterfall
         case .reporting: return .settingsReporting
-        case .wsjtxUDP: return .settingsWSJTXUDP
+        case .udpServer: return .settingsUDPServer
         #if canImport(FTHamPremium)
         case .catControl: return .settingsCATControl
         case .bandHopping: return .settingsBandHopping
@@ -501,12 +501,12 @@ struct ConfigurationView: View {
                   keywords: ["psk", "pskreporter", "reporting", "spots", "map", "online",
                              "presence", "community"],
                   premium: .pskReporter),
-            .init(.wsjtxUDP,
-                  title: WSJTXUDPSettingsView.localizedTitle,
+            .init(.udpServer,
+                  title: UDPServerSettingsView.localizedTitle,
                   systemImage: "point.3.connected.trianglepath.dotted",
                   keywords: ["wsjt", "wsjt-x", "udp", "gridtracker", "jtalert", "log4om",
                              "macloggerdx", "rumlog", "n1mm", "logger", "network"],
-                  flag: .enableWSJTXUDP),
+                  flag: .enableUDPServer),
         ])
     }
 
@@ -597,8 +597,8 @@ struct ConfigurationView: View {
             WaterfallSettingsView().padding(.horizontal)
         case .reporting:
             ReportingSettingsView().padding(.horizontal)
-        case .wsjtxUDP:
-            WSJTXUDPSettingsView().padding(.horizontal)
+        case .udpServer:
+            UDPServerSettingsView().padding(.horizontal)
         #if canImport(FTHamPremium)
         case .catControl:
             CatSettingsView(initialFrequencyMHz: viewModel.catDialFrequencyMHz)
