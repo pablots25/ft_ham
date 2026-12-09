@@ -6,6 +6,7 @@
 //  analytics its interactions send.
 //
 
+import MapKit
 import XCTest
 @testable import ft8_ham
 #if canImport(FTHamPremium)
@@ -123,6 +124,32 @@ final class OnAirMapTests: XCTestCase {
         // On the sun's meridian the terminator sits 90° from the subsolar point.
         let latitude = StatsGreyline.terminatorLatitude(longitude: sun.longitude, subsolar: sun)
         XCTAssertEqual(latitude, sun.latitude - 90, accuracy: 0.5)
+    }
+
+    // MARK: - Overlays (regression: the map crashed when opening On Air)
+
+    func test_overlays_arePlainMapKitShapesTaggedByTitle() {
+        let squares = StatsOnAirEngine.compute([
+            bucket(band: "20m", [station("K1ABC", grid: "FN42", km: 5_600)]),
+            bucket(band: "40m", [station("JA1XX", grid: "PM95", km: 10_700)]),
+        ]).squares
+        let overlays = StatsOnAirMapView.overlays(
+            squares: squares, home: (40.4, -3.7), layers: Set(StatsOnAirMapLayer.allCases),
+            date: Date(timeIntervalSince1970: 1_799_971_200)
+        )
+        let titles = overlays.compactMap { ($0 as? MKShape)?.title }
+        XCTAssertEqual(overlays.count, 5, "Night, two paths, two squares")
+        XCTAssertEqual(titles.first, StatsOnAirMapView.OverlayKind.night)
+        XCTAssertEqual(titles.filter { $0.hasPrefix("path:") }.sorted(), ["path:20m", "path:40m"])
+        XCTAssertEqual(titles.filter { $0.hasPrefix("square:") }.sorted(), ["square:FN42", "square:PM95"])
+        // MapKit's initializers return the base classes: the map must not rely on subclasses.
+        XCTAssertTrue(overlays.contains { type(of: $0) == MKGeodesicPolyline.self })
+    }
+
+    func test_overlays_withoutHomeHaveNoPaths() {
+        let squares = StatsOnAirEngine.compute([bucket(band: "20m", [station("K1ABC", grid: "FN42")])]).squares
+        let overlays = StatsOnAirMapView.overlays(squares: squares, home: nil, layers: [.grids, .paths], date: Date())
+        XCTAssertEqual(overlays.compactMap { ($0 as? MKShape)?.title }, ["square:FN42"])
     }
 
     // MARK: - Analytics
