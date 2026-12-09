@@ -455,13 +455,9 @@ final class PropagationAnalyticsTests: XCTestCase {
             .map { ($0.string("action"), $0.string("source")) }
     }
 
-    func test_flag_usesItsRemoteConfigKeyAndIsOffInRelease() {
+    func test_flag_usesItsRemoteConfigKeyAndIsOffByDefault() {
         XCTAssertEqual(FeatureFlag.enablePropagation.rawValue, "enablePropagation")
-        #if DEBUG
-        XCTAssertTrue(FeatureFlag.enablePropagation.defaultValue)
-        #else
         XCTAssertFalse(FeatureFlag.enablePropagation.defaultValue)
-        #endif
     }
 
     func test_rawValues() {

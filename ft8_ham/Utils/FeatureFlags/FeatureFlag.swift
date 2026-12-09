@@ -91,7 +91,10 @@ enum FeatureFlag: String, CaseIterable {
             return false
             #endif
         case .enableStatisticsV2: return true
-        case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePropagation:
+        // Off everywhere, Debug included, until switched on from the Debug
+        // screen or Remote Config.
+        case .enablePropagation: return false
+        case .enableBandHopping, .enableICloudSync, .enablePresence:
             #if DEBUG
             return true
             #else
