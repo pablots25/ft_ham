@@ -183,6 +183,36 @@ final class OperatingHistory {
         return await store.events(onDay: OperatingHistoryAggregator.dayKey(for: date))
     }
 
+    /// Buckets of only what was recorded since `since`, rebuilt from the
+    /// detail of the UTC days it covers. For the Statistics hour periods.
+    /// Countries come from the daily summaries, since events do not keep them.
+    func recentBuckets(since: Date) async -> [(day: Date, bucket: OperatingBucket)] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        var day = calendar.startOfDay(for: since)
+        let end = now()
+        var recent = OperatingHistoryAggregator()
+        while day <= end {
+            let dayKey = OperatingHistoryAggregator.dayKey(for: day)
+            for event in await events(on: day) where event.time >= since && event.time <= end {
+                let country = event.callsign.flatMap { country(of: $0, onDay: dayKey) }
+                _ = recent.add(event, country: country)
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return recent.days.values
+            .sorted { $0.day < $1.day }
+            .flatMap { summary -> [(day: Date, bucket: OperatingBucket)] in
+                guard let date = OperatingHistoryAggregator.date(forDayKey: summary.day) else { return [] }
+                return summary.buckets.values.sorted { $0.key < $1.key }.map { (date, $0) }
+            }
+    }
+
+    private func country(of callsign: String, onDay dayKey: String) -> String? {
+        aggregator.days[dayKey]?.buckets.values.lazy.compactMap { $0.stations[callsign]?.country }.first
+    }
+
     // MARK: - Delete
 
     func deleteAll() async {
