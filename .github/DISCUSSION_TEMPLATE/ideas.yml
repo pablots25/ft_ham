@@ -1,7 +1,8 @@
-name: Feature request
-description: An idea that would make FT Ham better on the air
-labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search first. If your idea is already here, vote for it instead.
   - type: textarea
     id: problem
     attributes:
