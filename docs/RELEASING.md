@@ -144,7 +144,7 @@ Post it once the version can be downloaded, not when Apple approves it or the ta
 
    The release notes style rules apply. No callsigns or names without permission.
 
-2. Pablo reads and approves the text. Posts are public and go out under his name, and watchers get an email.
+2. Pablo reads and approves the text. Posts are public and go out under the maintainer's name, and watchers get an email.
 
 3. Check that the version is not announced yet, then save the text in `post.md` and publish it:
 
