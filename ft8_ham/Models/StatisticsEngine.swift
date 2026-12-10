@@ -494,7 +494,9 @@ enum StatisticsEngine {
         let dLon = (lon2 - lon1) * .pi / 180
         let a = sin(dLat / 2) * sin(dLat / 2)
             + cos(lat1 * .pi / 180) * cos(lat2 * .pi / 180) * sin(dLon / 2) * sin(dLon / 2)
-        let c = 2 * atan2(sqrt(a), sqrt(1 - a))
+        // Rounding can push `a` just past 1 for opposite points on the globe,
+        // which would make the distance NaN.
+        let c = 2 * atan2(sqrt(a), sqrt(max(0, 1 - a)))
         return R * c
     }
 

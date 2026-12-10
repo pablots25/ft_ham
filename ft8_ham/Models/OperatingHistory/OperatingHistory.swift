@@ -101,8 +101,8 @@ final class OperatingHistory {
                 mode: mode,
                 callsign: message.callsign,
                 grid: message.locator,
-                snr: Int(message.measuredSNR.rounded()),
-                offsetHz: Int(message.frequency.rounded()),
+                snr: Self.wholeNumber(message.measuredSNR),
+                offsetHz: Self.wholeNumber(message.frequency),
                 messageType: message.msgType.rawValue,
                 toMe: message.forMe ? true : nil,
                 distanceKm: Self.distanceKm(from: myGrid, to: message.locator)
@@ -125,7 +125,7 @@ final class OperatingHistory {
             band: band,
             mode: mode,
             callsign: message.dxCallsign,
-            offsetHz: Int(message.frequency.rounded()),
+            offsetHz: Self.wholeNumber(message.frequency),
             messageType: isFreeText ? nil : message.msgType.rawValue,
             freeText: isFreeText ? true : nil
         )
@@ -236,7 +236,13 @@ final class OperatingHistory {
         guard let grid, !grid.isEmpty,
               let mine = StatisticsEngine.gridToCoordinate(myGrid),
               let theirs = StatisticsEngine.gridToCoordinate(grid) else { return nil }
-        return Int(StatisticsEngine.haversineKm(lat1: mine.lat, lon1: mine.lon, lat2: theirs.lat, lon2: theirs.lon).rounded())
+        return wholeNumber(StatisticsEngine.haversineKm(lat1: mine.lat, lon1: mine.lon, lat2: theirs.lat, lon2: theirs.lon))
+    }
+
+    /// The nearest whole number, `nil` when the value is missing (NaN) or
+    /// does not fit: converting those to `Int` would crash.
+    static func wholeNumber(_ value: Double) -> Int? {
+        Int(exactly: value.rounded())
     }
 
     /// The band name recorded for a tuning: a custom dial frequency is
