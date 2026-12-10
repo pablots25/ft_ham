@@ -153,10 +153,10 @@ Post it once the version can be downloaded, not when Apple approves it or the ta
    ```
 
    ```bash
-   gh api graphql -F body=@post.md -f title='FT Ham X.Y.Z is out' -f query='mutation($title:String!,$body:String!){createDiscussion(input:{repositoryId:"REPO_ID",categoryId:"CATEGORY_ID",title:$title,body:$body}){discussion{url}}}'
+   gh api graphql -F body=@post.md -f title='FT Ham X.Y.Z is out' -f query='mutation($title:String!,$body:String!){createDiscussion(input:{repositoryId:"R_kgDOQpBaEw",categoryId:"DIC_kwDOQpBaE84DNJCE",title:$title,body:$body}){discussion{url}}}'
    ```
 
-   The Announcements category id is `DIC_kwDOQpBaE84DNJCE`. Print the repository id, and the ids of the other categories, with:
+   The ids above are this repository and Announcements. For the other categories:
 
    ```bash
    gh api graphql -f query='{repository(owner:"pablots25",name:"ft_ham"){id discussionCategories(first:20){nodes{id name}}}}'
