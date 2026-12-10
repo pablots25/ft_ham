@@ -18,9 +18,18 @@ Visit the [FT Ham Landing Page](https://ftham.turrion.dev/) for:
 - Feature overview
 - Support and contact information
 
+## Community
+
+- [Q&A](https://github.com/pablots25/ft_ham/discussions/categories/q-a): get help with setup and radios
+- [Ideas](https://github.com/pablots25/ft_ham/discussions/categories/ideas): suggest features and vote for them
+- [All discussions](https://github.com/pablots25/ft_ham/discussions): announcements, setups and everything else
+- [Report a bug](https://github.com/pablots25/ft_ham/issues/new/choose)
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
-This project is licensed under the **MIT License** – see [Resources/Licenses/Licenses.txt](Resources/Licenses/Licenses.txt) for full details.
+This project is licensed under the **MIT License** – see [Licenses.txt](ft8_ham/Resources/Licenses/Licenses.txt) for full details.
 
 ### Core Application
 Copyright © 2026 Pablo Turrión San Pedro (EA4IQL)
@@ -71,16 +80,7 @@ This GitHub repository contains the **free/public MIT codebase** only.
 
 **No stubs:** Real premium implementations are always compiled into the binary
 
-📖 **[START HERE](START_HERE.md) - Read this first!**
-
 ⚠️ **IMPORTANT**: The two repositories must remain separate. The pre-push hook will block any commits that reference the premium package path.
-
-**📖 Development Guides:**
-- **[START HERE](START_HERE.md) - Architecture overview** ⭐
-- [Simple Integration Guide](SIMPLE_INTEGRATION_GUIDE.md) - Code patterns
-- [Paywall Quick Start](PAYWALL_QUICK_START.md) - Integrate IAP paywall  
-- [Workflow Quick Reference](WORKFLOW_QUICK_REF.md) - Common scenarios
-- Helper script: `./scripts/workflow.sh status` - Check both repos
 
 ### Git Safety Hook (recommended)
 
@@ -111,7 +111,7 @@ ft_ham/
 **Author**: Pablo Turrión San Pedro (EA4IQL)  
 **Email**: ea4iql@turrion.dev  
 
-For issues, feature requests, or questions about licensing, please open an issue on GitHub.
+For help and feature requests, use [Discussions](https://github.com/pablots25/ft_ham/discussions). For bugs, open an issue on GitHub.
 
 ---
 
