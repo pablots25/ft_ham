@@ -98,6 +98,13 @@ struct DebugSettingsView: View {
                     Label("Settings Discoverability", systemImage: "sparkle.magnifyingglass")
                 }
 
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.communityLink) },
+                    set: { flags.setOverride(.communityLink, value: $0) }
+                )) {
+                    Label("Community Link", systemImage: "bubble.left.and.bubble.right")
+                }
+
                 Button("Show Settings \"New\" Badges Again") {
                     SettingsNewBadgeStore.shared.resetForTesting()
                 }

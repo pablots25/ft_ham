@@ -66,6 +66,8 @@ enum FeatureFlag: String, CaseIterable {
     /// Automation, rows show their state and a "New" badge, Help lists
     /// What's New and the feature tour, and TipKit tips point at settings.
     case settingsDiscoverability
+    /// Settings: a "Community" row that opens the forum on GitHub.
+    case communityLink
 
     var defaultValue: Bool {
         switch self {
@@ -91,7 +93,7 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer, .communityLink:
             #if DEBUG
             return true
             #else
