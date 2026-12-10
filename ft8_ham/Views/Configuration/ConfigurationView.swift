@@ -185,6 +185,15 @@ struct ConfigurationView: View {
 
                 row(for: catalog.tutorialsItem)
 
+                if flags.isEnabled(.communityLink) {
+                    Button {
+                        CommunityForum.open()
+                    } label: {
+                        ExternalActionRow(title: "Community", systemImage: "bubble.left.and.bubble.right")
+                    }
+                    .accessibilityIdentifier("button_community")
+                }
+
                 Button {
                     if let url = URL(string: "mailto:ftham@turrion.dev?subject=FT8%20Ham%20App%20Feedback") {
                         UIApplication.shared.open(url)

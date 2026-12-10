@@ -677,7 +677,7 @@ enum SettingsAnalytics {
     }
 
     /// A Help row or a tip action opened something (`whats_new`,
-    /// `feature_tour`, `who_hears_me`, `tip_<id>`).
+    /// `feature_tour`, `who_hears_me`, `community`, `tip_<id>`).
     static func recordOpened(_ source: String, analytics: UsageAnalytics = .shared) {
         analytics.recordAction(.settings, .opened, source: source)
     }
