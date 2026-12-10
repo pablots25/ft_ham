@@ -172,6 +172,8 @@ enum FeatureAction: String, CaseIterable {
     /// Something appeared on screen without the user asking for it: a
     /// toast, or a map layer once it has data to show.
     case shown
+    /// The user closed something that appeared on its own, such as a tip.
+    case dismissed
     /// The share sheet for something was opened (what in `source`).
     case shared
     /// The user said no to an offer, such as the PSK Reporter prompt.

@@ -25,6 +25,8 @@ struct ConfigurationView: View {
     /// Feature whose locked row opened the paywall, for analytics attribution.
     @State private var paywallFeature: PremiumFeature?
     @State private var searchText = ""
+    /// Log service and iCloud states for the row summaries.
+    @State private var syncStates: [AnalyticsFeature: FeatureUsageState] = [:]
     /// The screen shown next to the list on a Mac.
     @State private var macSelection: SettingsDestination = .station
 
@@ -110,6 +112,16 @@ struct ConfigurationView: View {
             }
         }
         .listStyle(.plain)
+        // Also runs on the way back from a pushed screen.
+        .onAppear(perform: refreshSyncStates)
+        // On a Mac the list stays on screen while a setting changes.
+        .onReceive(
+            NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+                .debounce(for: .seconds(0.5), scheduler: RunLoop.main)
+        ) { _ in
+            if isMacLayout { refreshSyncStates() }
+        }
+        .onChange(of: macSelection) { _ in refreshSyncStates() }
         .searchable(text: $searchText, prompt: "Search settings…")
         .onChange(of: searchText) { text in
             guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
@@ -489,8 +501,15 @@ struct ConfigurationView: View {
                 || viewModel.callAlertNotification
                 || (watchesStations && viewModel.watchAlertEnabled),
             pskReporterOn: viewModel.pskReporterEnabled,
-            udpServerOn: viewModel.udpServerEnabled
+            udpServerOn: viewModel.udpServerEnabled,
+            syncStates: syncStates
         )
+    }
+
+    private func refreshSyncStates() {
+        guard isDiscoverable else { return }
+        let states = FeatureStateCollector.current()
+        if states != syncStates { syncStates = states }
     }
 
     // MARK: - Search Results

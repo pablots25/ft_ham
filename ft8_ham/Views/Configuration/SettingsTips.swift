@@ -158,7 +158,7 @@ struct WatchListTip: Tip {
 // MARK: - Tracking
 
 /// A `TipView` that records `settings` / `shown` the first time the tip
-/// becomes available in a session.
+/// becomes available in a session, and `dismissed` when its X closes it.
 @available(iOS 17.0, *)
 private struct TrackedTipView<T: Tip>: View {
     let tip: T
@@ -170,9 +170,18 @@ private struct TrackedTipView<T: Tip>: View {
             action?(tipAction, analyticsID)
         }
         .task {
+            var wasShown = false
             for await status in tip.statusUpdates {
-                if case .available = status {
+                switch status {
+                case .available:
+                    wasShown = true
                     SettingsAnalytics.recordTipShown(analyticsID)
+                case .invalidated(.tipClosed) where wasShown:
+                    // Only a close seen here: a tip closed in an earlier
+                    // session also starts out invalidated.
+                    SettingsAnalytics.recordTipDismissed(analyticsID)
+                default:
+                    break
                 }
             }
         }
