@@ -274,6 +274,15 @@ final class StatisticsEngineTests: XCTestCase {
 
     // MARK: - Haversine distance
 
+    func test_haversine_oppositePointsAreNeverNaN() {
+        for latitude in stride(from: -89.5, through: 89.5, by: 1) {
+            for longitude in stride(from: -179.0, through: -1, by: 2) {
+                let d = StatisticsEngine.haversineKm(lat1: latitude, lon1: longitude, lat2: -latitude, lon2: longitude + 180)
+                XCTAssertEqual(d, 20_015, accuracy: 1, "\(latitude), \(longitude)")
+            }
+        }
+    }
+
     func testHaversineKnownDistance() {
         // Madrid to New York: roughly 5761 km
         let d = StatisticsEngine.haversineKm(lat1: 40.4, lon1: -3.7, lat2: 40.7, lon2: -74.0)

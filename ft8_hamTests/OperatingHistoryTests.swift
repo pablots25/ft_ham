@@ -88,6 +88,39 @@ final class OperatingHistoryTests: XCTestCase {
         XCTAssertGreaterThan(bucket?.stations["JA1XYZ"]?.distanceKm ?? 0, 9_000)
     }
 
+    func test_recordSlot_messageWithoutSignalData_isCountedWithoutCrashing() async {
+        let history = makeHistory()
+        await history.waitUntilLoaded()
+        history.recordSlot(
+            [message("CQ K1ABC FN42", snr: .nan, offset: .nan), message("CQ JA1XYZ PM95", snr: .infinity, offset: -.infinity)],
+            band: "20m", mode: "FT8", myGrid: "IN80"
+        )
+        XCTAssertEqual(bucket(history)?.decodes, 2)
+        XCTAssertEqual(bucket(history)?.stations.count, 2)
+    }
+
+    func test_recordTransmission_withoutFrequency_isCountedWithoutCrashing() async {
+        let history = makeHistory()
+        await history.waitUntilLoaded()
+        history.recordTransmission(message("CQ EA4XX IN80", offset: .nan, isTX: true), band: "20m", mode: "FT8", isFreeText: false)
+        XCTAssertEqual(bucket(history)?.transmissions, 1)
+    }
+
+    func test_wholeNumber_missingOrHugeValuesAreNil() {
+        XCTAssertEqual(OperatingHistory.wholeNumber(-10.4), -10)
+        XCTAssertEqual(OperatingHistory.wholeNumber(1_200.6), 1_201)
+        XCTAssertNil(OperatingHistory.wholeNumber(.nan))
+        XCTAssertNil(OperatingHistory.wholeNumber(.infinity))
+        XCTAssertNil(OperatingHistory.wholeNumber(1e300))
+    }
+
+    /// IM98 and RF91 are exact opposites: the rounding error there used to
+    /// make the distance NaN and crash the recording.
+    func test_distance_toTheOppositeSideOfTheGlobe() throws {
+        let km = try XCTUnwrap(OperatingHistory.distanceKm(from: "IM98", to: "RF91"))
+        XCTAssertEqual(km, 20_015, accuracy: 1)
+    }
+
     func test_recordSlot_skipsOwnTransmissionsAndTimestampRows() async {
         let history = makeHistory()
         await history.waitUntilLoaded()
