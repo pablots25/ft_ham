@@ -6,6 +6,7 @@
 //  24 hours by default, the quick ranges and exact On Air data per hour.
 //
 
+import MapKit
 import XCTest
 @testable import ft8_ham
 #if canImport(FTHamPremium)
@@ -265,15 +266,42 @@ final class StatsPeriodPickerTests: XCTestCase {
         XCTAssertTrue(vm.onAirPeriodLabel.contains("20m"))
     }
 
-    func test_shareSnapshotRegion_framesTheSquaresAndHome() {
-        XCTAssertNil(StatsOnAirSnapshot.region(squares: [], home: (40.4, -3.7)))
-        let square = StatsOnAirSummary.SquareRow(locator: "FN42", decodesByBand: ["20m": 1], stations: 1,
-                                                 bestSNR: 0, distanceKm: nil, topCallsigns: [])
-        let region = StatsOnAirSnapshot.region(squares: [square], home: (40.4, -3.7))!
-        let west = region.center.longitude - region.span.longitudeDelta / 2
-        let east = region.center.longitude + region.span.longitudeDelta / 2
-        XCTAssertLessThanOrEqual(west, -72)
-        XCTAssertGreaterThanOrEqual(east, -3.7)
+    private func square(_ locator: String) -> StatsOnAirSummary.SquareRow {
+        StatsOnAirSummary.SquareRow(locator: locator, decodesByBand: ["20m": 1], stations: 1,
+                                    bestSNR: 0, distanceKm: nil, topCallsigns: [])
+    }
+
+    func test_shareSnapshotRect_framesTheSquaresAndHome() throws {
+        XCTAssertNil(StatsOnAirSnapshot.mapRect(squares: [], home: (40.4, -3.7)))
+        let rect = try XCTUnwrap(StatsOnAirSnapshot.mapRect(squares: [square("FN42")], home: (40.4, -3.7)))
+        XCTAssertTrue(rect.contains(MKMapPoint(CLLocationCoordinate2D(latitude: 42.5, longitude: -71))))
+        XCTAssertTrue(rect.contains(MKMapPoint(CLLocationCoordinate2D(latitude: 40.4, longitude: -3.7))))
+        XCTAssertLessThan(rect.width, MKMapRect.world.width / 2)
+    }
+
+    /// Stations from Alaska to New Zealand used to recenter the card's map
+    /// on the Pacific and cut Europe off.
+    func test_shareSnapshotRect_worldwide_keepsEverySquareInsideTheWorld() throws {
+        let locators = ["BP51", "RF70", "FN42", "PM95", "IP03", "GF05"]
+        let rect = try XCTUnwrap(StatsOnAirSnapshot.mapRect(squares: locators.map(square), home: (40.4, -3.7)))
+        XCTAssertTrue(MKMapRect.world.contains(rect))
+        for locator in locators {
+            XCTAssertTrue(rect.contains(try XCTUnwrap(StatsOnAirSnapshot.squareRect(locator))), locator)
+        }
+    }
+
+    func test_shareSnapshotSquare_atTheDateLine_staysNarrow() throws {
+        let rect = try XCTUnwrap(StatsOnAirSnapshot.squareRect("RF90"))
+        XCTAssertEqual(rect.width, MKMapRect.world.width * 2 / 360, accuracy: 1)
+        XCTAssertGreaterThan(rect.minX, MKMapRect.world.width / 2)
+        XCTAssertNil(StatsOnAirSnapshot.squareRect("AA00"), "The pole is off the map")
+    }
+
+    func test_dailyChart_readsItsDaysInUTC() {
+        // 2027-01-15 00:00 UTC is still the 14th in the Americas.
+        let day = Date(timeIntervalSince1970: 1_799_971_200)
+        XCTAssertTrue(day.formatted(StatsOnAirTab.dayFormat).contains("15"))
+        XCTAssertEqual(StatsOnAirTab.utcCalendar.component(.day, from: day), 15)
     }
 
     func test_periodSelection_reusesThePeriodEvent() {

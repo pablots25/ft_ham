@@ -41,7 +41,9 @@ final class StatsMaidenheadTests: XCTestCase {
         XCTAssertNil(StatsMaidenhead.square(of: ""))
         XCTAssertNil(StatsMaidenhead.square(of: "JN1"))
         XCTAssertNil(StatsMaidenhead.square(of: "ZZ11"))   // field past R
-        XCTAssertEqual(StatsMaidenhead.square(of: "RR73"), "RR73")   // field R is the last valid one
+        XCTAssertEqual(StatsMaidenhead.square(of: "RR72"), "RR72")   // field R is the last valid one
+        XCTAssertNil(StatsMaidenhead.square(of: "RR73"), "The FT8 sign-off is not a grid")
+        XCTAssertNil(StatsMaidenhead.square(of: "rr73"))
         XCTAssertNil(StatsMaidenhead.square(of: "J1N1"))
     }
 
@@ -191,7 +193,7 @@ final class StatisticsMapViewModelTests: XCTestCase {
     }
 
     func test_mapTab_isSecond() {
-        XCTAssertEqual(StatsTab.allCases, [.overview, .map, .bandsAndTime, .dx])
+        XCTAssertEqual(StatsTab.allCases, [.overview, .map, .bandsAndTime, .dx, .onAir])
         XCTAssertEqual(StatsTab.map.rawValue, "map")
     }
 }
