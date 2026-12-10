@@ -479,6 +479,8 @@ struct SettingsRowSnapshot {
     var alertsOn = false
     var pskReporterOn = false
     var udpServerOn = false
+    /// The log services and iCloud, as `FeatureStateCollector` reports them.
+    var syncStates: [AnalyticsFeature: FeatureUsageState] = [:]
 }
 
 enum SettingsRowSummary {
@@ -498,8 +500,28 @@ enum SettingsRowSummary {
             return onOff(snapshot.pskReporterOn)
         case .udpServer:
             return onOff(snapshot.udpServerOn)
+        #if canImport(FTHamPremium)
+        case .qrzLogbook:
+            return logService(snapshot.syncStates[.qrzLogbook])
+        case .loTW:
+            return logService(snapshot.syncStates[.lotwSync])
+        case .eQSL:
+            return logService(snapshot.syncStates[.eqslSync])
+        case .iCloudSync:
+            return snapshot.syncStates[.iCloudSync].map { onOff($0 == .on) }
+        #endif
         default:
             return nil
+        }
+    }
+
+    /// On while QSOs upload on their own, Configured with credentials only.
+    private static func logService(_ state: FeatureUsageState?) -> String? {
+        switch state {
+        case .on: return onOff(true)
+        case .configured: return String(localized: "Configured")
+        case .off: return String(localized: "Not set up")
+        case .locked, nil: return nil
         }
     }
 
@@ -685,5 +707,10 @@ enum SettingsAnalytics {
     /// A tip appeared on screen (once per session per tip).
     static func recordTipShown(_ tipID: String, analytics: UsageAnalytics = .shared) {
         analytics.recordActionOncePerSession(.settings, .shown, source: "tip_\(tipID)")
+    }
+
+    /// The operator closed a tip with its X (once per session per tip).
+    static func recordTipDismissed(_ tipID: String, analytics: UsageAnalytics = .shared) {
+        analytics.recordActionOncePerSession(.settings, .dismissed, source: "tip_\(tipID)")
     }
 }

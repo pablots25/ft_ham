@@ -154,6 +154,35 @@ final class SettingsDiscoverabilityTests: XCTestCase {
         XCTAssertEqual(SettingsRowSummary.text(for: .udpServer, snapshot: snapshot), "On")
     }
 
+    #if canImport(FTHamPremium)
+    func test_logServiceSummaries() {
+        let rows: [(SettingsDestination, AnalyticsFeature)] = [
+            (.qrzLogbook, .qrzLogbook), (.loTW, .lotwSync), (.eQSL, .eqslSync),
+        ]
+        for (destination, feature) in rows {
+            func text(_ state: FeatureUsageState?) -> String? {
+                var snapshot = SettingsRowSnapshot()
+                snapshot.syncStates[feature] = state
+                return SettingsRowSummary.text(for: destination, snapshot: snapshot)
+            }
+            XCTAssertEqual(text(.on), "On")
+            XCTAssertEqual(text(.configured), "Configured")
+            XCTAssertEqual(text(.off), "Not set up")
+            XCTAssertNil(text(.locked))
+            XCTAssertNil(text(nil))
+        }
+    }
+
+    func test_iCloudSummary() {
+        var snapshot = SettingsRowSnapshot()
+        XCTAssertNil(SettingsRowSummary.text(for: .iCloudSync, snapshot: snapshot))
+        snapshot.syncStates[.iCloudSync] = .on
+        XCTAssertEqual(SettingsRowSummary.text(for: .iCloudSync, snapshot: snapshot), "On")
+        snapshot.syncStates[.iCloudSync] = .off
+        XCTAssertEqual(SettingsRowSummary.text(for: .iCloudSync, snapshot: snapshot), "Off")
+    }
+    #endif
+
     func test_screensWithoutAState_haveNoSummary() {
         for destination in [SettingsDestination.station, .audio, .display, .waterfall, .tutorials, .legal] {
             XCTAssertNil(SettingsRowSummary.text(for: destination, snapshot: SettingsRowSnapshot()), "\(destination)")
@@ -342,6 +371,14 @@ final class SettingsAnalyticsTests: XCTestCase {
         SettingsAnalytics.recordTipShown("watch_list", analytics: analytics)
         XCTAssertEqual(actions.map { $0.string(AnalyticsParam.source) }, ["tip_settings_search", "tip_watch_list"])
         XCTAssertTrue(actions.allSatisfy { $0.string(AnalyticsParam.action) == "shown" })
+    }
+
+    func test_tipDismissed_isRecordedOncePerSessionPerTip() {
+        SettingsAnalytics.recordTipDismissed("watch_list", analytics: analytics)
+        SettingsAnalytics.recordTipDismissed("watch_list", analytics: analytics)
+        SettingsAnalytics.recordTipDismissed("reply_gesture", analytics: analytics)
+        XCTAssertEqual(actions.map { $0.string(AnalyticsParam.source) }, ["tip_watch_list", "tip_reply_gesture"])
+        XCTAssertTrue(actions.allSatisfy { $0.string(AnalyticsParam.action) == "dismissed" })
     }
 
     func test_sources_fitFirebaseRules() {
