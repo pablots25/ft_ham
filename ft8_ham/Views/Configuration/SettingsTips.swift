@@ -69,16 +69,54 @@ struct NewInSettingsTip: Tip {
 // MARK: - Decode list
 
 /// Tips above the RX list: the reply gesture first, then the watch list.
+///
+/// The RX list is the first screen, and loading TipKit is slow enough to show
+/// in the launch time. So the tips wait until the app has started, and once
+/// both are done the list no longer loads them at all.
 struct DecodeListTips: View {
+    @AppStorage(DecodeListTipsPolicy.doneKey) private var isDone = false
+    @State private var isReady = false
+
     var body: some View {
-        if #available(iOS 17.0, *) {
-            DecodeListTipsContent()
+        if #available(iOS 17.0, *), !isDone {
+            ZStack {
+                if isReady {
+                    DecodeListTipsContent { isDone = true }
+                }
+            }
+            .task {
+                try? await Task.sleep(for: DecodeListTipsPolicy.remainingDelay())
+                guard !Task.isCancelled else { return }
+                isReady = true
+            }
         }
+    }
+}
+
+/// When the RX list tips may load.
+enum DecodeListTipsPolicy {
+    /// Set once the last tip is closed or used.
+    static let doneKey = "decodeListTipsDone"
+    /// Time left for the app to start, counted from the first RX list.
+    static let launchDelay: TimeInterval = 5
+
+    private static let firstListUptime = ProcessInfo.processInfo.systemUptime
+
+    static func remainingDelay() -> Duration {
+        let first = firstListUptime
+        return remainingDelay(sinceFirstList: ProcessInfo.processInfo.systemUptime - first)
+    }
+
+    static func remainingDelay(sinceFirstList elapsed: TimeInterval) -> Duration {
+        .seconds(max(0, launchDelay - max(0, elapsed)))
     }
 }
 
 @available(iOS 17.0, *)
 private struct DecodeListTipsContent: View {
+    /// The watch list tip, the last one, was closed or used.
+    let onDone: () -> Void
+
     private let replyTip = ReplyGestureTip()
     private let watchTip = WatchListTip()
 
@@ -98,6 +136,11 @@ private struct DecodeListTipsContent: View {
                 if case .invalidated = status {
                     WatchListTip.replyTipDone = true
                 }
+            }
+        }
+        .task {
+            for await status in watchTip.statusUpdates {
+                if case .invalidated = status { onDone() }
             }
         }
     }
