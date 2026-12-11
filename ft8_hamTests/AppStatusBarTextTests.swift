@@ -85,8 +85,8 @@ final class AppStatusBarTextTests: XCTestCase {
         lastSuccess: Date? = nil,
         lastError: String? = nil,
         now: Date
-    ) -> PSKReporterIndicatorState? {
-        PSKReporterDashboard.indicatorState(
+    ) -> PropagationIndicatorState? {
+        Propagation.indicatorState(
             isEnabled: true,
             reportsCurrentMode: true,
             hasReceiver: hasReceiver,
@@ -99,7 +99,7 @@ final class AppStatusBarTextTests: XCTestCase {
     func testPSKChip_waitingIsOrangeBeforeTheFirstSend() {
         let now = Date()
         XCTAssertEqual(state(now: now), .waiting)
-        XCTAssertEqual(PSKReporterFormat.color(for: .waiting), .orange)
+        XCTAssertEqual(PropagationFormat.color(for: .waiting), .orange)
         XCTAssertEqual(
             AppStatusBarText.pskHelp(state: .waiting, sent: 0, lastError: nil),
             String(localized: "PSK Reporter: waiting for the first report")
@@ -109,10 +109,10 @@ final class AppStatusBarTextTests: XCTestCase {
     func testPSKChip_greenOnlyWithinTheActiveWindow() {
         let now = Date()
         let recent = now.addingTimeInterval(-60)
-        let old = now.addingTimeInterval(-(PSKReporterDashboard.activeWindow + 60))
+        let old = now.addingTimeInterval(-(Propagation.activeWindow + 60))
         XCTAssertEqual(state(lastSuccess: recent, now: now), .active)
         XCTAssertEqual(state(lastSuccess: old, now: now), .waiting)
-        XCTAssertEqual(PSKReporterFormat.color(for: .active), .green)
+        XCTAssertEqual(PropagationFormat.color(for: .active), .green)
     }
 
     func testPSKChip_waitingAfterEarlierSendsStillCountsThem() {
@@ -123,17 +123,17 @@ final class AppStatusBarTextTests: XCTestCase {
     func testPSKChip_errorOutranksAnEarlierSuccess() {
         let now = Date()
         XCTAssertEqual(state(lastSuccess: now, lastError: "timeout", now: now), .error)
-        XCTAssertEqual(PSKReporterFormat.color(for: .error), .red)
+        XCTAssertEqual(PropagationFormat.color(for: .error), .red)
         XCTAssertTrue(AppStatusBarText.pskHelp(state: .error, sent: 3, lastError: "timeout").contains("timeout"))
     }
 
     func testPSKChip_pausedIsGrayWithoutAStation() {
         let now = Date()
         XCTAssertEqual(state(hasReceiver: false, lastSuccess: now, now: now), .paused)
-        XCTAssertEqual(PSKReporterFormat.color(for: .paused), .gray)
+        XCTAssertEqual(PropagationFormat.color(for: .paused), .gray)
         XCTAssertEqual(
             AppStatusBarText.pskHelp(state: .paused, sent: 0, lastError: nil),
-            String(format: String(localized: "PSK Reporter: %@"), PSKReporterFormat.title(for: .paused))
+            String(format: String(localized: "PSK Reporter: %@"), PropagationFormat.title(for: .paused))
         )
     }
 

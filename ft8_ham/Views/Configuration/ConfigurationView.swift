@@ -86,7 +86,7 @@ struct ConfigurationView: View {
             FeatureTourView()
         }
         .sheet(isPresented: $showPSKDashboard) {
-            PSKReporterDashboardView(source: .settings)
+            PropagationView(source: .settings)
                 .environmentObject(viewModel)
         }
         .sheet(isPresented: $showHelp) {
@@ -427,12 +427,12 @@ struct ConfigurationView: View {
         }
     }
 
-    /// The PSK Reporter dashboard, one tap from the list for Premium
+    /// Propagation, one tap from the list for Premium
     /// operators instead of a button at the bottom of PSK Reporter.
     @ViewBuilder
     private var whoHearsMeRow: some View {
         if isDiscoverable
-            && flags.isEnabled(.enablePSKReporterDashboard)
+            && flags.isEnabled(.enablePropagation)
             && premiumManager.isPremiumUnlocked {
             Button {
                 if badgeStore.markSeen(.whoHearsMe, isPremium: true, isEnabled: flags.isEnabled) {
@@ -443,7 +443,7 @@ struct ConfigurationView: View {
                 showPSKDashboard = true
             } label: {
                 HStack {
-                    Label("Who hears me", systemImage: "chart.bar.doc.horizontal")
+                    Label("Propagation", systemImage: "chart.bar.doc.horizontal")
                     Spacer(minLength: 8)
                     if isBadgeShown(.whoHearsMe) {
                         SettingsNewBadgeLabel()

@@ -592,6 +592,78 @@
         }
       }
     },
+    "Bands" : {
+      "comment" : "Propagation filters: bands section.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bands"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bänder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bandes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bande"
+          }
+        }
+      }
+    },
+    "Both" : {
+      "comment" : "Direction filter in the PSK Reporter dashboard: stations that heard me and stations I heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambi"
+          }
+        }
+      }
+    },
     "Can't read the audio input. Check your audio device." : {
       "comment" : "Short audio error shown in a toast. Keep it within two lines.",
       "extractionState" : "manual",
@@ -8896,6 +8968,78 @@
         }
       }
     },
+    "Countries that heard you" : {
+      "comment" : "PSK Reporter dashboard: number of DXCC entities that heard me.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Countries that heard you"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Länder, die dich hörten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Países que te oyeron"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pays qui vous ont entendu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paesi che ti hanno sentito"
+          }
+        }
+      }
+    },
+    "Countries you heard" : {
+      "comment" : "PSK Reporter dashboard: number of DXCC entities I heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Countries you heard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von dir gehörte Länder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Países que oíste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pays que vous avez entendus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paesi che hai sentito"
+          }
+        }
+      }
+    },
     "Crash reporter test" : {
       "comment" : "A button that triggers a crash report for testing purposes.",
       "extractionState" : "stale",
@@ -9005,6 +9149,114 @@
         }
       }
     },
+    "DX means %@ or more." : {
+      "comment" : "Propagation: footer of the distance section when only Sent is shown. %@ is a distance such as 3,000 km.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX means %@ or more."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX bedeutet %@ oder mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX significa %@ o más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX signifie %@ ou plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX significa %@ o più."
+          }
+        }
+      }
+    },
+    "DX stations that heard you" : {
+      "comment" : "PSK Reporter dashboard: number of distant stations that heard me.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX stations that heard you"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX-Stationen, die dich hörten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estaciones DX que te oyeron"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stations DX qui vous ont entendu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stazioni DX che ti hanno sentito"
+          }
+        }
+      }
+    },
+    "DX stations you heard" : {
+      "comment" : "PSK Reporter dashboard: number of distant stations I heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DX stations you heard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von dir gehörte DX-Stationen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estaciones DX que oíste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stations DX que vous avez entendues"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stazioni DX che hai sentito"
+          }
+        }
+      }
+    },
     "Dashboard" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9072,6 +9324,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dati da pskreporter.info. Le stazioni segnalano ciò che decodificano, quindi compari qui solo dopo aver trasmesso."
+          }
+        }
+      }
+    },
+    "Data: %@" : {
+      "comment" : "Credit for the data source at the end of Propagation. %@ is a website name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati: %@"
           }
         }
       }
@@ -10323,6 +10611,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Locator DX:"
+          }
+        }
+      }
+    },
+    "Farthest by band" : {
+      "comment" : "PSK Reporter dashboard: section header for the farthest station per band, each way.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farthest by band"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am weitesten nach Band"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más lejano por banda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le plus lointain par bande"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più lontano per banda"
+          }
+        }
+      }
+    },
+    "Farthest station you heard" : {
+      "comment" : "PSK Reporter dashboard: the farthest station I heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farthest station you heard"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am weitesten gehörte Station"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estación más lejana que oíste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Station la plus lointaine entendue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stazione più lontana che hai sentito"
+          }
+        }
+      }
+    },
+    "Filters" : {
+      "comment" : "Title of the Propagation filters sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filters"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtri"
           }
         }
       }
@@ -13374,6 +13770,78 @@
         }
       }
     },
+    "How far you heard ↙, with the number of stations." : {
+      "comment" : "Propagation: footer of the per-band list showing received only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far you heard ↙, with the number of stations."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie weit du gehört hast ↙, mit der Anzahl der Stationen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta dónde oíste ↙, con el número de estaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'où vous avez entendu ↙, avec le nombre de stations."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin dove hai sentito ↙, con il numero di stazioni."
+          }
+        }
+      }
+    },
+    "How far your signal reached ↗, with the number of stations." : {
+      "comment" : "Propagation: footer of the per-band list showing sent only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far your signal reached ↗, with the number of stations."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie weit dein Signal reichte ↗, mit der Anzahl der Stationen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta dónde llegó tu señal ↗, con el número de estaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'où votre signal est allé ↗, avec le nombre de stations."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fin dove è arrivato il tuo segnale ↗, con il numero di stazioni."
+          }
+        }
+      }
+    },
     "How hours are labeled in the Statistics charts. Hours are always UTC." : {
       "comment" : "Footnote under the Statistics hour format picker.",
       "extractionState" : "manual",
@@ -14678,6 +15146,42 @@
         }
       }
     },
+    "Legend" : {
+      "comment" : "Accessibility label of the PSK Reporter map legend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legend"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legende"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leyenda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Légende"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legenda"
+          }
+        }
+      }
+    },
     "Let's Go" : {
       "comment" : "A button label that says \"Let's Go\" and is used to dismiss the \"What's New\" view.",
       "isCommentAutoGenerated" : true,
@@ -15798,6 +16302,42 @@
         }
       }
     },
+    "Modes" : {
+      "comment" : "Propagation filters: modes section.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modes"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betriebsarten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modi"
+          }
+        }
+      }
+    },
     "My messages + CQ calls" : {
       "comment" : "A label for the third option in the filter button on the message color legend screen.",
       "isCommentAutoGenerated" : true,
@@ -16490,6 +17030,42 @@
         }
       }
     },
+    "No reports in this window" : {
+      "comment" : "Empty state of the PSK Reporter station list with both directions shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reports in this window"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Berichte in diesem Zeitraum"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay reportes en este periodo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun rapport sur cette période"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun rapporto in questo periodo"
+          }
+        }
+      }
+    },
     "No results for \"%@\"" : {
       "comment" : "A message displayed when there are no search results. The argument is a placeholder for the search query.",
       "isCommentAutoGenerated" : true,
@@ -16653,6 +17229,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessuno"
+          }
+        }
+      }
+    },
+    "None yet" : {
+      "comment" : "PSK Reporter dashboard: no station with a known distance yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None yet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna todavía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune pour l'instant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nessuna"
           }
         }
       }
@@ -20078,6 +20690,40 @@
         }
       }
     },
+    "PSK Reporter: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PSK Reporter: %@"
+          }
+        }
+      }
+    },
     "PSK reporter integration" : {
       "comment" : "A section header for the PSK reporter integration feature.",
       "extractionState" : "stale",
@@ -20172,6 +20818,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PSK Reporter, funzione premium"
+          }
+        }
+      }
+    },
+    "Propagation" : {
+      "comment" : "Title of the Propagation screen (how far your signal goes and what you hear), its settings row and header chip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausbreitung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagazione"
+          }
+        }
+      }
+    },
+    "Propagation is part of Premium." : {
+      "comment" : "Shown on the Propagation screen without Premium.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation is part of Premium."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausbreitung ist Teil von Premium."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagación forma parte de Premium."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation fait partie de Premium."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagazione fa parte di Premium."
+          }
+        }
+      }
+    },
+    "Propagation: %@" : {
+      "comment" : "Accessibility label of the header chip. %@ is the reporting state.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausbreitung: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagación: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagation : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propagazione: %@"
           }
         }
       }
@@ -21630,6 +22384,42 @@
         }
       }
     },
+    "Reset" : {
+      "comment" : "Propagation filters: puts every filter back to its default.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restablecer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        }
+      }
+    },
     "Reset colors" : {
       "comment" : "Button: restore the default message row colors.",
       "localizations" : {
@@ -22437,6 +23227,78 @@
         }
       }
     },
+    "Sent" : {
+      "comment" : "Propagation direction: stations that heard my signal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviato"
+          }
+        }
+      }
+    },
+    "Sent shows the stations that heard you. Received shows the stations you heard." : {
+      "comment" : "Propagation filters: footer of the Sent/Received/Both picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent shows the stations that heard you. Received shows the stations you heard."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesendet zeigt die Stationen, die dich gehört haben. Empfangen zeigt die Stationen, die du gehört hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviado muestra las estaciones que te oyeron. Recibido muestra las estaciones que oíste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé montre les stations qui vous ont entendu. Reçu montre les stations que vous avez entendues."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviato mostra le stazioni che ti hanno sentito. Ricevuto mostra le stazioni che hai sentito."
+          }
+        }
+      }
+    },
     "Separated" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22611,6 +23473,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Condividi le statistiche d'uso"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "comment" : "Title of the direction picker in the PSK Reporter dashboard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra"
           }
         }
       }
@@ -23692,6 +24590,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stazione: %@"
+          }
+        }
+      }
+    },
+    "Stations report what they decode, so you only appear here after transmitting." : {
+      "comment" : "Propagation: footer of the section about the stations that heard me.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stations report what they decode, so you only appear here after transmitting."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stationen melden, was sie dekodieren, daher erscheinst du hier erst nach dem Senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las estaciones informan de lo que decodifican, así que solo apareces aquí después de transmitir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les stations signalent ce qu'elles décodent, vous n'apparaissez donc ici qu'après avoir émis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stazioni segnalano ciò che decodificano, quindi compari qui solo dopo aver trasmesso."
           }
         }
       }
@@ -25934,6 +26868,186 @@
         }
       }
     },
+    "The stations you heard come from the reception reports this app sends. DX means %@ or more." : {
+      "comment" : "Propagation: footer of the distance section. %@ is a distance such as 3,000 km.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The stations you heard come from the reception reports this app sends. DX means %@ or more."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die von dir gehörten Stationen stammen aus den Empfangsberichten, die diese App sendet. DX bedeutet %@ oder mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las estaciones que oíste salen de los reportes de recepción que envía la app. DX significa %@ o más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les stations entendues proviennent des rapports de réception envoyés par l'app. DX signifie %@ ou plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stazioni che hai sentito provengono dai rapporti di ricezione inviati dall'app. DX significa %@ o più."
+          }
+        }
+      }
+    },
+    "Time range" : {
+      "comment" : "Propagation filters: time range section.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time range"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraum"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rango de tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Période"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervallo di tempo"
+          }
+        }
+      }
+    },
+    "Turn on reception reports in Reporting to see the stations you hear." : {
+      "comment" : "Propagation: hint when reception reporting is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on reception reports in Reporting to see the stations you hear."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere Empfangsberichte unter Berichte, um die Stationen zu sehen, die du hörst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa los reportes de recepción en Reportes para ver las estaciones que oyes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez les rapports de réception dans Rapports pour voir les stations que vous entendez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva i rapporti di ricezione in Rapporti per vedere le stazioni che senti."
+          }
+        }
+      }
+    },
+    "Typical listening distance" : {
+      "comment" : "PSK Reporter dashboard: median distance of the stations I heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typical listening distance"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typische Empfangsdistanz"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distancia de escucha típica"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance d'écoute typique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distanza di ascolto tipica"
+          }
+        }
+      }
+    },
+    "Typical reach" : {
+      "comment" : "PSK Reporter dashboard: median distance of the stations that heard me.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typical reach"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typische Reichweite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcance típico"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portée typique"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portata tipica"
+          }
+        }
+      }
+    },
     "Undo" : {
       "comment" : "A button that undoes the last deletion of a QSO.",
       "isCommentAutoGenerated" : true,
@@ -26114,6 +27228,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fino a 13 caratteri: lettere, cifre, spazio e + - . / ?. Inviato così com'è in ogni tuo slot finché non lo fermi. Un messaggio di testo libero non contiene il tuo nominativo: identificati regolarmente."
+          }
+        }
+      }
+    },
+    "Up to the last 24 hours." : {
+      "comment" : "Propagation filters: footer of the time range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to the last 24 hours."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu den letzten 24 Stunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta las últimas 24 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'aux dernières 24 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fino alle ultime 24 ore."
           }
         }
       }
@@ -30361,40 +31511,6 @@
         }
       }
     },
-    "The PSK Reporter dashboard is part of Premium." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The PSK Reporter dashboard is part of Premium."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das PSK-Reporter-Dashboard ist Teil von Premium."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El panel de PSK Reporter forma parte de Premium."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le tableau de bord PSK Reporter fait partie de Premium."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La dashboard di PSK Reporter fa parte di Premium."
-          }
-        }
-      }
-    },
     "View" : {
       "localizations" : {
         "en" : {
@@ -30939,40 +32055,6 @@
         }
       }
     },
-    "This device" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Gerät"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este dispositivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cet appareil"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo dispositivo"
-          }
-        }
-      }
-    },
     "Counted since FT Ham was opened. Reports are sent every 5 minutes while you receive." : {
       "localizations" : {
         "en" : {
@@ -31207,74 +32289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ultima richiesta"
-          }
-        }
-      }
-    },
-    "From PSK Reporter" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From PSK Reporter"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Von PSK Reporter"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde PSK Reporter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuis PSK Reporter"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Da PSK Reporter"
-          }
-        }
-      }
-    },
-    "Stations report what they decode, so you only appear here after transmitting. Data from pskreporter.info." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stations report what they decode, so you only appear here after transmitting. Data from pskreporter.info."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stationen melden, was sie dekodieren, daher erscheinst du hier erst nach dem Senden. Daten von pskreporter.info."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las estaciones reportan lo que decodifican, así que solo apareces aquí después de transmitir. Datos de pskreporter.info."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les stations signalent ce qu'elles décodent, vous n'apparaissez donc ici qu'après avoir émis. Données de pskreporter.info."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le stazioni segnalano ciò che decodificano, quindi appari qui solo dopo aver trasmesso. Dati da pskreporter.info."
           }
         }
       }
@@ -31541,40 +32555,6 @@
         }
       }
     },
-    "PSK Reporter: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PSK Reporter: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PSK Reporter: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PSK Reporter: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PSK Reporter : %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PSK Reporter: %@"
-          }
-        }
-      }
-    },
     "FT8 and FT4" : {
       "localizations" : {
         "en" : {
@@ -31609,70 +32589,182 @@
         }
       }
     },
-    "Who hears me" : {
+    "You heard no stations in this window" : {
+      "comment" : "Propagation: empty station list for received.",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Who hears me"
+            "value" : "You heard no stations in this window"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wer hört mich"
+            "value" : "Du hast in diesem Zeitraum keine Stationen gehört"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quién me oye"
+            "value" : "No oíste ninguna estación en este periodo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qui m'entend"
+            "value" : "Vous n'avez entendu aucune station sur cette période"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chi mi sente"
+            "value" : "Non hai sentito nessuna stazione in questo periodo"
           }
         }
       }
     },
-    "PSK Reporter Dashboard" : {
+    "Your signal" : {
+      "comment" : "Propagation: section header about the stations that heard me.",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PSK Reporter Dashboard"
+            "value" : "Your signal"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PSK-Reporter-Dashboard"
+            "value" : "Dein Signal"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Panel de PSK Reporter"
+            "value" : "Tu señal"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tableau de bord PSK Reporter"
+            "value" : "Votre signal"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dashboard di PSK Reporter"
+            "value" : "Il tuo segnale"
+          }
+        }
+      }
+    },
+    "Your signal reached" : {
+      "comment" : "PSK Reporter dashboard: the farthest station that heard me.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signal reached"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Signal erreichte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu señal llegó a"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre signal a atteint"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo segnale ha raggiunto"
+          }
+        }
+      }
+    },
+    "Your signal reached ↗ and you heard ↙, with the number of stations." : {
+      "comment" : "Footer explaining the arrows in the PSK Reporter per-band list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signal reached ↗ and you heard ↙, with the number of stations."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Signal erreichte ↗ und du hörtest ↙, mit der Anzahl der Stationen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta dónde llegó tu señal ↗ y lo que oíste ↙, con el número de estaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre signal a atteint ↗ et vous avez entendu ↙, avec le nombre de stations."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo segnale ha raggiunto ↗ e hai sentito ↙, con il numero di stazioni."
+          }
+        }
+      }
+    },
+    "Your station" : {
+      "comment" : "Accessibility label of the home marker on the PSK Reporter map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your station"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Station"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu estación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre station"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua stazione"
           }
         }
       }

@@ -26,6 +26,10 @@ struct ReceptionReport: Identifiable, Hashable, Sendable, Codable {
     let flowStart: Date
     /// The receiver's DXCC entity name, when PSK Reporter sends it.
     var receiverDXCC: String? = nil
+    /// Upper-cased; nil when PSK Reporter knows no valid grid for the sender.
+    var senderLocator: String? = nil
+    /// The sender's DXCC entity name, when PSK Reporter sends it.
+    var senderDXCC: String? = nil
 
     var id: String { "\(receiverCallsign)|\(frequencyHz ?? 0)|\(Int(flowStart.timeIntervalSince1970))" }
 
@@ -35,6 +39,31 @@ struct ReceptionReport: Identifiable, Hashable, Sendable, Codable {
         let band = FT8Message.Band.fromFrequency(Double(hz))
         return band == .unknown || band == .custom ? nil : band
     }
+
+    /// The other station: the receiver of a report about us, the sender of
+    /// a report we made.
+    func remoteCallsign(_ direction: PropagationDirection) -> String {
+        direction == .heardMe ? receiverCallsign : senderCallsign
+    }
+
+    func remoteLocator(_ direction: PropagationDirection) -> String? {
+        direction == .heardMe ? receiverLocator : senderLocator
+    }
+
+    func remoteDXCC(_ direction: PropagationDirection) -> String? {
+        direction == .heardMe ? receiverDXCC : senderDXCC
+    }
+}
+
+/// Which side of a reception report we are on.
+enum PropagationDirection: String, CaseIterable, Identifiable, Codable, Sendable {
+    // Raw values are sent as analytics `source` and used in cache keys.
+    /// Others heard us: we are the sender.
+    case heardMe = "heard_me"
+    /// We heard others: we are the receiver.
+    case heardByMe = "heard_by_me"
+
+    var id: String { rawValue }
 }
 
 /// How far back to ask PSK Reporter.
@@ -60,6 +89,19 @@ enum HeardMeWindow: Int, CaseIterable, Identifiable {
         case .sixHours: return "Last 6 h"
         case .twelveHours: return "Last 12 h"
         case .twentyFourHours: return "Last 24 h"
+        }
+    }
+
+    /// `title` as a plain string, for summaries built in code.
+    var text: String {
+        switch self {
+        case .fifteenMinutes: return String(localized: "Last 15 min")
+        case .thirtyMinutes: return String(localized: "Last 30 min")
+        case .oneHour: return String(localized: "Last hour")
+        case .threeHours: return String(localized: "Last 3 h")
+        case .sixHours: return String(localized: "Last 6 h")
+        case .twelveHours: return String(localized: "Last 12 h")
+        case .twentyFourHours: return String(localized: "Last 24 h")
         }
     }
 

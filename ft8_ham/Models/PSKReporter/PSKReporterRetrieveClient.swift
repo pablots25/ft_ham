@@ -10,6 +10,20 @@ import Foundation
 /// Anything that can answer "who heard this callsign recently?".
 protocol ReceptionReportFetching: Sendable {
     func fetch(senderCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport]
+    /// Reports made by `receiverCallsign`: the stations it heard.
+    func fetch(receiverCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport]
+}
+
+extension ReceptionReportFetching {
+    /// Fetchers that only know who heard a sender return nothing here.
+    func fetch(receiverCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport] { [] }
+
+    func fetch(callsign: String, direction: PropagationDirection, window: HeardMeWindow) async throws -> [ReceptionReport] {
+        switch direction {
+        case .heardMe: return try await fetch(senderCallsign: callsign, window: window)
+        case .heardByMe: return try await fetch(receiverCallsign: callsign, window: window)
+        }
+    }
 }
 
 enum PSKReporterRetrieveError: Error, Equatable {
@@ -36,9 +50,15 @@ final class PSKReporterRetrieveClient: ReceptionReportFetching {
     }
 
     static func makeURL(senderCallsign: String, window: HeardMeWindow) -> URL? {
+        makeURL(callsign: senderCallsign, direction: .heardMe, window: window)
+    }
+
+    /// `senderCallsign` for who heard us, `receiverCallsign` for who we heard.
+    static func makeURL(callsign: String, direction: PropagationDirection, window: HeardMeWindow) -> URL? {
         var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
+        let key = direction == .heardMe ? "senderCallsign" : "receiverCallsign"
         components?.queryItems = [
-            URLQueryItem(name: "senderCallsign", value: senderCallsign.uppercased()),
+            URLQueryItem(name: key, value: callsign.uppercased()),
             URLQueryItem(name: "flowStartSeconds", value: "-\(window.rawValue)"),
             URLQueryItem(name: "rronly", value: "1"),
             URLQueryItem(name: "appcontact", value: appContact),
@@ -47,8 +67,16 @@ final class PSKReporterRetrieveClient: ReceptionReportFetching {
     }
 
     func fetch(senderCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport] {
-        let call = senderCallsign.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !call.isEmpty, let url = Self.makeURL(senderCallsign: call, window: window) else {
+        try await fetch(call: senderCallsign, direction: .heardMe, window: window)
+    }
+
+    func fetch(receiverCallsign: String, window: HeardMeWindow) async throws -> [ReceptionReport] {
+        try await fetch(call: receiverCallsign, direction: .heardByMe, window: window)
+    }
+
+    private func fetch(call raw: String, direction: PropagationDirection, window: HeardMeWindow) async throws -> [ReceptionReport] {
+        let call = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !call.isEmpty, let url = Self.makeURL(callsign: call, direction: direction, window: window) else {
             throw PSKReporterRetrieveError.noCallsign
         }
         var request = URLRequest(url: url)
@@ -102,6 +130,7 @@ final class ReceptionReportXMLParser: NSObject, XMLParserDelegate {
 
         let frequency = attributes["frequency"].flatMap(Int64.init).flatMap { $0 > 0 ? $0 : nil }
         let dxcc = attributes["receiverDXCC"].flatMap { $0.isEmpty ? nil : $0 }
+        let senderDXCC = attributes["senderDXCC"].flatMap { $0.isEmpty ? nil : $0 }
         let report = ReceptionReport(
             receiverCallsign: receiver,
             receiverLocator: Self.locator(attributes["receiverLocator"]),
@@ -110,7 +139,9 @@ final class ReceptionReportXMLParser: NSObject, XMLParserDelegate {
             snr: attributes["sNR"].flatMap(Int.init),
             mode: attributes["mode"] ?? "",
             flowStart: Date(timeIntervalSince1970: start),
-            receiverDXCC: dxcc
+            receiverDXCC: dxcc,
+            senderLocator: Self.locator(attributes["senderLocator"]),
+            senderDXCC: senderDXCC
         )
         guard seen.insert(report.id).inserted else { return }
         reports.append(report)

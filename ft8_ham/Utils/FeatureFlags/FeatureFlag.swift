@@ -47,9 +47,9 @@ enum FeatureFlag: String, CaseIterable {
     /// single-scroll screen of 1.3.
     case enableStatisticsV2
 
-    /// Premium: PSK Reporter dashboard (who hears us, with a map) and the
-    /// main-screen reporting chip.
-    case enablePSKReporterDashboard
+    /// Premium: Propagation (who hears us and who we hear, distance stats
+    /// and a map) and the main-screen reporting chip.
+    case enablePropagation
     /// Logbook: a statistics summary card above the QSO list that opens
     /// Statistics (Premium) or the paywall (free users).
     case logbookStatsCard
@@ -106,7 +106,10 @@ enum FeatureFlag: String, CaseIterable {
         // On everywhere: recording starts with the update, so the On Air tab
         // has history the day a user opens it. Remote Config can turn it off.
         case .enableOperatingHistory: return true
-        case .enableBandHopping, .enableICloudSync, .enablePresence, .enablePSKReporterDashboard:
+        // Off everywhere, Debug included, until switched on from the Debug
+        // screen or Remote Config.
+        case .enablePropagation: return false
+        case .enableBandHopping, .enableICloudSync, .enablePresence:
             #if DEBUG
             return true
             #else

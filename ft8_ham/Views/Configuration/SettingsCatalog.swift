@@ -337,8 +337,8 @@ struct SettingsCatalog {
             .init(String(localized: "Report FT8"), keywords: ["psk", "spots"]),
             .init(String(localized: "Report FT4"), keywords: ["psk", "spots"]),
             .init(String(localized: "Antenna (optional)"), keywords: ["antenna"]),
-            .init(String(localized: "Who hears me"), keywords: ["heard", "dashboard", "reach"],
-                  flag: .enablePSKReporterDashboard),
+            .init(String(localized: "Propagation"), keywords: ["heard", "dashboard", "reach", "propagation", "distance"],
+                  flag: .enablePropagation),
             .init(String(localized: "Show me online on the map"), keywords: ["online", "presence", "community"],
                   flag: .enablePresence),
         ]
@@ -552,7 +552,7 @@ enum SettingsNewBadge: String, CaseIterable {
         switch self {
         case .alerts: return [.settingsDiscoverability]
         case .udpServer: return [.settingsDiscoverability, .enableUDPServer]
-        case .whoHearsMe: return [.settingsDiscoverability, .enablePSKReporterDashboard]
+        case .whoHearsMe: return [.settingsDiscoverability, .enablePropagation]
         }
     }
 

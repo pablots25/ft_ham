@@ -72,9 +72,9 @@ final class SettingsDiscoverabilityTests: XCTestCase {
     }
 
     func test_flagGatedControl_isHiddenWhileItsFlagIsOff() {
-        let isEnabled: (FeatureFlag) -> Bool = { $0 != .enablePSKReporterDashboard }
-        let results = search("who hears me", discoverable: true, isEnabled: isEnabled)
-        XCTAssertFalse(results.contains { $0.kind == .entry(title: "Who hears me") })
+        let isEnabled: (FeatureFlag) -> Bool = { $0 != .enablePropagation }
+        let results = search("propagation", discoverable: true, isEnabled: isEnabled)
+        XCTAssertFalse(results.contains { $0.kind == .entry(title: "Propagation") })
         // The PSK Reporter screen still answers through its keywords.
         XCTAssertTrue(results.contains { $0.item.destination == .reporting && $0.kind == .screen })
     }
