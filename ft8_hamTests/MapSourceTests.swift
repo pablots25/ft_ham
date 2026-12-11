@@ -71,6 +71,19 @@ final class MapSourceTests: XCTestCase {
         XCTAssertGreaterThan(changes, 0)
     }
 
+    /// Opened straight on On Air at launch, the map read the history before
+    /// it loaded from disk and stayed empty until the next refresh.
+    func test_onAirMap_isBuiltAgain_onceTheHistoryLoads() {
+        XCTAssertNotEqual(
+            GridMapViewWrapper.onAirMapID(myLocator: "IN80", isHistoryLoaded: false),
+            GridMapViewWrapper.onAirMapID(myLocator: "IN80", isHistoryLoaded: true)
+        )
+        XCTAssertNotEqual(
+            GridMapViewWrapper.onAirMapID(myLocator: "IN80", isHistoryLoaded: true),
+            GridMapViewWrapper.onAirMapID(myLocator: "IN81", isHistoryLoaded: true)
+        )
+    }
+
     func test_baseMap_isMutedOnlyInLightMode_inTheAppAndPremium() {
         XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .muted)
         XCTAssertEqual(MapBaseStyle.emphasis(for: .dark), .default)

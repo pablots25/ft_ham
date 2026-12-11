@@ -38,6 +38,9 @@ struct GridMapViewWrapper: View {
     @State private var showLocationAccessAlert: Bool = false
     @State private var showOnAirPaywall: Bool = false
     @State private var zoomStep: MapZoomStep?
+    /// The operating history is read from disk after launch. Until then the
+    /// On Air map would show it empty.
+    @State private var isHistoryLoaded = OperatingHistory.shared.isLoaded
     @Environment(\.openURL) private var openURL
 
     @ViewBuilder
@@ -80,8 +83,14 @@ struct GridMapViewWrapper: View {
                     isActive: isActive,
                     onEvent: { OnAirMapAnalytics.record($0) }
                 )
-                // A new home grid needs new paths and distances.
-                .id(myLocator)
+                // A new home grid needs new paths and distances, and the
+                // history read from disk needs a fresh read.
+                .id(Self.onAirMapID(myLocator: myLocator, isHistoryLoaded: isHistoryLoaded))
+                .task {
+                    guard !isHistoryLoaded else { return }
+                    await OperatingHistory.shared.waitUntilLoaded()
+                    isHistoryLoaded = true
+                }
             }
             #endif
         }
@@ -152,6 +161,12 @@ struct GridMapViewWrapper: View {
     }
 
     // MARK: - Last decode or On Air
+
+    /// Identity of the On Air map: it is built again for a new home grid and
+    /// once the saved history has loaded.
+    static func onAirMapID(myLocator: String, isHistoryLoaded: Bool) -> String {
+        "\(myLocator)|\(isHistoryLoaded)"
+    }
 
     private var sourcePolicy: MapSourcePolicy {
         #if canImport(FTHamPremium)
