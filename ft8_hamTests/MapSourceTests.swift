@@ -6,6 +6,7 @@
 //  the analytics the On Air map sends.
 //
 
+import SwiftUI
 import XCTest
 @testable import ft8_ham
 #if canImport(FTHamPremium)
@@ -51,6 +52,18 @@ final class MapSourceTests: XCTestCase {
 
     func test_savedValues_areStable() {
         XCTAssertEqual(MapSource.allCases.map(\.rawValue), ["last_decode", "on_air"])
+    }
+
+    // MARK: - Base map
+
+    func test_baseMap_isMutedOnlyInLightMode_inTheAppAndPremium() {
+        XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .muted)
+        XCTAssertEqual(MapBaseStyle.emphasis(for: .dark), .default)
+        #if canImport(FTHamPremium)
+        for scheme in [ColorScheme.light, .dark] {
+            XCTAssertEqual(StatsMapBaseStyle.emphasis(for: scheme), MapBaseStyle.emphasis(for: scheme))
+        }
+        #endif
     }
 
     // MARK: - Strings

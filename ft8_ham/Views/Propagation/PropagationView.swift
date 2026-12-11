@@ -876,6 +876,7 @@ private struct PropagationStationMap: View {
                 }
             }
         }
+        .mapBaseStyle()
     }
 }
 
