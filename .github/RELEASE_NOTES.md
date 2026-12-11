@@ -29,6 +29,7 @@ This version is about knowing your station better. Statistics are all new, and O
 * Search finds the options inside each screen
 * Alerts has its own row, Behavior is now called Automation, and rows show their current state
 * New badges and tips point out recent features
+* Community opens the FT Ham forum, for questions and ideas
 
 ## Logbook
 
