@@ -725,30 +725,13 @@ enum MaidenheadGrid {
 
     /// Returns polygon corners for a Maidenhead grid
     static func gridPolygon(for locator: String) -> [CLLocationCoordinate2D]? {
-        let chars = Array(locator.uppercased())
-        guard chars.count >= 4 else { return nil }
-
-        guard
-            let lonBase = chars[0].asciiValue,
-            let latBase = chars[1].asciiValue,
-            let lonSquare = chars[2].wholeNumberValue,
-            let latSquare = chars[3].wholeNumberValue
-        else { return nil }
-
-        var lon = Double(lonBase - 65) * 20 - 180 + Double(lonSquare) * 2
-        var lat = Double(latBase - 65) * 10 - 90 + Double(latSquare)
-
-        var lonDelta = 2.0
-        var latDelta = 1.0
-
-        if chars.count >= 6,
-           let subLon = chars[4].lowercased().first?.asciiValue,
-           let subLat = chars[5].lowercased().first?.asciiValue {
-            lon += Double(subLon - 97) * (5.0 / 60.0)
-            lat += Double(subLat - 97) * (2.5 / 60.0)
-            lonDelta = 5.0 / 60.0
-            latDelta = 2.5 / 60.0
-        }
+        // Validated first: unchecked ASCII arithmetic traps on a digit or a
+        // symbol where a letter belongs.
+        guard let parsed = MaidenheadLocator.parse(locator) else { return nil }
+        let lon = parsed.west
+        let lat = parsed.south
+        let lonDelta = parsed.width
+        let latDelta = parsed.height
 
         return [
             CLLocationCoordinate2D(latitude: lat, longitude: lon),

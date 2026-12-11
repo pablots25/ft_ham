@@ -463,27 +463,8 @@ enum StatisticsEngine {
     // MARK: - Grid → Coordinate helper
 
     static func gridToCoordinate(_ grid: String) -> (lat: Double, lon: Double)? {
-        let chars = Array(grid.uppercased())
-        guard chars.count >= 4,
-              let lonField = chars[0].asciiValue, lonField >= 65, lonField <= 82,
-              let latField = chars[1].asciiValue, latField >= 65, latField <= 82,
-              let lonSquare = chars[2].wholeNumberValue,
-              let latSquare = chars[3].wholeNumberValue
-        else { return nil }
-
-        var lon = Double(lonField - 65) * 20 - 180 + Double(lonSquare) * 2 + 1.0
-        var lat = Double(latField - 65) * 10 - 90 + Double(latSquare) + 0.5
-
-        if chars.count >= 6,
-           let subLon = Character(String(chars[4])).lowercased().first?.asciiValue,
-           let subLat = Character(String(chars[5])).lowercased().first?.asciiValue {
-            lon = Double(lonField - 65) * 20 - 180 + Double(lonSquare) * 2
-                + Double(subLon - 97) * (5.0 / 60.0) + (2.5 / 60.0)
-            lat = Double(latField - 65) * 10 - 90 + Double(latSquare)
-                + Double(subLat - 97) * (2.5 / 60.0) + (1.25 / 60.0)
-        }
-
-        return (lat: lat, lon: lon)
+        // A digit in the subsquare used to underflow `subLon - 97` and trap.
+        MaidenheadLocator.parse(grid)?.center
     }
 
     // MARK: - Haversine distance

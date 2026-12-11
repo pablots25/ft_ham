@@ -28,7 +28,18 @@ struct QSOEditView: View {
     @State private var mySigInfo: String
     @State private var showDiscardAlert = false
 
-    private let modes = ["FT8", "FT4"]
+    /// FT8 and FT4, plus the entry's own mode when an imported QSO has
+    /// another one, so the picker can show it and saving keeps it.
+    private var modes: [String] {
+        QSOEditView.modeOptions(for: entry.mode)
+    }
+
+    static func modeOptions(for entryMode: String) -> [String] {
+        let standard = ["FT8", "FT4"]
+        guard !entryMode.isEmpty, !standard.contains(entryMode) else { return standard }
+        return standard + [entryMode]
+    }
+
     private let bands: [String] = FT8Message.Band.allCases
         .filter { $0 != .unknown }
         .map(\.rawValue)
