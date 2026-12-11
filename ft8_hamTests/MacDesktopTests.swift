@@ -804,7 +804,7 @@ final class MacWaterfallSafeAreaTests: XCTestCase {
     }
 
     func testIPhoneAndIPadKeepEdgeToEdgeWaterfall() {
-        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: true), [.top, .leading, .trailing])
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: true), [])
         XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: false), [.leading, .trailing])
     }
 }

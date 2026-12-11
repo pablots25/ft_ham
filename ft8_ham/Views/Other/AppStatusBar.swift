@@ -17,6 +17,8 @@ struct AppStatusBar<Progress: View>: View {
     var showsAppName = true
     /// Something placed before everything else (the Mac's sidebar button).
     var leading: AnyView? = nil
+    /// Where the slot progress goes.
+    var progressPlacement: AppStatusBarProgressPlacement = .below
     @ViewBuilder var progress: () -> Progress
 
     var body: some View {
@@ -32,7 +34,7 @@ struct AppStatusBar<Progress: View>: View {
                 row(.compact)
                 row(.minimal)
             }
-            progress()
+            if progressPlacement == .below { progress() }
         }
         .operatingChromeTypeSize()
     }
@@ -57,13 +59,25 @@ struct AppStatusBar<Progress: View>: View {
 
             SecondaryStatusChips(iconOnly: !density.showsChipText)
 
-            Spacer(minLength: 8)
+            if progressPlacement == .inline {
+                progress()
+                    .frame(minWidth: 110, idealWidth: 140, maxWidth: .infinity)
+                    .padding(.horizontal, 6)
+            } else {
+                Spacer(minLength: 8)
+            }
 
             ClockView(font: .subheadline, showsLabel: density.showsClockLabel)
                 .fixedSize(horizontal: density.clockIsFixed, vertical: true)
         }
         .lineLimit(1)
     }
+}
+
+/// Where the status bar shows the slot progress: across the full width under
+/// the row, or inside the row (iPhone in landscape, where height is scarce).
+enum AppStatusBarProgressPlacement {
+    case below, inline
 }
 
 // MARK: - Density

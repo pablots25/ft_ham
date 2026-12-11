@@ -30,10 +30,8 @@ final class WaterfallSafeAreaTests: XCTestCase {
         XCTAssertFalse(FullScreenWaterfallView.waterfallEdges(isLandscape: false).contains(.top))
     }
 
-    func test_landscape_waterfallStillFillsTopAndSides() {
-        let edges = FullScreenWaterfallView.waterfallEdges(isLandscape: true)
-        XCTAssertTrue(edges.contains(.top))
-        XCTAssertTrue(edges.contains(.leading))
-        XCTAssertTrue(edges.contains(.trailing))
+    /// The Dynamic Island covered part of the spectrum.
+    func test_landscape_waterfallKeepsToTheSafeArea() {
+        XCTAssertEqual(FullScreenWaterfallView.waterfallEdges(isLandscape: true), [])
     }
 }

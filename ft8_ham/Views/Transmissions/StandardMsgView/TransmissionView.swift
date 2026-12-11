@@ -109,25 +109,17 @@ private extension TransmissionView {
     func landscapeLayout(width: CGFloat) -> some View {
         HStack(spacing: 0) {
             controlPanel
-                .frame(width: width * 0.45)
+                .frame(width: LandscapePanelLayout.panelWidth(in: width))
             Divider()
-            
-            // Leading padding plus the doubled trailing padding: 48 pt.
-            messagesSection(width: width * 0.55 - 48)
-                .frame(width: width * 0.55)
-                .padding(.horizontal)
-                .padding(.trailing)
+
+            messagesSection(width: LandscapePanelLayout.contentWidth(in: width))
+                .padding(.leading, LandscapePanelLayout.contentLeadingPadding)
+                .frame(maxWidth: .infinity)
         }
     }
     
     var controlPanel: some View {
-        VStack(spacing: 20) {
-            TransmissionButtonsBar()
-            Divider()
-            QSOStatusView().padding(.horizontal)
-            //            DXInfoFields().padding(.horizontal)
-            MessageSelector().padding(.horizontal)
-        }
+        LandscapeControlPanel()
     }
     
     @ViewBuilder

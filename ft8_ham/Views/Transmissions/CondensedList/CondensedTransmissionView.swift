@@ -75,42 +75,33 @@ struct CondensedTransmissionView: View {
     }
 
     private func landscapeLayout(height: CGFloat) -> some View {
-        VStack {
+        VStack(spacing: 4) {
             messagesSectionLandscape
-                .padding(.bottom,0)
-            
+
             Divider()
-            
+
             controlPanel
-                .padding(.vertical, 0)
         }
     }
 
     // MARK: - Control Panel & Messages
 
     private var controlPanel: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 3)
-
-        return LazyVGrid(columns: columns, spacing: 2) {
+        // The buttons get a row of their own: sharing one with the status and
+        // the message, they were cut off.
+        VStack(spacing: 4) {
             TransmissionButtonsBar()
-                .frame(maxWidth: .infinity)
-                .padding(.leading,50)
-                .multilineTextAlignment(.center)
 
-            QSOStatusView(density: .compact)
-                .frame(maxWidth: .infinity)
-                .padding(.leading,30)
-                .multilineTextAlignment(.center)
-            
-//            DXInfoFields()
-//                .frame(maxWidth: .infinity, maxHeight: .infinity)
-//                .padding(.horizontal)
-
-            MessageSelector()
-                .frame(maxWidth: .infinity)
-                .padding(.trailing,20)
+            HStack(spacing: 16) {
+                QSOStatusView(density: .compact)
+                    .frame(maxWidth: .infinity)
+                MessageSelector()
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal)
         }
-        .ignoresSafeArea()
+        .controlSize(.small)
+        .padding(.bottom, 4)
     }
 
     private var messagesSection: some View {

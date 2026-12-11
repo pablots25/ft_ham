@@ -98,27 +98,20 @@ struct SeparatedTransmissionView: View {
     func landscapeLayout(width: CGFloat) -> some View {
         HStack(spacing: 0) {
             controlPanel
-                .frame(width: width * 0.45)
-            
+                .frame(width: LandscapePanelLayout.panelWidth(in: width))
+
             Divider()
-            
+
             messagesSection
-                .frame(width: width * 0.55)
-                .padding(.horizontal)
-                .padding(.trailing)
+                .padding(.leading, LandscapePanelLayout.contentLeadingPadding)
+                .frame(maxWidth: .infinity)
         }
     }
 
     // MARK: - Control Panel & Messages
 
     private var controlPanel: some View {
-        VStack(spacing: 20) {
-            TransmissionButtonsBar()
-            Divider()
-            QSOStatusView().padding(.horizontal)
-//            DXInfoFields().padding(.horizontal)
-            MessageSelector().padding(.horizontal)
-        }
+        LandscapeControlPanel()
     }
 
     private var messagesSection: some View {
