@@ -60,7 +60,12 @@ class MapSettingsModel: ObservableObject {
     @AppStorage("mapShowPresence") var showPresence: Bool = true
     
     /// Last decode or On Air. Read it through `MapSourcePolicy`.
-    @AppStorage("mapSource") var source: MapSource = .lastDecode
+    /// `@AppStorage` does not reliably publish from inside an
+    /// `ObservableObject`, so the map is told to redraw here: otherwise the
+    /// first tap on the picker only moved the segment.
+    @AppStorage("mapSource") var source: MapSource = .lastDecode {
+        willSet { objectWillChange.send() }
+    }
 
     static let shared = MapSettingsModel()
     

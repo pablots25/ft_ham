@@ -6,6 +6,7 @@
 //  the analytics the On Air map sends.
 //
 
+import Combine
 import SwiftUI
 import XCTest
 @testable import ft8_ham
@@ -55,6 +56,20 @@ final class MapSourceTests: XCTestCase {
     }
 
     // MARK: - Base map
+
+    /// The picker redraws the map from `objectWillChange`: without it the
+    /// first tap only moved the segment, and the map changed later.
+    func test_changingTheSource_tellsTheMapToRedraw() {
+        let settings = MapSettingsModel.shared
+        let saved = settings.source
+        defer { settings.source = saved }
+        var changes = 0
+        let subscription = settings.objectWillChange.sink { changes += 1 }
+        defer { subscription.cancel() }
+
+        settings.source = saved == .onAir ? .lastDecode : .onAir
+        XCTAssertGreaterThan(changes, 0)
+    }
 
     func test_baseMap_isMutedOnlyInLightMode_inTheAppAndPremium() {
         XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .muted)
