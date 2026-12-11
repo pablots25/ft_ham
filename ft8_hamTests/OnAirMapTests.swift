@@ -203,5 +203,34 @@ final class OnAirMapTests: XCTestCase {
         XCTAssertEqual(actions.map { $0.string(AnalyticsParam.action) }, ["selected", "configured"])
         XCTAssertEqual(actions.map { $0.string(AnalyticsParam.source) }, ["on_air_map", "map_on_air_greyline"])
     }
+
+    // MARK: - Square size on screen
+
+    func test_gridCell_keepsItsRealSize_whileSmallOnScreen() {
+        let cell = MKMapRect(x: 1_000, y: 2_000, width: 400, height: 200)
+        // 400 map points at 0.01 points each: 4 points on screen.
+        let drawn = StatsGridCellRenderer.drawnRect(cell: cell, zoomScale: 0.01)
+        XCTAssertEqual(drawn.origin.x, cell.origin.x, accuracy: 0.001)
+        XCTAssertEqual(drawn.origin.y, cell.origin.y, accuracy: 0.001)
+        XCTAssertEqual(drawn.size.width, cell.size.width, accuracy: 0.001)
+        XCTAssertEqual(drawn.size.height, cell.size.height, accuracy: 0.001)
+    }
+
+    func test_gridCell_stopsGrowing_whenZoomedIn_andStaysCentered() {
+        let cell = MKMapRect(x: 1_000, y: 2_000, width: 400, height: 200)
+        // 400 map points at 1 point each: 400 points, capped at 20.
+        let drawn = StatsGridCellRenderer.drawnRect(cell: cell, zoomScale: 1, maxSide: 20)
+        XCTAssertEqual(drawn.size.width, 20, accuracy: 0.001)
+        XCTAssertEqual(drawn.size.height, 10, accuracy: 0.001)
+        XCTAssertEqual(drawn.midX, cell.midX, accuracy: 0.001)
+        XCTAssertEqual(drawn.midY, cell.midY, accuracy: 0.001)
+    }
+
+    func test_gridCell_withNoSize_isDrawnAsIs() {
+        let cell = MKMapRect(x: 5, y: 5, width: 0, height: 0)
+        let drawn = StatsGridCellRenderer.drawnRect(cell: cell, zoomScale: 1)
+        XCTAssertEqual(drawn.origin.x, 5)
+        XCTAssertEqual(drawn.size.width, 0)
+    }
 }
 #endif
