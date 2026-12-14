@@ -84,6 +84,32 @@ final class MapSourceTests: XCTestCase {
         )
     }
 
+    /// The picker is a view of its own (so the map's updates do not rebuild
+    /// it mid-tap) and still saves the choice or opens the paywall.
+    func test_picker_savesTheChoice_orOpensThePaywallWhenLocked() {
+        let settings = MapSettingsModel.shared
+        let saved = settings.source
+        defer { settings.source = saved }
+        settings.source = .lastDecode
+
+        var showPaywall = false
+        let paywall = Binding(get: { showPaywall }, set: { showPaywall = $0 })
+        let locked = MapSourcePicker(
+            mapSettings: settings, policy: MapSourcePolicy(isOnAirAvailable: true, isPremium: false), showPaywall: paywall
+        )
+        locked.select(.onAir)
+        XCTAssertTrue(showPaywall)
+        XCTAssertEqual(settings.source, .lastDecode)
+
+        showPaywall = false
+        let premium = MapSourcePicker(
+            mapSettings: settings, policy: MapSourcePolicy(isOnAirAvailable: true, isPremium: true), showPaywall: paywall
+        )
+        premium.select(.onAir)
+        XCTAssertFalse(showPaywall)
+        XCTAssertEqual(settings.source, .onAir)
+    }
+
     func test_baseMap_isMutedOnlyInLightMode_inTheAppAndPremium() {
         XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .muted)
         XCTAssertEqual(MapBaseStyle.emphasis(for: .dark), .default)

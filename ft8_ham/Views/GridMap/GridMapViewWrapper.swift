@@ -182,52 +182,10 @@ struct GridMapViewWrapper: View {
         sourcePolicy.source(saved: mapSettings.source)
     }
 
+    /// Its own view, so the map's frequent updates (stations that heard
+    /// us, other operators, new decodes) do not rebuild it mid-tap.
     private var sourcePicker: some View {
-        Picker("Map", selection: Binding(
-            get: { source },
-            set: { newSource in
-                if sourcePolicy.opensPaywall(selecting: newSource) {
-                    showOnAirPaywall = true
-                    return
-                }
-                mapSettings.source = newSource
-                if newSource == .onAir {
-                    UsageAnalytics.shared.recordAction(.operatingHistory, .opened, source: "map")
-                }
-            }
-        )) {
-            ForEach(MapSource.allCases) { source in
-                Text(source.title).tag(source)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .overlay {
-            // A segment shows only text, so the lock sits on top of it.
-            if sourcePolicy.isOnAirLocked {
-                HStack(spacing: 0) {
-                    Color.clear
-                    Image(systemName: "lock.fill")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.trailing, 12)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
-        .background(.thickMaterial, in: Self.sourcePickerShape)
-        .frame(maxWidth: 420)
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
-        .accessibilityIdentifier("picker_mapSource")
-    }
-
-    /// The outline of a segmented control: a capsule since iOS 26.
-    private static var sourcePickerShape: AnyShape {
-        if #available(iOS 26.0, *) { return AnyShape(Capsule()) }
-        return AnyShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        MapSourcePicker(mapSettings: mapSettings, policy: sourcePolicy, showPaywall: $showOnAirPaywall)
     }
 
     // MARK: - Floating Map Controls
