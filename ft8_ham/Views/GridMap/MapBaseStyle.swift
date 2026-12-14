@@ -2,8 +2,8 @@
 //  MapBaseStyle.swift
 //  ft_ham
 //
-//  The base map every map in the app uses: muted in light mode, so grids
-//  and paths stand out, and full color in dark mode, where it already does.
+//  The base map every map in the app uses: full color in light and dark
+//  mode, flat and without points of interest.
 //  FTHamPremium has the same rule in `StatsMapBaseStyle`.
 //
 
@@ -12,7 +12,7 @@ import SwiftUI
 
 enum MapBaseStyle {
     static func emphasis(for scheme: ColorScheme) -> MKStandardMapConfiguration.EmphasisStyle {
-        scheme == .dark ? .default : .muted
+        .default
     }
 
     /// Flat, without points of interest. Does nothing when already applied,
@@ -35,11 +35,9 @@ extension View {
 }
 
 private struct MapBaseStyleModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
-            content.mapStyle(.standard(elevation: .flat, emphasis: colorScheme == .dark ? .automatic : .muted, pointsOfInterest: .excludingAll))
+            content.mapStyle(.standard(elevation: .flat, emphasis: .automatic, pointsOfInterest: .excludingAll))
         } else {
             content
         }

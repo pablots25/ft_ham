@@ -110,8 +110,8 @@ final class MapSourceTests: XCTestCase {
         XCTAssertEqual(settings.source, .onAir)
     }
 
-    func test_baseMap_isMutedOnlyInLightMode_inTheAppAndPremium() {
-        XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .muted)
+    func test_baseMap_isFullColorInBothModes_inTheAppAndPremium() {
+        XCTAssertEqual(MapBaseStyle.emphasis(for: .light), .default)
         XCTAssertEqual(MapBaseStyle.emphasis(for: .dark), .default)
         #if canImport(FTHamPremium)
         for scheme in [ColorScheme.light, .dark] {
