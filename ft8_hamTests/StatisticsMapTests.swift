@@ -70,6 +70,34 @@ final class StatsMaidenheadTests: XCTestCase {
         }
     }
 
+    /// Cities and their published 4-character locators, on every continent
+    /// and both sides of the equator and the prime meridian.
+    func test_squareFromCoordinate_matchesPublishedLocatorsOfCities() {
+        let cities: [(name: String, lat: Double, lon: Double, locator: String)] = [
+            ("Madrid", 40.4168, -3.7038, "IN80"),
+            ("London", 51.5074, -0.1278, "IO91"),
+            ("Boston", 42.3601, -71.0589, "FN42"),
+            ("Tokyo", 35.6762, 139.6503, "PM95"),
+            ("Sydney", -33.8688, 151.2093, "QF56"),
+            ("Rio de Janeiro", -22.9068, -43.1729, "GG87"),
+            ("Cape Town", -33.9249, 18.4241, "JF96"),
+        ]
+        for city in cities {
+            XCTAssertEqual(StatsMaidenhead.square(latitude: city.lat, longitude: city.lon), city.locator, city.name)
+            let b = StatsMaidenhead.bounds(of: city.locator)!
+            XCTAssertTrue((b.south..<b.south + b.height).contains(city.lat), city.name)
+            XCTAssertTrue((b.west..<b.west + b.width).contains(city.lon), city.name)
+        }
+    }
+
+    func test_bounds_ofMadridSquare_isTwoByOneDegrees() {
+        let b = StatsMaidenhead.bounds(of: "in80")
+        XCTAssertEqual(b?.west, -4)
+        XCTAssertEqual(b?.south, 40)
+        XCTAssertEqual(b?.width, 2)
+        XCTAssertEqual(b?.height, 1)
+    }
+
     func test_squareFromCoordinate_handlesEdges() {
         XCTAssertEqual(StatsMaidenhead.square(latitude: 90, longitude: 180), "AR09")   // wraps east edge, clamps the pole
         XCTAssertEqual(StatsMaidenhead.square(latitude: -90, longitude: -180), "AA00")
