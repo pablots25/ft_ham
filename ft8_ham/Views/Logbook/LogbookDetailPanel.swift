@@ -126,6 +126,7 @@ struct LogbookGridMap: View {
             ) {
                 Marker(entry.callsign, coordinate: coordinate)
             }
+            .mapBaseStyle()
             .id(entry.id)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .allowsHitTesting(isInteractive)

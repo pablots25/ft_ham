@@ -149,6 +149,7 @@ struct GridMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: MKMapView, context: Context) {
+        MapBaseStyle.apply(to: uiView, scheme: context.environment.colorScheme)
         if uiView.userTrackingMode != userTrackingMode {
             uiView.setUserTrackingMode(userTrackingMode, animated: true)
         }

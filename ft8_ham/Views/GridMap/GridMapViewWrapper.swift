@@ -8,6 +8,9 @@
 import MapKit
 import SwiftUI
 import CoreLocation
+#if canImport(FTHamPremium)
+import FTHamPremium
+#endif
 
 struct GridMapViewWrapper: View {
     // Plain values (not bindings) so SwiftUI can compare them and skip this
@@ -19,6 +22,7 @@ struct GridMapViewWrapper: View {
     /// Stations that heard us (PSK Reporter). Omit to hide the feature.
     @ObservedObject var heardMe: HeardMeStore = .shared
     @ObservedObject var presence: PresenceManager = .shared
+    @ObservedObject private var premiumManager = PremiumManager.shared
     @EnvironmentObject private var flags: FeatureFlagManager
     var myCallsign: String = ""
     var myLocator: String = ""
@@ -32,7 +36,11 @@ struct GridMapViewWrapper: View {
     @State private var showMapLegend: Bool = false
     @State private var showHeardMeList: Bool = false
     @State private var showLocationAccessAlert: Bool = false
+    @State private var showOnAirPaywall: Bool = false
     @State private var zoomStep: MapZoomStep?
+    /// The operating history is read from disk after launch. Until then the
+    /// On Air map would show it empty.
+    @State private var isHistoryLoaded = OperatingHistory.shared.isLoaded
     @Environment(\.openURL) private var openURL
 
     @ViewBuilder
@@ -61,35 +69,42 @@ struct GridMapViewWrapper: View {
     }
 
     private var mapStack: some View {
-        ZStack(alignment: .topTrailing) {
-            GridMapView(
-                locators: locators,
-                countries: countries,
-                routePoints: routePoints,
-                heardMeStations: heardMe.stations,
-                presenceStations: presence.visibleStations,
-                showGrids: mapSettings.showGrids,
-                showCountryCircles: mapSettings.showCountryCircles,
-                showGeodesics: mapSettings.showGeodesics,
-                showAnnotations: mapSettings.showAnnotations,
-                showHeardMe: isHeardMeEnabled && mapSettings.showHeardMe,
-                showPresence: mapSettings.showPresence,
-                isActive: isActive,
-                homeLocator: myLocator,
-                userTrackingMode: $userTrackingMode,
-                zoomStep: zoomStep,
-                onUserLocator: onUserLocator
-            )
-            .modifier(MapSafeAreaModifier())
-
-            mapControlBar
-                .padding(10)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if RunningPlatform.isMac {
-                zoomButtons
-                    .padding(10)
+        ZStack {
+            // Kept under On Air so it comes back where it was left.
+            lastDecodeMap
+                .opacity(source == .lastDecode ? 1 : 0)
+                .allowsHitTesting(source == .lastDecode)
+                .accessibilityHidden(source != .lastDecode)
+            #if canImport(FTHamPremium)
+            if source == .onAir {
+                StatsOnAirMapScreen(
+                    source: { OperatingHistory.shared.statisticsSource() },
+                    myGrid: myLocator,
+                    isActive: isActive,
+                    onEvent: { OnAirMapAnalytics.record($0) }
+                )
+                // A new home grid needs new paths and distances, and the
+                // history read from disk needs a fresh read.
+                .id(Self.onAirMapID(myLocator: myLocator, isHistoryLoaded: isHistoryLoaded))
+                .task {
+                    guard !isHistoryLoaded else { return }
+                    await OperatingHistory.shared.waitUntilLoaded()
+                    isHistoryLoaded = true
+                }
             }
+            #endif
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if sourcePolicy.showsPicker {
+                sourcePicker
+            }
+        }
+        .sheet(isPresented: $showOnAirPaywall) {
+            PremiumPaywallView(source: .feature(.statistics))
+        }
+        .onChange(of: source) { newSource in
+            if newSource == .onAir { userTrackingMode = .none }
+            recordHeardMeLayerShown()
         }
         .onAppear {
             if isHeardMeEnabled {
@@ -110,6 +125,69 @@ struct GridMapViewWrapper: View {
         }
     }
 
+    // MARK: - Last decode
+
+    private var lastDecodeMap: some View {
+        ZStack(alignment: .topTrailing) {
+            GridMapView(
+                locators: locators,
+                countries: countries,
+                routePoints: routePoints,
+                heardMeStations: heardMe.stations,
+                presenceStations: presence.visibleStations,
+                showGrids: mapSettings.showGrids,
+                showCountryCircles: mapSettings.showCountryCircles,
+                showGeodesics: mapSettings.showGeodesics,
+                showAnnotations: mapSettings.showAnnotations,
+                showHeardMe: isHeardMeEnabled && mapSettings.showHeardMe,
+                showPresence: mapSettings.showPresence,
+                isActive: isActive && source == .lastDecode,
+                homeLocator: myLocator,
+                userTrackingMode: $userTrackingMode,
+                zoomStep: zoomStep,
+                onUserLocator: onUserLocator
+            )
+            .modifier(MapSafeAreaModifier())
+
+            mapControlBar
+                .padding(10)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if RunningPlatform.isMac {
+                zoomButtons
+                    .padding(10)
+            }
+        }
+    }
+
+    // MARK: - Last decode or On Air
+
+    /// Identity of the On Air map: it is built again for a new home grid and
+    /// once the saved history has loaded.
+    static func onAirMapID(myLocator: String, isHistoryLoaded: Bool) -> String {
+        "\(myLocator)|\(isHistoryLoaded)"
+    }
+
+    private var sourcePolicy: MapSourcePolicy {
+        #if canImport(FTHamPremium)
+        let isOnAirAvailable = flags.isEnabled(.enableOperatingHistory)
+        #else
+        let isOnAirAvailable = false
+        #endif
+        return MapSourcePolicy(isOnAirAvailable: isOnAirAvailable, isPremium: premiumManager.isPremiumUnlocked)
+    }
+
+    /// The map on screen.
+    private var source: MapSource {
+        sourcePolicy.source(saved: mapSettings.source)
+    }
+
+    /// Its own view, so the map's frequent updates (stations that heard
+    /// us, other operators, new decodes) do not rebuild it mid-tap.
+    private var sourcePicker: some View {
+        MapSourcePicker(mapSettings: mapSettings, policy: sourcePolicy, showPaywall: $showOnAirPaywall)
+    }
+
     // MARK: - Floating Map Controls
 
     private var isHeardMeEnabled: Bool {
@@ -122,7 +200,7 @@ struct GridMapViewWrapper: View {
         guard HeardMeStore.isLayerShown(
             flagEnabled: isHeardMeEnabled,
             layerOn: mapSettings.showHeardMe,
-            mapActive: isActive,
+            mapActive: isActive && source == .lastDecode,
             stationCount: heardMe.stations.count
         ) else { return }
         UsageAnalytics.shared.recordActionOncePerSession(.heardMe, .shown)
@@ -353,6 +431,31 @@ extension GridMapViewWrapper: Equatable {
             && lhs.presence === rhs.presence
     }
 }
+
+#if canImport(FTHamPremium)
+/// The On Air map's interactions, as `operating_history` actions: the
+/// `statistics` ones are for the Statistics screen. Never the value tapped.
+enum OnAirMapAnalytics {
+    @MainActor
+    static func record(_ event: StatisticsUIEvent, analytics: UsageAnalytics? = nil) {
+        let analytics = analytics ?? .shared
+        switch event {
+        case .periodSelected:
+            analytics.recordAction(.operatingHistory, .filtered, source: "period")
+        case .filterApplied(let kind):
+            analytics.recordAction(.operatingHistory, .filtered, source: kind)
+        case .filtersCleared:
+            analytics.recordAction(.operatingHistory, .cleared, source: "filters")
+        case .valueSelected(let kind):
+            analytics.recordActionOncePerSession(.operatingHistory, .selected, source: kind)
+        case .mapLayerToggled(let layer):
+            analytics.recordAction(.operatingHistory, .configured, source: "map_\(layer)")
+        default:
+            break
+        }
+    }
+}
+#endif
 
 // MARK: - Location access
 
