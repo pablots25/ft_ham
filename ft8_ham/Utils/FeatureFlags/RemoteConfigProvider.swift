@@ -133,28 +133,24 @@ final class RemoteConfigProvider: FeatureFlagProvider {
         settings.minimumFetchInterval = 0
         remoteConfig.configSettings = settings
 
-        remoteConfig.setDefaults(
-            Dictionary(
-                uniqueKeysWithValues: FeatureFlag.allCases.map {
-                    ($0.rawValue, $0.defaultValue as NSObject)
-                }
-            )
-        )
-
-        // Set default prompt config JSON
-        let defaultPromptJSON = defaultPromptConfigJSON()
-        let defaultWhatsNewJSON = defaultWhatsNewConfigJSON()
-        do {
-            try remoteConfig.setDefaults(from: [
-                "prompt_config": defaultPromptJSON,
-                "whats_new_config": defaultWhatsNewJSON
-            ])
-        } catch {
-            print("Error setting Remote Config defaults: \(error)")
-        }
+        remoteConfig.setDefaults(Self.remoteConfigDefaults())
     }
-    
-    private func defaultPromptConfigJSON() -> String {
+
+    /// Every default in one dictionary. Firebase replaces the whole set on each
+    /// `setDefaults` call, so a second call would erase the first one, and a
+    /// flag missing from Remote Config would read as off in Release.
+    static func remoteConfigDefaults() -> [String: NSObject] {
+        var defaults = Dictionary(
+            uniqueKeysWithValues: FeatureFlag.allCases.map {
+                ($0.rawValue, $0.defaultValue as NSObject)
+            }
+        )
+        defaults["prompt_config"] = defaultPromptConfigJSON() as NSObject
+        defaults["whats_new_config"] = defaultWhatsNewConfigJSON() as NSObject
+        return defaults
+    }
+
+    private static func defaultPromptConfigJSON() -> String {
         """
         {
           "prompts": {
@@ -183,7 +179,7 @@ final class RemoteConfigProvider: FeatureFlagProvider {
         """
     }
     
-    private func defaultWhatsNewConfigJSON() -> String {
+    private static func defaultWhatsNewConfigJSON() -> String {
         """
         {
           "whatsNew": {
