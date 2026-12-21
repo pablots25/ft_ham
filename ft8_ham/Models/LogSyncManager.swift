@@ -181,6 +181,24 @@ final class LogSyncManager: ObservableObject {
             }
         }    }
 
+    #if DEBUG
+    /// Debug screen: the QSO to send as an eQSL test upload, the latest one.
+    static func latestEntry(in entries: [LogEntry]) -> LogEntry? {
+        entries.max { $0.date < $1.date }
+    }
+
+    /// Debug screen: uploads one logged QSO to eQSL now, whatever the
+    /// auto-upload setting, so the upload can be checked without making a
+    /// QSO on the air. A QSO eQSL already has comes back as a duplicate,
+    /// which counts as success. The pending set is left as it is.
+    func uploadToEQSLNow(_ entry: LogEntry) async -> eQSLUploadResult {
+        guard eqslService.hasCredentials else {
+            return eQSLUploadResult(success: false, errorMessage: "No eQSL credentials saved")
+        }
+        return await eqslService.uploadADIF(buildSingleEntryADIF(entry))
+    }
+    #endif
+
     /// Retry all pending uploads using the current qsoList.
     func retryPendingUploads(_ allEntries: [LogEntry]) {
         // Pending uploads are kept, so they go out if Premium comes back.

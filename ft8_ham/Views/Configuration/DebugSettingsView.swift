@@ -18,6 +18,40 @@ struct DebugSettingsView: View {
     @State private var showPaywall = false
     @EnvironmentObject private var premiumManager: PremiumManager
     @State private var showMockDataLoaded = false
+    @State private var eqslTestStatus: String?
+    @State private var isEQSLTestRunning = false
+
+    /// Sends the latest logbook QSO to eQSL, to check the upload without a
+    /// QSO on the air.
+    private var eqslTestUpload: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                guard let entry = LogSyncManager.latestEntry(in: viewModel.qsoList) else {
+                    eqslTestStatus = "The logbook is empty."
+                    return
+                }
+                isEQSLTestRunning = true
+                eqslTestStatus = "Uploading \(entry.callsign)..."
+                Task {
+                    let result = await LogSyncManager.shared.uploadToEQSLNow(entry)
+                    eqslTestStatus = result.success
+                        ? "eQSL accepted \(entry.callsign) (added, or already on eQSL)."
+                        : "eQSL upload of \(entry.callsign) failed: \(result.errorMessage ?? "unknown error")"
+                    isEQSLTestRunning = false
+                }
+            } label: {
+                Label("Upload Latest QSO to eQSL", systemImage: "arrow.up.doc")
+            }
+            .disabled(isEQSLTestRunning || viewModel.qsoList.isEmpty)
+
+            if let eqslTestStatus {
+                Text(eqslTestStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        }
+    }
 
     var body: some View {
         SettingsScrollContainer(title: "Debug", alignment: .leading, spacing: 20) {
@@ -108,6 +142,8 @@ struct DebugSettingsView: View {
                 Button("Show Settings \"New\" Badges Again") {
                     SettingsNewBadgeStore.shared.resetForTesting()
                 }
+
+                eqslTestUpload
 
                 Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },
