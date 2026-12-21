@@ -56,6 +56,19 @@ final class LogSyncManagerTests: XCTestCase {
         XCTAssertTrue(adif.hasSuffix("<EOR>"),           "EOR marker missing or not last")
     }
 
+    /// QRZ, LoTW and eQSL expect FT4 as MODE=MFSK SUBMODE=FT4, the ADIF form.
+    func testBuildADIF_FT4IsMFSKSubmode() {
+        let adif = manager.buildSingleEntryADIF(makeEntry(frequencyHz: 14_080_000, mode: "FT4"))
+        XCTAssertTrue(adif.contains("<MODE:4>MFSK <SUBMODE:3>FT4"), adif)
+        XCTAssertFalse(adif.contains("<MODE:3>FT4"), adif)
+    }
+
+    func testBuildADIF_FT8HasNoSubmode() {
+        let adif = manager.buildSingleEntryADIF(makeEntry(mode: "FT8"))
+        XCTAssertTrue(adif.contains("<MODE:3>FT8"), adif)
+        XCTAssertFalse(adif.contains("SUBMODE"), adif)
+    }
+
     func testBuildADIF_DateAndTimeAreUTC() {
         // 2023-11-14 22:13:20 UTC
         let date  = Date(timeIntervalSince1970: 1_700_000_000)
@@ -492,14 +505,15 @@ final class LogSyncManagerTests: XCTestCase {
         date:            Date    = Date(),
         frequencyHz:     Double? = 14_074_000,
         stationCallsign: String? = nil,
-        grid:            String  = "FN31"
+        grid:            String  = "FN31",
+        mode:            String  = "FT8"
     ) -> LogEntry {
         LogEntry(
             callsign:        callsign,
             grid:            grid,
             date:            date,
             frequencyHz:     frequencyHz,
-            mode:            "FT8",
+            mode:            mode,
             band:            "20m",
             rstSent:         "-10",
             rstRcvd:         "-12",
