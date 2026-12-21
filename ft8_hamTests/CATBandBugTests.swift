@@ -26,6 +26,9 @@ final class CATBandBugTests: XCTestCase {
         // frequency in the next run.
         UserDefaults.standard.removeObject(forKey: Self.audioOffsetKey)
         viewModel = FT8ViewModel(txMessages: [], rxMessages: [])
+        // The polled-frequency tests use FT8 dial frequencies. isFT4 is stored
+        // in UserDefaults, so pin it instead of trusting what an earlier test left.
+        viewModel.isFT4 = false
         // Pre-configure CAT with valid host/port defaults so only
         // catDialFrequencyHz() is the variable under test.
         // catEnabled stays false here — individual tests opt-in explicitly
@@ -166,6 +169,21 @@ final class CATBandBugTests: XCTestCase {
             "Non-standard poll frequency should switch band to .custom")
         XCTAssertEqual(viewModel.customDialFrequencyHz, 7_800_000,
             "customDialFrequencyHz must be updated to the polled frequency")
+    }
+
+    func testApplyPolledFrequency_ft4UsesFT4DialFrequencies() {
+        // In FT4 the 40m dial is 7.0475 MHz: a poll there selects 40m, while
+        // the FT8 dial (7.074 MHz) is not an FT4 frequency and goes to Custom.
+        viewModel.isFT4 = true
+        defer { viewModel.isFT4 = false }
+        viewModel.selectedBand = .band20m
+        viewModel.lastCatSendDate = nil
+
+        viewModel.applyPolledFrequency(7_047_500)
+        XCTAssertEqual(viewModel.selectedBand, .band40m)
+
+        viewModel.applyPolledFrequency(7_074_000)
+        XCTAssertEqual(viewModel.selectedBand, .custom)
     }
 
     // MARK: - BUG 3: Poll Task cancellation — only one in-flight poll at a time

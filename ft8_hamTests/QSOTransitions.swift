@@ -44,8 +44,7 @@ extension BatchProcessResult {
             labels: [],
             waterfallSamples: [],
             newLocators: [],
-            workedCountries: [],
-            shouldResetFirstLoop: false
+            workedCountries: []
         )
     }
 }

@@ -41,9 +41,33 @@ enum FeatureFlag: String, CaseIterable {
     /// sequencer the system wakes late (background) still decodes the slot.
     /// Off: slots are cut when the sequencer asks, as in 1.3.1.
     case rxSlotCutOnAudioTime
+    /// Premium Statistics: tabbed dashboard with band, mode and station
+    /// filters, map and tap-to-see-QSOs. On by default: it ships enabled with
+    /// the update (user decision). Turning it off remotely brings back the
+    /// single-scroll screen of 1.3.
+    case enableStatisticsV2
+
+    /// Premium: Propagation (who hears us and who we hear, distance stats
+    /// and a map) and the main-screen reporting chip.
+    case enablePropagation
     /// Logbook: a statistics summary card above the QSO list that opens
     /// Statistics (Premium) or the paywall (free users).
     case logbookStatsCard
+    /// Network: send decodes, status and logged QSOs in the WSJT-X UDP
+    /// format, for GridTracker, JTAlert and loggers.
+    case enableUDPServer
+    /// Premium: offer PSK Reporter once to operators who never decided
+    /// about it (see `PSKReporterOptInPrompt`).
+    case pskReporterOptInPrompt
+    /// Statistics: record what the station hears and sends (every operator)
+    /// and show it in the "On Air" tab (Premium).
+    case enableOperatingHistory
+    /// Settings discoverability: Alerts gets its own row, Behavior becomes
+    /// Automation, rows show their state and a "New" badge, Help lists
+    /// What's New and the feature tour, and TipKit tips point at settings.
+    case settingsDiscoverability
+    /// Settings: a "Community" row that opens the forum on GitHub.
+    case communityLink
 
     var defaultValue: Bool {
         switch self {
@@ -56,6 +80,9 @@ enum FeatureFlag: String, CaseIterable {
         case .backgroundToast: return false
         case .enableIpadDashboard: return false
         case .newConfigView: return true
+        // On everywhere: it only asks, reporting starts when the operator
+        // taps "Turn On". Remote Config can still turn it off.
+        case .pskReporterOptInPrompt: return true
         case .donationsEnabled: return true
         // Off everywhere, including debug builds: switch it on from the
         // Debug screen (or Remote Config in release) when wanted.
@@ -66,12 +93,22 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer, .communityLink:
             #if DEBUG
             return true
             #else
             return false
             #endif
+        case .enableStatisticsV2: return true
+        // On everywhere: the Settings search, rows and tips ship with 1.3.4.
+        // Remote Config can turn it off.
+        case .settingsDiscoverability: return true
+        // On everywhere: recording starts with the update, so the On Air tab
+        // has history the day a user opens it. Remote Config can turn it off.
+        case .enableOperatingHistory: return true
+        // Off everywhere, Debug included, until switched on from the Debug
+        // screen or Remote Config.
+        case .enablePropagation: return false
         case .enableBandHopping, .enableICloudSync, .enablePresence:
             #if DEBUG
             return true

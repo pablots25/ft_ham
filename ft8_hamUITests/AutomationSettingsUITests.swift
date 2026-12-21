@@ -70,7 +70,17 @@ final class AutomationSettingsUITests: XCTestCase {
 
     @MainActor
     private func navigateToAutomationSettings() {
-        navigateToSettings(row: "Behavior")
+        // "Automation" with flag `settingsDiscoverability` (on in debug
+        // builds), "Behavior" without it.
+        let settingsTab = app.tabButton("Configuration")
+        if settingsTab.waitForExistence(timeout: 5) {
+            settingsTab.tap()
+        }
+        let automation = app.cells.staticTexts["Automation"]
+        let row = automation.waitForExistence(timeout: 5) ? automation : app.cells.staticTexts["Behavior"]
+        if row.waitForExistence(timeout: 2) {
+            row.tap()
+        }
     }
 
     /// "Show TX messages in RX list" lives on the Display screen.

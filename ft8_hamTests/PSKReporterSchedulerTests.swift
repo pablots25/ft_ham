@@ -114,7 +114,7 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationWithinFiveMinutes_isDuplicate() {
         var scheduler = PSKReporterScheduler()
         XCTAssertEqual(scheduler.enqueue([reception()], now: t0).accepted, 1)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         let again = scheduler.enqueue([reception(at: 240, snr: -30)], now: t0 + 240)
         XCTAssertEqual(again.accepted, 0)
         XCTAssertEqual(again.duplicates, 1)
@@ -123,17 +123,17 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationWithinTheHour_unchanged_isDuplicate() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 1_200, snr: -12)], now: t0 + 1_200).duplicates, 1)
     }
 
     func test_sameStationWithinTheHour_meaningfulChange_isReportedAgain() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 600, locator: "FN42")], now: t0 + 600).accepted, 1,
                        "The station's grid became known")
-        _ = scheduler.takeAll(now: t0 + 600)
+        scheduler.markReported(scheduler.takeAll(now: t0 + 600).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 1_200, snr: 5, locator: "FN42")], now: t0 + 1_200).accepted, 1,
                        "The SNR changed by 15 dB")
     }
@@ -141,7 +141,7 @@ final class PSKReporterSchedulerTests: XCTestCase {
     func test_sameStationAfterAnHour_isReportedAgain() {
         var scheduler = PSKReporterScheduler()
         _ = scheduler.enqueue([reception()], now: t0)
-        _ = scheduler.takeAll(now: t0)
+        scheduler.markReported(scheduler.takeAll(now: t0).receptions)
         XCTAssertEqual(scheduler.enqueue([reception(at: 3_700)], now: t0 + 3_700).accepted, 1)
     }
 
@@ -203,6 +203,39 @@ final class PSKReporterSchedulerTests: XCTestCase {
         scheduler.prune(now: t0)
         XCTAssertEqual(Set(scheduler.reported.keys), ["RECENT|20m|FT8"])
     }
+
+    // Regression (1.3.3): a station counted as reported as soon as it was
+    // queued, and that memory was saved. A reception that never left (app
+    // closed before the batch, expiry, failed send) held the station back
+    // for an hour, across launches.
+
+    func test_queuedButNotSent_doesNotHoldTheStationBack() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        XCTAssertTrue(scheduler.reported.isEmpty, "Nothing is reported until it is sent")
+        // The queue is lost (relaunch) or expires.
+        let taken = scheduler.takeAll(now: t0 + 31 * 60)
+        XCTAssertEqual(taken.expired, 1)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 31 * 60)], now: t0 + 31 * 60).accepted, 1)
+    }
+
+    func test_failedSend_doesNotHoldTheStationBack() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        let taken = scheduler.takeAll(now: t0)
+        scheduler.requeue(taken.receptions, now: t0)
+        XCTAssertTrue(scheduler.reported.isEmpty)
+        XCTAssertEqual(scheduler.queue.count, 1)
+    }
+
+    func test_stationInFlight_isNotQueuedTwice() {
+        var scheduler = PSKReporterScheduler()
+        _ = scheduler.enqueue([reception()], now: t0)
+        let taken = scheduler.takeAll(now: t0)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 15)], now: t0 + 15).duplicates, 1)
+        scheduler.release(taken.receptions)
+        XCTAssertEqual(scheduler.enqueue([reception(at: 30)], now: t0 + 30).accepted, 1)
+    }
 }
 
 // MARK: - Engine
@@ -221,6 +254,7 @@ final class PSKReporterEngineTests: XCTestCase {
 
     private func makeEngine(
         transport: MockPSKReporterTransport,
+        testTransport: MockPSKReporterTransport = MockPSKReporterTransport(),
         clock: TestClock,
         store: InMemoryDedupStore = InMemoryDedupStore()
     ) -> PSKReporterEngine {
@@ -228,7 +262,7 @@ final class PSKReporterEngineTests: XCTestCase {
         timing.flushInterval = 0 // the test drives flushes itself
         return PSKReporterEngine(
             transport: transport,
-            testTransport: MockPSKReporterTransport(),
+            testTransport: testTransport,
             encoder: PSKReporterIPFIXEncoder(decoderSoftware: "FT Ham v1.3.3"),
             dedupStore: store,
             timing: timing,
@@ -405,6 +439,71 @@ final class PSKReporterEngineTests: XCTestCase {
         let stats = await relaunched.currentStats
         XCTAssertEqual(stats.heldBack, 1)
         XCTAssertEqual(stats.queued, 0)
+    }
+
+    func test_unsentReceptions_areNotRememberedAcrossARelaunch() async {
+        let store = InMemoryDedupStore()
+        let clock = TestClock(t0)
+        let first = makeEngine(transport: MockPSKReporterTransport(), clock: clock, store: store)
+        await first.submit([reception("K1ABC")], receiver: receiver)
+        // The app is closed before the batch goes out.
+
+        clock.advance(60)
+        let relaunched = makeEngine(transport: MockPSKReporterTransport(), clock: clock, store: store)
+        await relaunched.submit([reception("K1ABC", at: 60)], receiver: receiver)
+        let stats = await relaunched.currentStats
+        XCTAssertEqual(stats.heldBack, 0)
+        XCTAssertEqual(stats.queued, 1)
+    }
+
+    func test_receptionWithoutSNR_isStillReported() async {
+        let transport = MockPSKReporterTransport()
+        let engine = makeEngine(transport: transport, clock: TestClock(t0))
+        await engine.submit([reception("K1ABC", snr: nil), reception("DL1ABC")], receiver: receiver)
+        await engine.timerFired()
+        let sent = await transport.datagrams
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertNotNil(sent[0].ipfixSets().first { $0.id == 0x9994 }, "Template without sNR")
+        XCTAssertNotNil(sent[0].ipfixSets().first { $0.id == 0x9993 }, "Template with sNR")
+    }
+
+    // MARK: Debug routing to the test listener
+
+    func test_routedToTestPort_realReportsGoToTheTestTransportOnly() async {
+        let transport = MockPSKReporterTransport()
+        let testTransport = MockPSKReporterTransport()
+        let engine = makeEngine(transport: transport, testTransport: testTransport, clock: TestClock(t0))
+        await engine.setRoutesReportsToTestPort(true)
+        await engine.submit([reception("K1ABC"), reception("DL1ABC")], receiver: receiver)
+        await engine.timerFired()
+
+        let real = await transport.datagrams
+        let test = await testTransport.datagrams
+        XCTAssertTrue(real.isEmpty)
+        XCTAssertEqual(test.count, 1)
+        XCTAssertNotNil(test[0].ipfixSets().first { $0.id == 3 }, "First datagram carries the templates")
+        XCTAssertEqual(test[0].ipfixSets().first { $0.id == 0x9993 }?.content.first, 5, "Real record, K1ABC first")
+    }
+
+    func test_routedToTestPort_doesNotHoldStationsBack() async {
+        let transport = MockPSKReporterTransport()
+        let testTransport = MockPSKReporterTransport()
+        let clock = TestClock(t0)
+        let store = InMemoryDedupStore()
+        let engine = makeEngine(transport: transport, testTransport: testTransport, clock: clock, store: store)
+        await engine.setRoutesReportsToTestPort(true)
+        await engine.submit([reception("K1ABC")], receiver: receiver)
+        await engine.timerFired()
+
+        await engine.setRoutesReportsToTestPort(false)
+        clock.advance(30)
+        await engine.submit([reception("K1ABC", at: 30)], receiver: receiver)
+        let stats = await engine.currentStats
+        XCTAssertEqual(stats.heldBack, 0, "A test-port send is not a real report")
+        await engine.timerFired()
+        let real = await transport.datagrams
+        XCTAssertEqual(real.count, 1)
+        XCTAssertNotNil(real[0].ipfixSets().first { $0.id == 3 }, "Switching back sends the templates again")
     }
 
     func test_fullQueue_isSentWithoutWaitingForTheTimer() async {

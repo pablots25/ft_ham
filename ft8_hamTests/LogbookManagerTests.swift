@@ -737,7 +737,8 @@ final class LogbookManagerTests: XCTestCase {
         XCTAssertTrue(content.contains("<RST_RCVD:3>+05"), "Missing or incorrect RST_RCVD")
         XCTAssertTrue(content.contains("<QSO_DATE:8>20231114"), "Missing or incorrect QSO_DATE")
         XCTAssertTrue(content.contains("<TIME_ON:6>221523"), "Missing or incorrect TIME_ON")
-        XCTAssertTrue(content.contains("<GRID:6>FN31pr"), "Missing or incorrect GRID")
+        XCTAssertTrue(content.contains("<GRIDSQUARE:6>FN31pr"), "Missing or incorrect GRIDSQUARE")
+        XCTAssertFalse(content.contains("<GRID:"), "The non-standard GRID tag must not be written")
         XCTAssertTrue(content.contains("<MY_SIG:4>POTA"), "Missing or incorrect MY_SIG")
         XCTAssertTrue(content.contains("<MY_SIG_INFO:7>EA-5678"), "Missing or incorrect MY_SIG_INFO")
         XCTAssertTrue(content.contains("<EOR>"), "Missing end-of-record marker")
@@ -836,7 +837,7 @@ final class LogbookManagerTests: XCTestCase {
         let adifURL = manager.saveToADIF([entry])
         let content = (try? String(contentsOf: adifURL!, encoding: .utf8)) ?? ""
 
-        XCTAssertFalse(content.contains("<GRID:"), "GRID tag must be omitted when grid is empty")
+        XCTAssertFalse(content.contains("<GRID"), "No grid tag when grid is empty")
     }
 
     func testADIFExport_NoStationCallsign_WhenNil() {
@@ -1214,9 +1215,12 @@ final class LogbookManagerTests: XCTestCase {
 
     func testLoadEntriesThrowsForCorruptedFile() throws {
         // Write garbage content to the logbook file path so loadEntries() throws
-        let manager = LogbookManager()
+        // A temporary folder: the failed load also keeps copies of the file.
         let fileManager = FileManager.default
-        let docs = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
+        let docs = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fileManager.createDirectory(at: docs, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: docs) }
+        let manager = LogbookManager(directoryURL: docs)
         let logURL = docs.appendingPathComponent("ft8_log.adi")
 
         // Write invalid (non-UTF8-parseable as ADIF) data
@@ -1226,9 +1230,6 @@ final class LogbookManagerTests: XCTestCase {
         // Since the ADIF error-surfacing fix, loadEntries throws for unreadable
         // content instead of silently returning an empty list.
         XCTAssertThrowsError(try manager.loadEntries())
-
-        // Clean up
-        try? fileManager.removeItem(at: logURL)
     }
 
     func testImportFromADIFReturnsErrorForUnreadableFile() throws {

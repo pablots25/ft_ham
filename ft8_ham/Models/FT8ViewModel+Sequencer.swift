@@ -41,13 +41,13 @@ extension FT8ViewModel {
         sequencerTask = Task { [weak self] in
             guard let self else { return }
             
-            self.firstLoopRX = true
             await self.ensureMicrophoneAccess()
             self.audioManager.startMicInput()
             self.isListening = true
             self.warnIfMacInputCannotHearRadio()
 
             AnalyticsManager.shared.startRadioActivity(.rx)
+            UsageAnalytics.shared.recordActivation(.firstListen)
             
             // Whatever was analysed before belongs to no slot.
             self.slotMonitor.resetSlot()
@@ -110,6 +110,15 @@ extension FT8ViewModel {
                         continue
                     }
 
+                    if let outcome = Self.backgroundRXSlotOutcome(
+                        applicationState: self.applicationState(),
+                        coveredSeconds: coveredSeconds,
+                        requiredSeconds: requiredSeconds,
+                        wasTransmitSlot: self.lastTransmittedSlotIndex == completedSlotIndex
+                    ) {
+                        UsageAnalytics.shared.recordBackgroundRXSlot(outcome)
+                    }
+
                     if coveredSeconds >= requiredSeconds && !self.isHarvestingRX {
 
                         self.rxLogger.info(
@@ -135,13 +144,14 @@ extension FT8ViewModel {
                         }
                     } else {
                         if coveredSeconds < requiredSeconds {
-                            self.rxLogger.debug("Slot too short (\(String(format: "%.1f", coveredSeconds))s). Accumulating...")
+                            self.rxLogger.info(
+                                "Slot \(completedSlotIndex) too short: \(String(format: "%.1f", coveredSeconds))s of \(String(format: "%.1f", requiredSeconds))s, not decoded"
+                            )
                             
-                            // If it's the first loop, trigger a "Partial slot" message so the user sees
-                            // the timestamp and the data loss warning immediately.
-                            if self.firstLoopRX {
-                                await self.handleDecodedMessages([["text": "Partial slot"]], slotIndex: completedSlotIndex)
-                            }
+                            // Too little audio to decode: always tell the user, whatever
+                            // the cause (RX just started, an audio stall, a route
+                            // change), with the slot's timestamp and the data loss row.
+                            await self.reportShortSlot()
                         } else {
                             self.rxLogger.warning("Skipping harvest: Decode in progress")
                         }
@@ -304,6 +314,19 @@ extension FT8ViewModel {
         return .transmit
     }
 
+    /// How a slot harvested while the app is not active counts for the
+    /// `rxSlotCutOnAudioTime` rollout, or nil when it does not count: the
+    /// app was active, or we transmitted in that slot.
+    nonisolated static func backgroundRXSlotOutcome(
+        applicationState: UIApplication.State,
+        coveredSeconds: Double,
+        requiredSeconds: Double,
+        wasTransmitSlot: Bool
+    ) -> BackgroundRXSlotOutcome? {
+        guard applicationState != .active, !wasTransmitSlot else { return nil }
+        return coveredSeconds >= requiredSeconds ? .decoded : .short
+    }
+
     /// `true` when this slot would transmit if it were on time. No side effects.
     @MainActor
     internal func isTransmitDue(_ slot: SlotInfo) -> Bool {
@@ -341,13 +364,6 @@ extension FT8ViewModel {
         }
     }
     
-    /// Drops audio captured so far in this slot (e.g. after a band hop, so the
-    /// next decode does not mix two bands).
-    @MainActor
-    internal func clearRXBuffer() {
-        slotMonitor.resetSlot()
-    }
-
     /// Slot parity check shared by the QSO and free-text loops.
     @MainActor
     internal func isMyTurn(_ slot: SlotInfo) -> Bool {
@@ -540,6 +556,7 @@ extension FT8ViewModel {
         )
         
         transmittedMessages.append(txMessage)
+        recordOperatingTransmission(txMessage, isFreeText: isFreeText)
         txLogger.info("Added to TX list: \(message)")
         
         // Clear isReadyForTX after successful TX preparation
@@ -574,6 +591,7 @@ extension FT8ViewModel {
         self.activeTXMessage = txMessage
         self.activeTXIsFreeText = isFreeText
         self.lastTransmittedSlotIndex = slot.slotIndex
+        self.lastTransmissionDate = Date()
         
         // Final QSO messages (RR73 / 73) are handled by QSOStatusManager
         // Sequencer only transmits and waits for RX confirmation or courtesy RX

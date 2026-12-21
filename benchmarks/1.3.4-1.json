@@ -1,0 +1,29 @@
+{
+  "version": "1.3.4",
+  "build": 1,
+  "commit": "785440184791cb707c36c127502d392f5de933a6",
+  "date": "2026-12-14T13:38:34Z",
+  "machine": {
+    "host_cpu": "Apple M3 Pro",
+    "xcode": "Xcode 27.2 Build version 27B52",
+    "device": "iPhone 16",
+    "os": "iOS Simulator 18.6"
+  },
+  "tests": {
+    "test_decodeBusySlot_FT4": {
+      "clock_ms": 13.077,
+      "cpu_ms": 24.847,
+      "memory_peak_kb": 71634.016
+    },
+    "test_decodeBusySlot_FT8": {
+      "clock_ms": 15.744,
+      "cpu_ms": 16.298,
+      "memory_peak_kb": 84724.832
+    },
+    "test_processBusyBatch": {
+      "clock_ms": 5.792,
+      "cpu_ms": 13.727,
+      "memory_peak_kb": 62147.68
+    }
+  }
+}

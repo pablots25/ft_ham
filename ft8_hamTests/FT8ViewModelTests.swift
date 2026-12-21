@@ -13,13 +13,25 @@ final class FT8ViewModelTests2: XCTestCase {
 
     var viewModel: FT8ViewModel!
 
+    /// `holdTXFrequency` is real `@AppStorage`, shared with the app and the
+    /// UI tests on the same simulator. A run that left it on keeps the TX
+    /// frequency still on reply, so it is switched off here and restored.
+    private var savedHoldTXFrequency: Any?
+
     override func setUp() async throws {
         try await super.setUp()
+        savedHoldTXFrequency = UserDefaults.standard.object(forKey: "holdTXFrequency")
+        UserDefaults.standard.set(false, forKey: "holdTXFrequency")
         viewModel = FT8ViewModel(txMessages: [], rxMessages: [])
     }
 
     override func tearDown() async throws {
         viewModel = nil
+        if let savedHoldTXFrequency {
+            UserDefaults.standard.set(savedHoldTXFrequency, forKey: "holdTXFrequency")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "holdTXFrequency")
+        }
         try await super.tearDown()
     }
 

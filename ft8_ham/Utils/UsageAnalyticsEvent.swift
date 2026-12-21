@@ -37,6 +37,10 @@ enum AnalyticsFeature: String, CaseIterable {
     case cqModifier = "cq_modifier"
     case holdTXFrequency = "hold_tx_frequency"
     case heardMe = "heard_me"
+    /// The Premium PSK Reporter dashboard (gated by Premium's `psk_reporter`).
+    case propagation = "propagation"
+    /// Statistics "On Air" tab and the history behind it.
+    case operatingHistory = "operating_history"
     case logbookImport = "logbook_import"
     case qsoEdit = "qso_edit"
     case freeTextTX = "free_text_tx"
@@ -62,6 +66,29 @@ enum AnalyticsFeature: String, CaseIterable {
     case macDashboardMap = "mac_dashboard_map"
     case macTextSize = "mac_text_size"
     case macLogbookTable = "mac_logbook_table"
+    /// The warning shown when the app comes back and restarts the sequencer
+    /// it left running (flag `backgroundToast`).
+    case backgroundToast = "background_toast"
+    /// RX slots cut at their UTC boundary on the audio's own time (flag
+    /// `rxSlotCutOnAudioTime`). Background slots are counted for both
+    /// rollout groups, the state says which group the device is in.
+    case rxSlotCut = "rx_slot_cut"
+    /// The first steps of a new install (first listen, decode and QSO).
+    /// The milestone goes in `source`. See `ActivationMilestone`.
+    case activation
+    /// The Quick config sheet next to the TX message. Sections go in `source`.
+    case quickConfig = "quick_config"
+    /// The UDP server (WSJT-X UDP protocol) to loggers and helpers on the network (flag
+    /// `enableUDPServer`). What happened goes in `source`, see
+    /// `UDPServerAnalyticsSource`. The address and port are never sent.
+    case udpServer = "udp_server"
+    /// The band and mode menus in the status bar. Which menu goes in
+    /// `source`: "band" or "mode". See `StatusBarMenu`.
+    case statusBar = "status_bar"
+    /// The Settings screen itself: search, "New" badges, Help rows and
+    /// tips (flag `settingsDiscoverability`). What was opened goes in
+    /// `source`, never the typed search text.
+    case settings
 
     init(_ premium: PremiumFeature) {
         switch premium {
@@ -105,6 +132,12 @@ enum FeatureStateTrigger: String {
 }
 
 /// The `action` parameter of `feature_action`.
+/// The status bar menu a pick came from (`feature_action` status_bar source).
+enum StatusBarMenu: String, CaseIterable {
+    case band
+    case mode
+}
+
 enum FeatureAction: String, CaseIterable {
     case opened
     case started
@@ -136,6 +169,38 @@ enum FeatureAction: String, CaseIterable {
     case reset
     /// Other operators seen on the air this session (`count`, the most at once).
     case seen
+    /// Something appeared on screen without the user asking for it: a
+    /// toast, or a map layer once it has data to show.
+    case shown
+    /// The user closed something that appeared on its own, such as a tip.
+    case dismissed
+    /// The share sheet for something was opened (what in `source`).
+    case shared
+    /// The user said no to an offer, such as the PSK Reporter prompt.
+    case declined
+}
+
+/// What happened to an RX slot the sequencer harvested while the app was
+/// not active (`source` on `rx_slot_cut` / `completed`).
+enum BackgroundRXSlotOutcome: String, CaseIterable {
+    /// Long enough to decode, and handed to the decoder.
+    case decoded
+    /// Too little audio to decode, so it was dropped.
+    case short
+}
+
+/// The `source` of the `udp_server` actions.
+enum UDPServerAnalyticsSource: String, CaseIterable {
+    /// Switched on or off in Settings (`started` / `stopped`).
+    case settings
+    /// A client asked to answer a station and FT Ham did (`selected`).
+    case reply
+    /// A client stopped the transmission (`stopped`).
+    case haltTX = "halt_tx"
+    /// A client stopped the TX loop only (`stopped`).
+    case haltAutoTX = "halt_auto_tx"
+    /// A logged QSO sent to the clients (`completed`).
+    case qsoLogged = "qso_logged"
 }
 
 /// Services whose uploads are counted in `sync_upload`.

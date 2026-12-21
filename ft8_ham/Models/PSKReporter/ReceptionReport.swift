@@ -11,16 +11,59 @@ import SwiftUI
 
 /// One `<receptionReport>` row from PSK Reporter: `receiverCallsign` heard
 /// `senderCallsign` at `frequencyHz` with `snr`.
-struct ReceptionReport: Identifiable, Hashable, Sendable {
+///
+/// A receiver that sends no valid grid is kept: it still heard us, it just
+/// cannot be placed on the map or given a distance.
+struct ReceptionReport: Identifiable, Hashable, Sendable, Codable {
     let receiverCallsign: String
-    let receiverLocator: String
+    /// Upper-cased; nil when the receiver sent no valid grid.
+    let receiverLocator: String?
     let senderCallsign: String
-    let frequencyHz: Int64
+    /// RF frequency; nil when the report carries none.
+    let frequencyHz: Int64?
     let snr: Int?
     let mode: String
     let flowStart: Date
+    /// The receiver's DXCC entity name, when PSK Reporter sends it.
+    var receiverDXCC: String? = nil
+    /// Upper-cased; nil when PSK Reporter knows no valid grid for the sender.
+    var senderLocator: String? = nil
+    /// The sender's DXCC entity name, when PSK Reporter sends it.
+    var senderDXCC: String? = nil
 
-    var id: String { "\(receiverCallsign)|\(frequencyHz)|\(Int(flowStart.timeIntervalSince1970))" }
+    var id: String { "\(receiverCallsign)|\(frequencyHz ?? 0)|\(Int(flowStart.timeIntervalSince1970))" }
+
+    /// The band the report was heard on, from its frequency.
+    var band: FT8Message.Band? {
+        guard let hz = frequencyHz, hz > 0 else { return nil }
+        let band = FT8Message.Band.fromFrequency(Double(hz))
+        return band == .unknown || band == .custom ? nil : band
+    }
+
+    /// The other station: the receiver of a report about us, the sender of
+    /// a report we made.
+    func remoteCallsign(_ direction: PropagationDirection) -> String {
+        direction == .heardMe ? receiverCallsign : senderCallsign
+    }
+
+    func remoteLocator(_ direction: PropagationDirection) -> String? {
+        direction == .heardMe ? receiverLocator : senderLocator
+    }
+
+    func remoteDXCC(_ direction: PropagationDirection) -> String? {
+        direction == .heardMe ? receiverDXCC : senderDXCC
+    }
+}
+
+/// Which side of a reception report we are on.
+enum PropagationDirection: String, CaseIterable, Identifiable, Codable, Sendable {
+    // Raw values are sent as analytics `source` and used in cache keys.
+    /// Others heard us: we are the sender.
+    case heardMe = "heard_me"
+    /// We heard others: we are the receiver.
+    case heardByMe = "heard_by_me"
+
+    var id: String { rawValue }
 }
 
 /// How far back to ask PSK Reporter.
@@ -46,6 +89,19 @@ enum HeardMeWindow: Int, CaseIterable, Identifiable {
         case .sixHours: return "Last 6 h"
         case .twelveHours: return "Last 12 h"
         case .twentyFourHours: return "Last 24 h"
+        }
+    }
+
+    /// `title` as a plain string, for summaries built in code.
+    var text: String {
+        switch self {
+        case .fifteenMinutes: return String(localized: "Last 15 min")
+        case .thirtyMinutes: return String(localized: "Last 30 min")
+        case .oneHour: return String(localized: "Last hour")
+        case .threeHours: return String(localized: "Last 3 h")
+        case .sixHours: return String(localized: "Last 6 h")
+        case .twelveHours: return String(localized: "Last 12 h")
+        case .twentyFourHours: return String(localized: "Last 24 h")
         }
     }
 

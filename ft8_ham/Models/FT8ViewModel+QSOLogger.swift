@@ -130,11 +130,13 @@ extension FT8ViewModel  {
         AnalyticsManager.shared.addQSOs()
         Task { @MainActor in
             InAppPrompts.shared.recordQSOLogged()
+            UsageAnalytics.shared.recordActivation(.firstQSO)
         }
 
         // Trigger log sync (QRZ / LoTW upload if enabled)
         LogSyncManager.shared.syncNewQSO(qso)
         CloudLogbookSyncManager.shared.syncNewQSO(qso)
+        sendWSJTXLoggedQSO(qso)
 
         // Show persistent local notification
         let content = UNMutableNotificationContent()

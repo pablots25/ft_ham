@@ -168,8 +168,6 @@ struct MessageSelector: View {
     @EnvironmentObject private var flags: FeatureFlagManager
     @State private var showGenMessages = false
     @State private var sheetDetent: PresentationDetent = .large
-    @State private var stationSettingsExpanded = false
-    @State private var genMessagesExpanded = false
 
     var body: some View {
         VStack(spacing: 0){
@@ -226,72 +224,10 @@ struct MessageSelector: View {
         // Capped before the sheet so the Quick config sheet keeps full size.
         .operatingChromeTypeSize()
         .sheet(isPresented: $showGenMessages) {
-            NavigationStack {
-                ScrollView {
-                    VStack(spacing: 16) {
-                        
-                        
-                        DisclosureGroup(isExpanded: $stationSettingsExpanded) {
-                            StationSettingsContent()
-                        } label: {
-                            Text("Station Settings")
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        Divider()
-
-                        BandPickerView(
-                            selectedBand: $viewModel.selectedBand,
-                            isFT4: viewModel.isFT4,
-                            customDialFrequencyHz: $viewModel.customDialFrequencyHz
-                        )
-
-                        Divider()
-
-                        DisclosureGroup(isExpanded: $genMessagesExpanded) {
-                            GenMessagesView()
-                        } label: {
-                            Text("Quick message generation")
-                            .   font(.headline)
-                                .foregroundStyle(.primary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        // MARK: Full Configuration Link
-                        Button {
-                            showGenMessages = false
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                NotificationCenter.default.post(name: .navigateToConfiguration, object: nil)
-                            }
-                        } label: {
-                            Label("Go to configuration", systemImage: "gearshape")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .padding(.top, 4)
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .top)
-                }
-                .scrollIndicators(.visible)
-                .scrollDismissesKeyboard(.interactively)
-                .navigationTitle("Quick config")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showGenMessages = false }
-                    }
-                }
-                .onChange(of: viewModel.selectedMessageIndex) { _ in
-                    showGenMessages = false
-                }
-            }
-            .presentationDetents([.medium, .large], selection: $sheetDetent)
-            .presentationDragIndicator(.visible)
-            .presentationBackground(.regularMaterial)
+            QuickConfigSheet(isPresented: $showGenMessages)
+                .presentationDetents([.medium, .large], selection: $sheetDetent)
+                .presentationDragIndicator(.visible)
+                .presentationBackground(.regularMaterial)
         }
     }
 
@@ -336,7 +272,17 @@ struct SelectedTXMessageField: View {
 }
 
 struct StatusView: View {
+    /// How much of the state is shown in the app status bar.
+    enum Style {
+        /// A coloured dot and the state.
+        case chip
+        /// The coloured dot alone, when the bar is short of room. The state
+        /// is still read out by VoiceOver.
+        case dot
+    }
+
     @EnvironmentObject private var viewModel: FT8ViewModel
+    var style: Style = .chip
 
     // private var statusText: String {
     //     if viewModel.isTransmitting {
@@ -369,7 +315,9 @@ struct StatusView: View {
         if viewModel.isTransmitting {
             return .red
         } else if viewModel.transmitLoopActive || viewModel.freeTextLoopActive {
-            return .yellow
+            // Orange rather than yellow: yellow text is hard to read on a
+            // light background.
+            return .orange
         } else if viewModel.isListening {
             return .green
         } else {
@@ -378,25 +326,21 @@ struct StatusView: View {
     }
 
     var body: some View {
-        HStack {
-            Text("Status:")
-                .foregroundStyle(.gray)
-
-            Text(statusText)
-                .foregroundStyle(statusColor)
-
-            // CAT sits in the status bar, next to the RX/TX state, on every
-            // platform: it is about the radio link, not the current QSO.
-            if viewModel.catEnabled {
-                CATStatusChip()
-                    .padding(.leading, 4)
+        HStack(spacing: 5) {
+            Circle()
+                .fill(statusColor)
+                .frame(width: 8, height: 8)
+            if style == .chip {
+                Text(statusText)
+                    .foregroundStyle(statusColor)
             }
         }
-        .font(.body)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .fixedSize()
         .operatingChromeTypeSize()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(statusText))
+        .accessibilityIdentifier("chip_status")
     }
 }
 
@@ -406,6 +350,8 @@ struct StatusView: View {
 /// connected yet, red after an error. The tooltip says which.
 struct CATStatusChip: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
+    /// The antenna alone, when the status bar is short of room.
+    var iconOnly = false
 
     private var color: Color {
         if !viewModel.catStatusOK { return .red }
@@ -423,8 +369,10 @@ struct CATStatusChip: View {
         HStack(spacing: 3) {
             Image(systemName: "antenna.radiowaves.left.and.right")
                 .font(.caption2)
-            Text("CAT")
-                .font(.caption2)
+            if !iconOnly {
+                Text("CAT")
+                    .font(.caption2)
+            }
         }
         .foregroundStyle(color)
         .fixedSize(horizontal: true, vertical: false)
@@ -436,50 +384,41 @@ struct CATStatusChip: View {
 // MARK: - Clock View
 
 struct ClockView: View {
+    var font: Font = .body
+    /// "UTC: 08:17:09" when true. When false, the short "08:17:09Z" (Z is
+    /// the usual radio shorthand for UTC) and the clock offset as an icon,
+    /// for a status bar with little room.
+    var showsLabel = true
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0)) { context in
             // Show the SNTP-corrected clock, which is what the slots follow.
             let currentUTC = DateFormatter.utcFormatterClock.string(from: AppClock.corrected(context.date))
 
             HStack(spacing: 6) {
-                Text("UTC: \(currentUTC)")
-                    .foregroundStyle(.gray)
-                    .font(.body)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                ClockOffsetChip()
+                Group {
+                    if showsLabel {
+                        Text("UTC: \(currentUTC)")
+                    } else {
+                        Text(verbatim: Self.shortTime(currentUTC))
+                            .accessibilityLabel(Text("UTC: \(currentUTC)"))
+                    }
+                }
+                .foregroundStyle(.gray)
+                .font(font)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                ClockOffsetChip(showsValue: showsLabel)
             }
             .operatingChromeTypeSize()
         }
     }
-}
 
-struct TransmissionControlPanel: View {
-    let showWaterfallDivider: Bool
-
-    init(showWaterfallDivider: Bool = true) {
-        self.showWaterfallDivider = showWaterfallDivider
-    }
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                ClockView()
-                    .frame(alignment: .leading)
-
-                StatusView()
-                    .frame(alignment: .leading)
-            }
-
-            TransmissionButtonsBar()
-
-            if showWaterfallDivider {
-                Divider()
-            }
-        }
+    /// "08:17:09" → "08:17:09Z".
+    static func shortTime(_ time: String) -> String {
+        time + "Z"
     }
 }
-
 
 /// How much room the QSO strip gets. Chosen by the caller rather than
 /// measured, so the strip does not change shape as the status text changes.
@@ -653,13 +592,16 @@ private struct QSOStripLabelStyle: ViewModifier {
 /// correction is negligible; orange up to 1 s, red beyond (FT8 needs < 1 s).
 struct ClockOffsetChip: View {
     @ObservedObject private var clockSync = ClockSyncManager.shared
+    /// Off in a tight status bar: the icon stays, colored, and the value is
+    /// in its help text and accessibility label.
+    var showsValue = true
 
     var body: some View {
         if clockSync.isEnabled, abs(clockSync.offset) >= 0.3 || clockSync.lastError != nil {
             HStack(spacing: 2) {
                 Image(systemName: clockSync.lastError == nil ? "clock.badge.checkmark" : "clock.badge.exclamationmark")
                     .font(.caption2)
-                if clockSync.lastError == nil {
+                if showsValue, clockSync.lastError == nil {
                     Text("Δ\(String(format: "%+.1f", clockSync.offset))s")
                         .font(.caption2.monospacedDigit())
                 }

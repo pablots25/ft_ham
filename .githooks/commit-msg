@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gitflow guard: work lands on long-lived branches only through merges.
 #
-#   main, develop          merges only
+#   main, develop,         merges only
+#   integration            (integration: local test build, see scripts/integrate.sh)
 #   release/*, hotfix/*    merges, plus "chore(release): ..." commits
 #                          (version bump, release notes, benchmark baseline)
 #   anything else          free
@@ -33,7 +34,7 @@ if [[ -n "$msg_file" && -f "$msg_file" ]]; then
 fi
 
 case "$branch" in
-  main|develop)
+  main|develop|integration)
     allowed="merges only" ;;
   release/*|hotfix/*)
     [[ "$subject" == chore\(release\):* ]] && exit 0

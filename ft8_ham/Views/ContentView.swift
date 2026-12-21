@@ -21,6 +21,8 @@ struct ContentView: View {
     @StateObject private var progressVM = ProgressViewModel()
     @ObservedObject private var prompts = InAppPrompts.shared
     @ObservedObject private var macView = MacViewSettings.shared
+    @ObservedObject private var settingsBadges = SettingsNewBadgeStore.shared
+    @ObservedObject private var premiumForBadges = PremiumManager.shared
     private let mapSettings = MapSettingsModel.shared
 
     init(viewModel: FT8ViewModel) {
@@ -34,6 +36,7 @@ struct ContentView: View {
     @AppStorage("hasLaunchedBefore") private var hasLaunchedBefore: Bool = false
     @AppStorage("lastSelectedTab") private var lastSelectedTab: Int = 0
     @AppStorage(MessagesGuidePrompt.seenKey) private var hasSeenMessagesGuide: Bool = false
+    @AppStorage(PSKReporterOptInPrompt.shownKey) private var hasShownPSKReporterPrompt: Bool = false
 
     @State private var selectedTab: Int = 0
     @State private var showConfigAlert = false
@@ -44,6 +47,7 @@ struct ContentView: View {
     @State private var isPresentingWhatsNew = false
     @State private var isPresentingRevocationAlert = false
     @State private var isPresentingMessagesGuide = false
+    @State private var isPresentingPSKReporterPrompt = false
     /// Set when the operator taps "Start receiving" on the last onboarding
     /// step. RX then starts once every launch prompt is out of the way.
     @State private var startRXAfterOnboarding = false
@@ -96,6 +100,33 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: .premiumRevoked)) { _ in
                 isPresentingRevocationAlert = true
             }
+            // Same notice as the toggle in Settings: reporting only starts
+            // when the operator taps "Turn On".
+            .alert("Share your receptions?", isPresented: $isPresentingPSKReporterPrompt) {
+                Button("Turn On") {
+                    viewModel.pskReporterPrivacyAccepted = true
+                    viewModel.pskReporterEnabled = true
+                    PSKReporterOptInPromptAnalytics.answered(turnedOn: true)
+                }
+                Button("Not now", role: .cancel) {
+                    PSKReporterOptInPromptAnalytics.answered(turnedOn: false)
+                }
+            } message: {
+                Text("FT Ham will send the stations you decode to PSK Reporter: their callsigns, frequency, mode and signal strength, along with your callsign, grid and app version. Anyone can see these reports on pskreporter.info. You can turn this off at any time.")
+            }
+            // Premium can be confirmed by StoreKit after launch, or bought
+            // later in the session.
+            .onReceive(
+                PremiumManager.shared.$hasLoadedPremiumStatus
+                    .combineLatest(PremiumManager.shared.$isPremiumUnlocked)
+                    .removeDuplicates { $0 == $1 }
+                    .receive(on: RunLoop.main)
+            ) { _ in
+                presentPSKReporterPromptIfNeeded()
+            }
+            .onReceive(GuidanceCoordinator.shared.$activeTutorial.receive(on: RunLoop.main)) { tutorial in
+                if tutorial == nil { presentPSKReporterPromptIfNeeded() }
+            }
             .task {
                 // Set initial tab on first launch: TX/RX after the onboarding,
                 // Configuration when onboarding was already done. Otherwise
@@ -133,11 +164,15 @@ struct ContentView: View {
                 }
                 // After the decision above: on a fresh install this stores the
                 // version What's New compares against on the next update.
+                // Before What's New stores its baseline: a fresh install
+                // has none yet, so no "New" badge shows in Settings.
+                SettingsNewBadgeStore.shared.recordBaselineIfNeeded()
                 AppVersionManager.shared.recordInstallBaselineIfNeeded()
                 // Once UI is ready, evaluate RX start
                 evaluateAutoRX()
                 presentMessagesGuideIfNeeded()
                 GuidanceCoordinator.shared.setBlocked(isGuidanceBlocked)
+                presentPSKReporterPromptIfNeeded()
             }
             .onChange(of: hasCompletedOnboarding) { completed in
                 if completed {
@@ -181,6 +216,7 @@ struct ContentView: View {
             // Tutorials wait for every launch prompt, alert and sheet above.
             .onChange(of: isGuidanceBlocked) { blocked in
                 GuidanceCoordinator.shared.setBlocked(blocked)
+                if !blocked { presentPSKReporterPromptIfNeeded() }
             }
             .onChange(of: autoRXAtStart) { enabled in
                 if enabled {
@@ -201,6 +237,7 @@ struct ContentView: View {
                 if loaded && autoRXAtStart {
                     evaluateAutoRX()
                 }
+                if loaded { presentPSKReporterPromptIfNeeded() }
             }
             .onChange(of: prompts.shouldNavigateToDonations) { shouldNavigate in
                 if shouldNavigate {
@@ -220,6 +257,15 @@ struct ContentView: View {
             .onReceive(TabRouter.shared.$pendingTab.compactMap { $0 }.receive(on: RunLoop.main)) { _ in
                 if let tab = TabRouter.shared.consume() { selectedTab = tab.rawValue }
             }
+    }
+
+    /// Settings rows with a "New" badge, shown on the Settings tab (flag
+    /// `settingsDiscoverability`; the store checks the flags).
+    private var newSettingsRowCount: Int {
+        settingsBadges.shownBadges(
+            isPremium: premiumForBadges.isPremiumUnlocked,
+            isEnabled: flags.isEnabled
+        ).count
     }
 
     /// Logs the `screen_view` of the selected tab. Driven by `selectedTab`
@@ -273,13 +319,19 @@ struct ContentView: View {
                     VStack(spacing: 0) {
                         // MARK: - Header
 
-                        if isIPad {
-                            headerIPad
-                        } else if isLandscape {
-                            headerLandscape
-                        } else {
-                            headerPortrait(geo: geo)
+                        // The header sits outside the TabView, so it gets the
+                        // system background itself. Without it, whatever is
+                        // behind shows through, black in light mode too.
+                        Group {
+                            if isIPad {
+                                headerIPad
+                            } else if isLandscape {
+                                headerLandscape
+                            } else {
+                                headerPortrait(geo: geo)
+                            }
                         }
+                        .background(Color(.systemBackground).ignoresSafeArea(edges: .top))
 
                         // MARK: - TabView
                         // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
@@ -290,6 +342,7 @@ struct ContentView: View {
                             ForEach(AppTab.allCases) { tab in
                                 tabContent(tab)
                                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                                    .badge(tab == .configuration ? newSettingsRowCount : 0)
                                     .tag(tab.rawValue)
                             }
                         }
@@ -383,6 +436,40 @@ struct ContentView: View {
             || isPresentingOnboarding || isPresentingLicense || isPresentingWhatsNew
             || showConfigAlert || isPresentingMessagesGuide || isPresentingRevocationAlert
             || messagesGuideOwed || prompts.isPresentingPrompt
+            || isPresentingPSKReporterPrompt
+    }
+
+    /// Offers PSK Reporter once to Premium operators who never decided about
+    /// it. Waits for every launch prompt, tutorial and in-app prompt, then
+    /// checks again after a moment in case something took the screen.
+    private func presentPSKReporterPromptIfNeeded() {
+        guard shouldPresentPSKReporterPrompt else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: PSKReporterOptInPrompt.presentationDelay)
+            guard shouldPresentPSKReporterPrompt else { return }
+            hasShownPSKReporterPrompt = true
+            isPresentingPSKReporterPrompt = true
+            PSKReporterOptInPromptAnalytics.shown()
+        }
+    }
+
+    private var shouldPresentPSKReporterPrompt: Bool {
+        let premium = PremiumManager.shared
+        let isBlocked = AppEnvironment.current.isUITest
+            || isGuidanceBlocked || !GuidanceCoordinator.shared.isIdle
+            || !hasCompletedInitialPermissionFlow
+        return PSKReporterOptInPrompt.shouldPresent(
+            flagEnabled: flags.isEnabled(.pskReporterOptInPrompt),
+            hasLoadedPremiumStatus: premium.hasLoadedPremiumStatus,
+            isPremium: premium.isPremiumUnlocked,
+            reportingEnabled: viewModel.pskReporterEnabled,
+            privacyAccepted: viewModel.pskReporterPrivacyAccepted,
+            alreadyShown: hasShownPSKReporterPrompt,
+            hasStation: root.settingsLoaded
+                && !viewModel.callsign.trimmingCharacters(in: .whitespaces).isEmpty
+                && !viewModel.locator.trimmingCharacters(in: .whitespaces).isEmpty,
+            isBlocked: isBlocked
+        )
     }
 
     /// Anything on screen, or still to come, that the guide must not cover.
@@ -637,89 +724,52 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Header portrait
+    // MARK: - Headers
+    //
+    // Every layout shows the same status bar (see AppStatusBar): app name,
+    // RX/TX state, band, CAT, PSK Reporter, band hopping and UTC, with the
+    // slot progress across the full width. Only the padding differs.
 
     private func headerPortrait(geo: GeometryProxy) -> some View {
-        HStack(spacing: 10) {
-            Text("FT Ham")
-                .font(.title)
-                .lineLimit(1)
-                .fixedSize()
-            Spacer()
-            progressBar
-                .padding(.vertical)
-        }
-        .padding(.horizontal, 40)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.standardPadding)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
     }
-
-    // MARK: - Header landscape
 
     private var headerLandscape: some View {
-        HStack(spacing: LayoutConstants.headerSpacing) {
-            Text("FT Ham")
-                .font(.title)
-                .frame(alignment: .leading)
-            ClockView()
-            StatusView()
-            progressBar
-                .frame(maxWidth: LayoutConstants.progressBarMaxWidth, alignment: .trailing)
-        }
-        .padding(.top, 15)
-        .padding(.bottom, 10)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.largePadding)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
     }
-    
-    // MARK: - Header iPad
-    
+
     /// The Mac header: no app name (the window title and the sidebar
-    /// already show it), compact, and the slot bar takes the free width.
+    /// already show it), and the way back to a hidden sidebar.
     private var headerMac: some View {
-        HStack(spacing: LayoutConstants.largePadding) {
-            if !macView.showsSidebar {
-                Button {
-                    withAnimation { macView.showsSidebar = true }
-                } label: {
-                    Image(systemName: "sidebar.left")
-                }
-                .buttonStyle(.borderless)
-                .help(Text("Show Sidebar"))
-                .accessibilityLabel(Text("Show Sidebar"))
+        AppStatusBar(showsAppName: false, leading: macSidebarButton) { progressBar }
+            .padding(.horizontal, LayoutConstants.largePadding)
+            .padding(.vertical, 10)
+    }
+
+    private var macSidebarButton: AnyView? {
+        guard !macView.showsSidebar else { return nil }
+        return AnyView(
+            Button {
+                withAnimation { macView.showsSidebar = true }
+            } label: {
+                Image(systemName: "sidebar.left")
             }
-
-            StatusView()
-                .fixedSize()
-
-            progressBar
-                .frame(maxWidth: .infinity)
-
-            ClockView()
-                .fixedSize()
-        }
-        .padding(.horizontal, LayoutConstants.largePadding)
-        .padding(.vertical, 10)
-        .operatingChromeTypeSize()
+            .buttonStyle(.borderless)
+            .help(Text("Show Sidebar"))
+            .accessibilityLabel(Text("Show Sidebar"))
+        )
     }
 
     private var headerIPad: some View {
-        HStack(spacing: LayoutConstants.largePadding) {
-            Text("FT Ham")
-                .font(.largeTitle)
-                .fontWeight(.semibold)
-                .frame(alignment: .leading)
-            
-            StatusView()
-                .frame(minWidth: 150)
-            
-            progressBar
-                .frame(maxWidth: LayoutConstants.progressBarMaxWidth, alignment: .trailing)
-            
-            ClockView()
-                .frame(minWidth: 100)
-        }
-        .padding(.horizontal, LayoutConstants.ipadPadding)
-        .padding(.vertical, 15)
-        .operatingChromeTypeSize()
+        AppStatusBar { progressBar }
+            .padding(.horizontal, LayoutConstants.ipadPadding)
+            .padding(.vertical, 12)
     }
 }
 

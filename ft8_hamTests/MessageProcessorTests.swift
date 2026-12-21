@@ -25,7 +25,6 @@ final class MessageProcessorTests: XCTestCase {
             batch,
             isFT4: false,
             selectedBand: .band40m,
-            firstLoopRX: false,
             isTX: false,
             txMessage: txMessage,
             existingLocators: [],
@@ -37,71 +36,62 @@ final class MessageProcessorTests: XCTestCase {
         XCTAssertTrue(result.messages.first?.text.contains(" - 40m") ?? false)
     }
     
-    func testPartialDataLossIsAddedOnFirstLoop() async {
-        let batch: [[String: Any]] = [
-            ["text": "Partial slot"]
-        ]
+    func testPartialSlotAddsTheDataLossRow() async {
         let result = await processor.process(
-            batch,
+            [["text": "Partial slot"]],
             isFT4: false,
             selectedBand: .band40m,
-            firstLoopRX: true,
             isTX: false,
             txMessage: txMessage,
             existingLocators: [],
             decodeSelfTXMessages: false
         )
-        
-        // Should have: [Timestamp, Partial Data Loss]
+
+        // [Timestamp, Partial data loss]
         XCTAssertEqual(result.messages.count, 2)
         XCTAssertEqual(result.messages[0].msgType, .internalTimestamp)
         XCTAssertEqual(result.messages[1].text, "Partial data loss")
-        XCTAssertTrue(result.shouldResetFirstLoop)
+        XCTAssertFalse(result.messages[1].allowsReply)
     }
-    
-    func testPartialDataLossIsIgnoredAfterFirstLoop() async throws {
-        throw XCTSkip("firstLoop is not used if the text is partial slot")
+
+    /// A short slot is reported every time, not only when RX starts: the
+    /// processor keeps no state between slots.
+    func testEveryShortSlotIsReported() async {
+        for _ in 0..<3 {
+            let result = await processor.process(
+                [["text": "Partial slot"]],
+                isFT4: false,
+                selectedBand: .band20m,
+                isTX: false,
+                txMessage: txMessage,
+                existingLocators: [],
+                decodeSelfTXMessages: false
+            )
+            XCTAssertEqual(result.messages.map(\.text).last, "Partial data loss")
+            XCTAssertFalse(result.messages.contains { $0.text == "Partial slot" },
+                           "the engine's marker must never show as a decode")
+        }
     }
-    
+
     func testMixedBatchProcessing() async {
         let batch: [[String: Any]] = [
             ["text": "Partial slot"],
             ["text": "CQ DX EA1ABC IN83", "snr": -10.0, "frequency": 1500.0]
         ]
-        
-        // Scenario 1: First loop
-        let result1 = await processor.process(
+
+        let result = await processor.process(
             batch,
             isFT4: false,
             selectedBand: .band20m,
-            firstLoopRX: true,
             isTX: false,
             txMessage: txMessage,
             existingLocators: [],
             decodeSelfTXMessages: false
         )
-        
-        // [Timestamp, Partial Data Loss, CQ Message]
-        XCTAssertEqual(result1.messages.count, 3)
-        XCTAssertEqual(result1.messages[1].text, "Partial data loss")
-        XCTAssertEqual(result1.messages[2].msgType, .cq)
-        
-        
-//        Removed: firstLoopRX is not used if the test is Partial Data loss
-//        // Scenario 2: Not first loop
-//        let result2 = await processor.process(
-//            batch,
-//            isFT4: false,
-//            selectedBand: .band20m,
-//            firstLoopRX: false,
-//            isTX: false,
-//            txMessage: txMessage,
-//            existingLocators: [],
-//            decodeSelfTXMessages: false
-//        )
-//        
-//        // [Timestamp, CQ Message] (Partial slot skipped)
-//        XCTAssertEqual(result2.messages.count, 2)
-//        XCTAssertEqual(result2.messages[1].msgType, .cq)
+
+        // [Timestamp, Partial data loss, CQ Message]
+        XCTAssertEqual(result.messages.count, 3)
+        XCTAssertEqual(result.messages[1].text, "Partial data loss")
+        XCTAssertEqual(result.messages[2].msgType, .cq)
     }
 }

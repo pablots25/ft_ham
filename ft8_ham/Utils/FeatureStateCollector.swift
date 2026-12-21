@@ -60,6 +60,10 @@ enum FeatureStateCollector {
         static let macShowsSidebar = "macShowsSidebar"
         /// `MacViewSettings.showsDashboardMapKey`
         static let macDashboardShowsMap = "macDashboardShowsMap"
+        /// `QuickConfigLayout.storageKey`
+        static let quickConfigLayout = "quickConfigLayout"
+        /// `FT8ViewModel.udpServerEnabled`
+        static let udpServerEnabled = "udpServerEnabled"
     }
 
     /// The band the app is on, as `FT8ViewModel.effectiveBand` works it out.
@@ -144,8 +148,38 @@ enum FeatureStateCollector {
             states[.mapPresence] = onOff(bool(Keys.mapShowPresence, default: true))
         }
 
+        // Reported only while the sheet is reachable: on with the default
+        // sections, configured once the operator picked their own.
+        if context.isFlagEnabled(.controlsSheet) {
+            let layout = QuickConfigLayout(storage: defaults.string(forKey: Keys.quickConfigLayout) ?? "")
+            states[.quickConfig] = layout.isDefault ? .on : .configured
+        }
+
         if context.isFlagEnabled(.enableHeardMe) {
             states[.heardMe] = onOff(bool(Keys.mapShowHeardMe, default: true))
+        }
+
+        // Not a setting: the toast is on for the whole rollout group.
+        if context.isFlagEnabled(.backgroundToast) {
+            states[.backgroundToast] = .on
+        }
+
+        // Reported only while Settings shows it.
+        if context.isFlagEnabled(.enableUDPServer) {
+            states[.udpServer] = onOff(bool(Keys.udpServerEnabled, default: false))
+        }
+
+        // Both rollout groups report, so background decodes can be compared.
+        states[.rxSlotCut] = onOff(context.isFlagEnabled(.rxSlotCutOnAudioTime))
+
+        // A screen, not a switch: available (`on`) or behind the paywall.
+        if context.isFlagEnabled(.enablePropagation) {
+            states[.propagation] = context.isPremium ? .on : .locked
+        }
+
+        // Recorded for everyone while the flag is on, shown with Premium.
+        if context.isFlagEnabled(.enableOperatingHistory) {
+            states[.operatingHistory] = context.isPremium ? .on : .locked
         }
 
         for (feature, state) in states {

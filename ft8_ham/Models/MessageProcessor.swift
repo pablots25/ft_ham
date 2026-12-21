@@ -14,7 +14,6 @@ internal struct BatchProcessResult {
     let waterfallSamples: [Float]
     let newLocators: [String]
     let workedCountries: [CountryPair]
-    let shouldResetFirstLoop: Bool
 }
 
 // MARK: - MessageParams
@@ -46,7 +45,6 @@ actor MessageProcessor {
         _ batch: [[String: Any]],
         isFT4: Bool,
         selectedBand: FT8Message.Band,
-        firstLoopRX: Bool,
         isTX: Bool,
         txMessage: FT8Message,
         existingLocators: Set<String>,
@@ -68,7 +66,6 @@ actor MessageProcessor {
         var waterfallSamples: [Float] = []
         var newLocators: [String] = []
         var newCountryPairs: [CountryPair] = []
-        var shouldResetFirstLoop = false
         
         // Add timestamp marker
         let now = AppClock.now()
@@ -88,8 +85,9 @@ actor MessageProcessor {
         for msgDict in batch {
             guard let text = msgDict["text"] as? String else { continue }
             
-            // Handle partial slot messages
-            if text == "Partial slot" && firstLoopRX {
+            // A slot with too little audio to decode (RX just started, or
+            // the audio stalled for any reason) is reported every time.
+            if text == "Partial slot" {
                 messagesToAdd.append(
                     FT8Message(
                         text: "Partial data loss",
@@ -102,7 +100,6 @@ actor MessageProcessor {
                         allowsReply: false
                     )
                 )
-                shouldResetFirstLoop = true
                 continue
             }
             
@@ -159,8 +156,7 @@ actor MessageProcessor {
             labels: labelsToAdd,
             waterfallSamples: waterfallSamples,
             newLocators: newLocators,
-            workedCountries: newCountryPairs,
-            shouldResetFirstLoop: shouldResetFirstLoop
+            workedCountries: newCountryPairs
         )
     }
     

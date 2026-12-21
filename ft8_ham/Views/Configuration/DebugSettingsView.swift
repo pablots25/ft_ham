@@ -57,10 +57,56 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableStatisticsV2) },
+                    set: { flags.setOverride(.enableStatisticsV2, value: $0) }
+                )) {
+                    Label("Statistics Dashboard", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.logbookStatsCard) },
                     set: { flags.setOverride(.logbookStatsCard, value: $0) }
                 )) {
                     Label("Logbook Stats Card", systemImage: "chart.bar.xaxis")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableUDPServer) },
+                    set: { flags.setOverride(.enableUDPServer, value: $0) }
+                )) {
+                    Label("UDP Server", systemImage: "point.3.connected.trianglepath.dotted")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enableOperatingHistory) },
+                    set: { flags.setOverride(.enableOperatingHistory, value: $0) }
+                )) {
+                    Label("Operating History", systemImage: "ear")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.pskReporterOptInPrompt) },
+                    set: { flags.setOverride(.pskReporterOptInPrompt, value: $0) }
+                )) {
+                    Label("PSK Reporter Opt-In Prompt", systemImage: "antenna.radiowaves.left.and.right")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.settingsDiscoverability) },
+                    set: { flags.setOverride(.settingsDiscoverability, value: $0) }
+                )) {
+                    Label("Settings Discoverability", systemImage: "sparkle.magnifyingglass")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.communityLink) },
+                    set: { flags.setOverride(.communityLink, value: $0) }
+                )) {
+                    Label("Community Link", systemImage: "bubble.left.and.bubble.right")
+                }
+
+                Button("Show Settings \"New\" Badges Again") {
+                    SettingsNewBadgeStore.shared.resetForTesting()
                 }
 
                 Toggle(isOn: Binding(
@@ -89,6 +135,13 @@ struct DebugSettingsView: View {
                     set: { flags.setOverride(.enableHeardMe, value: $0) }
                 )) {
                     Label("Heard Me Map Layer", systemImage: "ear")
+                }
+
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.enablePropagation) },
+                    set: { flags.setOverride(.enablePropagation, value: $0) }
+                )) {
+                    Label("Propagation", systemImage: "chart.bar.doc.horizontal")
                 }
 
                 Toggle(isOn: Binding(

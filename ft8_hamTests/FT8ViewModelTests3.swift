@@ -22,6 +22,9 @@ final class FT8ViewModelTests3: XCTestCase {
     
     override func tearDown() async throws {
         await viewModel.stopSequencer()
+        // isFT4 is stored in UserDefaults: leaving FT4 on made later tests in
+        // the same simulator clone (CATBandBugTests) read FT4 dial frequencies.
+        viewModel.isFT4 = false
         viewModel = nil
     }
     

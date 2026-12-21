@@ -12,7 +12,6 @@ import SwiftUI
 struct RadioSettingsContent: View {
     @EnvironmentObject private var viewModel: FT8ViewModel
 
-    private let appLogger = AppLogger(category: "APP")
 
     @State private var activeHelp: HelpTip?
     @ObservedObject private var clockSync = ClockSyncManager.shared
@@ -22,11 +21,7 @@ struct RadioSettingsContent: View {
             Text("Mode and frequency")
                 .font(.headline)
 
-            HStack(spacing: 20) {
-                modeView
-                cycleView
-            }
-            .frame(maxWidth: .infinity)
+            ModeCyclePickers()
 
             Text("Select operating mode and transmission cycle timing.")
                 .font(.footnote)
@@ -50,67 +45,6 @@ struct RadioSettingsContent: View {
             clockSyncView
         }
         .onAppear { activeHelp = nil }
-    }
-
-    // MARK: - Mode picker
-
-    private var modeView: some View {
-        VStack {
-            Text("Mode:")
-            Picker("", selection: Binding(
-                get: { viewModel.isFT4 },
-                set: { newValue in
-                    Task { @MainActor in
-                        viewModel.switchModeWhileRX(isFT4: newValue)
-                        AnalyticsManager.shared.trackRadioModeChange(isFT4: newValue)
-                        let modeStr = newValue ? "FT4" : "FT8"
-                        let cycleStr: String
-                        if newValue {
-                            cycleStr = viewModel.evenCycle ? "even (0s)" : "odd (7.5s)"
-                        } else {
-                            cycleStr = viewModel.evenCycle ? "even (0/30s)" : "odd (15/45s)"
-                        }
-                        appLogger.log(.info, "Mode changed to \(modeStr), current cycle: \(cycleStr)")
-                    }
-                }
-            )) {
-                Text("FT8").tag(false)
-                Text("FT4").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 120)
-        }
-    }
-
-    // MARK: - Cycle picker
-
-    private var cycleView: some View {
-        VStack {
-            Text("Transmission cycle:")
-            Picker("", selection: Binding(
-                get: { viewModel.evenCycle },
-                set: { newValue in
-                    viewModel.evenCycle = newValue
-                    if viewModel.isFT4 {
-                        let offset = newValue ? 0.0 : 7.5
-                        appLogger.log(.info, "FT4 cycle changed to \(newValue ? "even" : "odd") — offset: \(offset)s")
-                    } else {
-                        let offset = newValue ? 0.0 : 15.0
-                        appLogger.log(.info, "FT8 cycle changed to \(newValue ? "even" : "odd") — offsets: \(offset)/\(offset + 30.0)s")
-                    }
-                }
-            )) {
-                if viewModel.isFT4 {
-                    Text("0").tag(true)
-                    Text("7.5").tag(false)
-                } else {
-                    Text("0/30").tag(true)
-                    Text("15/45").tag(false)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 120)
-        }
     }
 
     // MARK: - Clock sync
@@ -178,6 +112,85 @@ struct RadioSettingsContent: View {
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
+        }
+    }
+}
+
+// MARK: - Mode and cycle pickers
+
+/// FT8/FT4 and the even/odd TX cycle side by side. Shared by Mode & Band
+/// settings and the Quick config sheet.
+struct ModeCyclePickers: View {
+    @EnvironmentObject private var viewModel: FT8ViewModel
+
+    private let appLogger = AppLogger(category: "APP")
+
+    var body: some View {
+        HStack(spacing: 20) {
+            modeView
+            cycleView
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Mode picker
+
+    private var modeView: some View {
+        VStack {
+            Text("Mode:")
+            Picker("", selection: Binding(
+                get: { viewModel.isFT4 },
+                set: { newValue in
+                    Task { @MainActor in
+                        viewModel.switchModeWhileRX(isFT4: newValue)
+                        AnalyticsManager.shared.trackRadioModeChange(isFT4: newValue)
+                        let modeStr = newValue ? "FT4" : "FT8"
+                        let cycleStr: String
+                        if newValue {
+                            cycleStr = viewModel.evenCycle ? "even (0s)" : "odd (7.5s)"
+                        } else {
+                            cycleStr = viewModel.evenCycle ? "even (0/30s)" : "odd (15/45s)"
+                        }
+                        appLogger.log(.info, "Mode changed to \(modeStr), current cycle: \(cycleStr)")
+                    }
+                }
+            )) {
+                Text("FT8").tag(false)
+                Text("FT4").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 120)
+        }
+    }
+
+    // MARK: - Cycle picker
+
+    private var cycleView: some View {
+        VStack {
+            Text("Transmission cycle:")
+            Picker("", selection: Binding(
+                get: { viewModel.evenCycle },
+                set: { newValue in
+                    viewModel.evenCycle = newValue
+                    if viewModel.isFT4 {
+                        let offset = newValue ? 0.0 : 7.5
+                        appLogger.log(.info, "FT4 cycle changed to \(newValue ? "even" : "odd") — offset: \(offset)s")
+                    } else {
+                        let offset = newValue ? 0.0 : 15.0
+                        appLogger.log(.info, "FT8 cycle changed to \(newValue ? "even" : "odd") — offsets: \(offset)/\(offset + 30.0)s")
+                    }
+                }
+            )) {
+                if viewModel.isFT4 {
+                    Text("0").tag(true)
+                    Text("7.5").tag(false)
+                } else {
+                    Text("0/30").tag(true)
+                    Text("15/45").tag(false)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 120)
         }
     }
 }

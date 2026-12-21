@@ -147,8 +147,8 @@ struct LogbookView: View {
                     applyFilter()
                 }
             }
-            .onChange(of: viewModel.qsoList.count) { _ in applyFilter() }
-            .onChange(of: viewModel.qsoList.first?.id) { _ in applyFilter() }
+            // Any change to the log, an edit in place included.
+            .onChange(of: viewModel.qsoListRevision) { _ in applyFilter() }
             .onAppear { applyFilter() }
             .overlay {
                 if filteredQSOs.isEmpty {

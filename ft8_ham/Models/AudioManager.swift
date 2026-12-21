@@ -274,6 +274,38 @@ final class AudioManager: NSObject, AudioManaging {
         !isSessionConfigured || (wantsMicInput && !isListening)
     }
 
+    /// `true` when an audio failure should reach the user as a toast. On iOS
+    /// the session cannot be activated in the background, so a failure there
+    /// (or during the trip back to the foreground) is expected: the toast set
+    /// then would only show up when the operator returns, after the recovery
+    /// on activation already fixed it. A Mac keeps the radio running hidden.
+    /// Exposed as `internal` for deterministic unit testing.
+    static func shouldSurfaceAudioError(appState: UIApplication.State, isMac: Bool) -> Bool {
+        isMac || appState == .active
+    }
+
+    /// Sends `message` to the toast when `shouldSurfaceAudioError` allows it,
+    /// otherwise only logs it. The recovery on activation retries the setup.
+    @MainActor
+    private func publishAudioErrorIfActive(_ message: String) {
+        guard Self.shouldSurfaceAudioError(
+            appState: UIApplication.shared.applicationState,
+            isMac: RunningPlatform.isMac
+        ) else {
+            audioLogger.log(.info, "Audio error with the app not active, not shown: \(message)")
+            return
+        }
+        audioErrorPublisher.send(message)
+    }
+
+    /// `true` when iOS refuses the session because the app is not in front
+    /// (background, or still on its way back). Reconfiguring then fails for
+    /// sure, so it waits for `recoverAudioIfNeeded()` on activation.
+    /// Exposed as `internal` for deterministic unit testing.
+    static func shouldDeferSessionWork(appState: UIApplication.State, isMac: Bool) -> Bool {
+        !isMac && appState == .background
+    }
+
     private var micTapRetryTask: Task<Void, Never>?
     /// Buffers the input tap delivered since it was last installed. Written
     /// on the audio thread, read by the silent-tap watchdog.
@@ -678,7 +710,9 @@ final class AudioManager: NSObject, AudioManaging {
         do {
             try ensureSessionAndEngine()
         } catch {
-            audioErrorPublisher.send(error.localizedDescription)
+            // Coming back from the background the session often needs a moment.
+            // The retries report the error only if the last one fails too.
+            audioLogger.log(.warning, "Audio setup failed on RX start, retrying: \(AudioManagerError.diagnosticDescription(of: error))")
             scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
             return
         }
@@ -801,7 +835,7 @@ final class AudioManager: NSObject, AudioManaging {
         do {
             try configureSessionIfNeeded()
         } catch {
-            audioErrorPublisher.send(error.localizedDescription)
+            // The retries report the error only if the last one fails too.
             scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
             return false
         }
@@ -998,6 +1032,9 @@ final class AudioManager: NSObject, AudioManaging {
         do {
             try ensureSessionAndEngine()
         } catch {
+            if isFinalAttempt {
+                publishAudioErrorIfActive(error.localizedDescription)
+            }
             return false
         }
 
@@ -1314,6 +1351,18 @@ final class AudioManager: NSObject, AudioManaging {
         guard !isAwaitingMicrophoneDecision else { return }
         guard !environment.shouldDisableAudio, inputNode != nil else { return }
 
+        // iOS sends engine and route changes as the app goes to the background
+        // and comes back. The session cannot be activated then, so leave it for
+        // the recovery that runs when the app is active again.
+        if Self.shouldDeferSessionWork(
+            appState: UIApplication.shared.applicationState,
+            isMac: RunningPlatform.isMac
+        ) {
+            audioLogger.log(.info, "Audio route: \(reason) — app in background, reconfiguring on activation")
+            isSessionConfigured = false
+            return
+        }
+
         // Prevent re-entrant calls: configureAudioSession() sets category/mode/active
         // which fires new .categoryChange/.override route-change notifications.
         guard !isReconfiguring else {
@@ -1328,6 +1377,7 @@ final class AudioManager: NSObject, AudioManaging {
             return
         }
         lastRouteChangeDate = now
+
         micTapRetryTask?.cancel()
         isReconfiguring = true
         defer { isReconfiguring = false }
@@ -1353,12 +1403,14 @@ final class AudioManager: NSObject, AudioManaging {
             try startEngineIfNeeded()
         } catch {
             audioLogger.log(.warning, "Failed to reconfigure after route change: \(AudioManagerError.diagnosticDescription(of: error))")
-            audioErrorPublisher.send(error.localizedDescription)
             // The tap is gone. Retry shortly instead of waiting for the next
             // activation, which may never come with the app already active.
+            // The last retry reports the error if it still fails.
             if wasListening {
                 isListening = false
                 scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
+            } else {
+                publishAudioErrorIfActive(error.localizedDescription)
             }
             return
         }
@@ -1514,7 +1566,15 @@ final class AudioManager: NSObject, AudioManaging {
                     try startEngineIfNeeded()
                 } catch {
                     audioLogger.log(.warning, "Failed to recover from interruption: \(AudioManagerError.diagnosticDescription(of: error))")
-                    audioErrorPublisher.send(error.localizedDescription)
+                    // Often delivered while the app is still on its way back
+                    // to the foreground. Retry, and let the activation
+                    // recovery or the last retry report a real failure.
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if UIApplication.shared.applicationState == .active || RunningPlatform.isMac {
+                            self.scheduleAudioRetry(delays: Self.audioRecoveryRetryDelays)
+                        }
+                    }
                 }
             } else {
                 audioLogger.log(.info, "Audio session interruption ended — not resuming")

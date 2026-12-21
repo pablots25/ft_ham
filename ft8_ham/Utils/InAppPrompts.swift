@@ -56,6 +56,9 @@ final class InAppPrompts: ObservableObject {
     // MARK: - Session state
     private var hasPresentedPromptThisSession = false
     private var lastDonationTriggerSource = "unknown"
+    /// Skip events repeat on every TX, so each trigger and reason is sent
+    /// once per foreground session (see `SessionEventGate`).
+    private var skipEventGate = SessionEventGate()
 
     // MARK: - Published state for SwiftUI
     @Published var showPreShareAlert = false
@@ -109,6 +112,7 @@ final class InAppPrompts: ObservableObject {
     private func handleDidEnterBackground() {
         appLogger.debug("Resetting prompt session state")
         hasPresentedPromptThisSession = false
+        skipEventGate.reset()
     }
 
     // MARK: - Public API
@@ -298,11 +302,13 @@ final class InAppPrompts: ObservableObject {
         reason: PremiumMomentSkipReason,
         roll: Int? = nil
     ) {
+        let launches = UserDefaults.standard.integer(forKey: Keys.appLaunches)
         AnalyticsManager.shared.logPremiumMomentSkipped(
             trigger.premiumMoment,
             reason: reason,
-            appLaunches: UserDefaults.standard.integer(forKey: Keys.appLaunches),
-            roll: roll
+            appLaunches: launches,
+            roll: roll,
+            gate: &skipEventGate
         )
     }
 
@@ -312,7 +318,8 @@ final class InAppPrompts: ObservableObject {
             triggerSource: trigger.analyticsSource,
             reason: reason,
             appLaunches: launches,
-            roll: roll
+            roll: roll,
+            gate: &skipEventGate
         )
     }
     

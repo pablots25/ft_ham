@@ -114,6 +114,57 @@ It checks that `VERSION` and the notes on `main` match, creates annotated tags i
 
 If the export fails with "Failed to Use Accounts", sign in again under Xcode Settings, Accounts, and rerun with `--export-only`. If App Store Connect rejects the build number, bump it and run again.
 
+## Community posts
+
+The forum is [GitHub Discussions](https://github.com/pablots25/ft_ham/discussions). Every version gets a post there.
+
+| When | Category | What to post |
+|----|----|----|
+| A version is live on the App Store | Announcements | `FT Ham X.Y.Z is out` |
+| A TestFlight beta needs testers | Announcements | `FT Ham X.Y.Z beta`, with what to test and the public TestFlight link |
+| An idea from the forum ships | The idea's own thread | A reply naming the version it ships in |
+| A bug is fixed | Its issue or Q&A thread | A reply naming the version with the fix, after it is live |
+| A serious problem affects many operators | Announcements | What happens, a workaround, and a reply when it is fixed |
+
+### Announcing a version
+
+Post it once the version can be downloaded, not when Apple approves it or the tag is pushed. Features still off in Remote Config are left out until they are on.
+
+1. Write the post from `.github/RELEASE_NOTES.md`: 3 to 6 highlights, not the whole list. Use this template:
+
+   ```markdown
+   FT Ham X.Y.Z is on the [App Store](https://apps.apple.com/app/id6755367558). The highlights:
+
+   - **Area**: what changes for the operator
+
+   [Full release notes](https://github.com/pablots25/ft_ham/releases/tag/X.Y.Z)
+
+   Thank you to everyone who sent feedback. Tell me how it works for you below.
+   ```
+
+   The release notes style rules apply. No callsigns or names without permission.
+
+2. Pablo reads and approves the text. Posts are public and go out under the maintainer's name, and watchers get an email.
+
+3. Check that the version is not announced yet, then save the text in `post.md` and publish it:
+
+   ```bash
+   gh api graphql -f query='{repository(owner:"pablots25",name:"ft_ham"){discussions(first:20){nodes{title url}}}}'
+   ```
+
+   ```bash
+   gh api graphql -F body=@post.md -f title='FT Ham X.Y.Z is out' -f query='mutation($title:String!,$body:String!){createDiscussion(input:{repositoryId:"R_kgDOQpBaEw",categoryId:"DIC_kwDOQpBaE84DNJCE",title:$title,body:$body}){discussion{url}}}'
+   ```
+
+   The ids above are this repository and Announcements. For the other categories:
+
+   ```bash
+   gh api graphql -f query='{repository(owner:"pablots25",name:"ft_ham"){id discussionCategories(first:20){nodes{id name}}}}'
+   ```
+
+4. Look through Ideas, Q&A and the open issues for threads this version resolves, and reply to them.
+5. The welcome post stays pinned. Pin an announcement only when operators must see it, in the website (the API cannot pin).
+
 ## GitHub Actions
 
 | Workflow | When | What |
@@ -137,3 +188,4 @@ The string check only warns on pull requests. On a release tag, missing translat
 - [ ] TestFlight smoke test, then submit for review (phased release)
 - [ ] After Apple approves: merge into `main` and `develop` (a hotfix: `main` and the open release, or `develop`), then `scripts/tag_release.sh X.Y.Z`
 - [ ] Check the GitHub Release page
+- [ ] Once it is live on the App Store: announce it in Discussions and reply to the threads it resolves (see Community posts)

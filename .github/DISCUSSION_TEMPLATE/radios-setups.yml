@@ -1,0 +1,34 @@
+body:
+  - type: input
+    id: radio
+    attributes:
+      label: Radio
+      placeholder: IC-705
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version
+      placeholder: iPhone 15, iOS 26.1
+    validations:
+      required: true
+  - type: input
+    id: audio
+    attributes:
+      label: Audio interface
+      placeholder: USB sound card, the radio's own USB audio, analog cable or microphone
+    validations:
+      required: true
+  - type: input
+    id: tx
+    attributes:
+      label: TX and CAT control
+      placeholder: VOX, or rigctld over the network
+  - type: textarea
+    id: notes
+    attributes:
+      label: How it works
+      description: What works, what does not, and any setting that took a while to find. Photos are welcome
+    validations:
+      required: true

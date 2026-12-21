@@ -203,12 +203,34 @@ final class LogbookManager: LogbookManaging {
         entries.filter { $0.date > date && $0.date <= upperBound }
     }
 
+    /// Set when the log file could not be read. While it is set, saving does
+    /// not rotate the backup: the backup is then the last copy that loaded,
+    /// and copying the unreadable file (or a log rebuilt without it) over it
+    /// would lose the logbook after two saves. Cleared by a successful
+    /// restore or load.
+    private(set) var isBackupFrozen = false
+
+    /// Folder of the log file. Tests point it at a temporary folder.
+    private let directoryURL: URL?
+
+    init(directoryURL: URL? = nil) {
+        self.directoryURL = directoryURL
+    }
+
     // MARK: - Load entries from disk
     func loadEntries() throws -> [LogEntry] {
         guard let fileURL = getFileURL() else { return [] }
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
 
-        let content = try String(contentsOf: fileURL, encoding: .utf8)
+        let content: String
+        do {
+            content = try String(contentsOf: fileURL, encoding: .utf8)
+        } catch {
+            isBackupFrozen = true
+            quarantineUnreadableLog()
+            throw error
+        }
+        isBackupFrozen = false
 
         let records = content.components(separatedBy: "<EOR>")
         var loadedEntries: [LogEntry] = []
@@ -245,6 +267,10 @@ final class LogbookManager: LogbookManaging {
     // MARK: - Backup & Restore
 
     private func createBackup() {
+        guard !isBackupFrozen else {
+            appLogger.warning("Logbook backup not rotated: the log file could not be read at launch")
+            return
+        }
         guard let fileURL = getFileURL(),
               let backupURL = getBackupURL(),
               FileManager.default.fileExists(atPath: fileURL.path) else { return }
@@ -272,7 +298,32 @@ final class LogbookManager: LogbookManaging {
         }
         try FileManager.default.copyItem(at: backupURL, to: fileURL)
         appLogger.info("Restored logbook from backup")
+        // A successful load clears `isBackupFrozen`.
         return try loadEntries()
+    }
+
+    /// Copies the log file and its backup next to them under names nothing
+    /// else writes to, so an unreadable log can still be recovered by hand
+    /// whatever the operator does next.
+    private func quarantineUnreadableLog() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let stamp = formatter.string(from: Date())
+
+        for (source, suffix) in [(getFileURL(), "adi"), (getBackupURL(), "adi.bak")] {
+            guard let source, FileManager.default.fileExists(atPath: source.path) else { continue }
+            let target = source.deletingLastPathComponent()
+                .appendingPathComponent("ft8_log.unreadable-\(stamp).\(suffix)")
+            guard !FileManager.default.fileExists(atPath: target.path) else { continue }
+            do {
+                try FileManager.default.copyItem(at: source, to: target)
+                appLogger.warning("Kept a copy of the unreadable logbook as \(target.lastPathComponent)")
+            } catch {
+                appLogger.error("Could not keep a copy of the unreadable logbook: \(error.localizedDescription)")
+            }
+        }
     }
 
     // MARK: - ADIF Parsing (UTC)
@@ -285,7 +336,9 @@ final class LogbookManager: LogbookManaging {
         }
 
         let call = extractField(record, field: "CALL")
-        let grid = extractField(record, field: "GRID")
+        // GRIDSQUARE is the ADIF field. Logs written before 1.3.4 used GRID.
+        let gridSquare = extractField(record, field: "GRIDSQUARE")
+        let grid = gridSquare.isEmpty ? extractField(record, field: "GRID") : gridSquare
         let band = extractField(record, field: "BAND")
         let rSent = extractField(record, field: "RST_SENT")
         let rRcvd = extractField(record, field: "RST_RCVD")
@@ -300,7 +353,8 @@ final class LogbookManager: LogbookManaging {
         let qsoDateRaw = extractField(record, field: "QSO_DATE")
         let timeOnRaw = extractField(record, field: "TIME_ON")
         let freqRaw = extractField(record, field: "FREQ")
-        let modeRaw = extractField(record, field: "MODE").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let modeRaw = extractField(record, field: "MODE")
+        let submodeRaw = extractField(record, field: "SUBMODE")
 
         let qsoDate = qsoDateRaw.trimmingCharacters(in: .whitespacesAndNewlines)
         let timeOnClean = timeOnRaw
@@ -340,7 +394,7 @@ final class LogbookManager: LogbookManaging {
             return mhz * 1_000_000
         }()
 
-        let mode = ["FT8", "FT4"].contains(modeRaw) ? modeRaw : "FT8"
+        let mode = Self.logbookMode(mode: modeRaw, submode: submodeRaw)
         let countryInfo = CountryResolver.countryAndCoordinates(for: call)
 
         // Resolve MY_SIG from dedicated fields when the generic MY_SIG tag is absent
@@ -380,6 +434,24 @@ final class LogbookManager: LogbookManaging {
             country: countryInfo.country,
             flag: FlagUtility.flag(for: countryInfo.country)
         )
+    }
+
+    /// The mode stored for an ADIF record. ADIF files from other programs log
+    /// FT4 as `MODE=MFSK` with `SUBMODE=FT4`, so an MFSK submode is the mode.
+    /// Other modes are kept as they are: rewriting them as FT8, as before,
+    /// turned imported FT4, SSB or CW QSOs into FT8 ones. A record with no mode
+    /// is FT8, as logs written by early versions always were.
+    static func logbookMode(mode: String, submode: String) -> String {
+        let mode = mode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let submode = submode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if mode == "MFSK", !submode.isEmpty { return submode }
+        return mode.isEmpty ? "FT8" : mode
+    }
+
+    /// One `<NAME:length>value ` ADIF field, its length counted from the
+    /// value. A fixed length breaks the record for a value of another size.
+    static func adifField(_ name: String, _ value: String) -> String {
+        "<\(name):\(value.count)>\(value) "
     }
 
     /// Splits an ADIF record into `TAG → value` (first occurrence wins, tags
@@ -503,25 +575,22 @@ final class LogbookManager: LogbookManaging {
         return fields
     }
 
-    private func getFileURL() -> URL? {
-        FileManager.default
+    private var logDirectory: URL? {
+        directoryURL ?? FileManager.default
             .urls(for: .documentDirectory, in: .userDomainMask)
-            .first?
-            .appendingPathComponent(persistentFileName)
+            .first
+    }
+
+    private func getFileURL() -> URL? {
+        logDirectory?.appendingPathComponent(persistentFileName)
     }
 
     private func getBackupURL() -> URL? {
-        FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)
-            .first?
-            .appendingPathComponent(backupFileName)
+        logDirectory?.appendingPathComponent(backupFileName)
     }
 
     private func getExportFileURL() -> URL? {
-        FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)
-            .first?
-            .appendingPathComponent(exportFileName)
+        logDirectory?.appendingPathComponent(exportFileName)
     }
     
     // MARK: - Export QSO list to ADIF with dynamic filename (for user exports)
@@ -564,34 +633,37 @@ final class LogbookManager: LogbookManaging {
         let dateFormatter = Self.dateFormatter
         let timeFormatter = Self.timeFormatter
         
+        let field = Self.adifField
         for entry in qsoList {
-            adifContent += "<CALL:\(entry.callsign.count)>\(entry.callsign) "
+            adifContent += field("CALL", entry.callsign)
             if let station = entry.stationCallsign, !station.isEmpty {
-                adifContent += "<STATION_CALLSIGN:\(station.count)>\(station) "
+                adifContent += field("STATION_CALLSIGN", station)
             }
             if let frequency = adifFrequencyString(fromHz: entry.frequencyHz) {
-                adifContent += "<FREQ:\(frequency.count)>\(frequency) "
+                adifContent += field("FREQ", frequency)
             }
             // adifBand already returns nil for an empty or unknown band, so there is
             // nothing left to filter out here.
             if let band = FT8Message.Band.adifBand(frequencyHz: entry.frequencyHz, storedBand: entry.band) {
-                adifContent += "<BAND:\(band.count)>\(band) "
+                adifContent += field("BAND", band)
             }
-            adifContent += "<MODE:3>\(entry.mode) "
+            adifContent += field("MODE", entry.mode.isEmpty ? "FT8" : entry.mode)
             if let rstSent = LogEntry.adifReport(entry.rstSent) {
-                adifContent += "<RST_SENT:\(rstSent.count)>\(rstSent) "
+                adifContent += field("RST_SENT", rstSent)
             }
             if let rstRcvd = LogEntry.adifReport(entry.rstRcvd) {
-                adifContent += "<RST_RCVD:\(rstRcvd.count)>\(rstRcvd) "
+                adifContent += field("RST_RCVD", rstRcvd)
             }
-            adifContent += "<QSO_DATE:8>\(dateFormatter.string(from: entry.date)) "
-            adifContent += "<TIME_ON:6>\(timeFormatter.string(from: entry.date)) "
-            let special = adifFields(for: entry)
-            for (key, value) in special {
-                adifContent += "<\(key):\(value.count)>\(value) "
+            adifContent += field("QSO_DATE", dateFormatter.string(from: entry.date))
+            adifContent += field("TIME_ON", timeFormatter.string(from: entry.date))
+            // Sorted so the same QSO always writes the same bytes.
+            for (key, value) in adifFields(for: entry).sorted(by: { $0.key < $1.key }) {
+                adifContent += field(key, value)
             }
             if !entry.grid.isEmpty {
-                adifContent += "<GRID:\(entry.grid.count)>\(entry.grid) "
+                // GRIDSQUARE is the ADIF field other loggers read. The reader
+                // still accepts GRID from logs written before 1.3.4.
+                adifContent += field("GRIDSQUARE", entry.grid)
             }
             adifContent += "<EOR>\n"
         }

@@ -97,6 +97,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
 
     
     var lastTransmittedSlotIndex: Int?
+    /// When the last transmission started. The PSK Reporter dashboard
+    /// refreshes more often for a while after it.
+    var lastTransmissionDate: Date?
     var pendingTXMessageVersion: Int = 0
     var lastHandledTXMessageVersion: Int = 0
     
@@ -176,7 +179,13 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     /// replied to with Command-Return. See `KeyboardMessageSelection`.
     @Published var keyboardSelectedMessageID: UUID?
     @Published var transmittedMessages: [FT8Message] = []
-    @Published var qsoList: [LogEntry] = []
+    @Published var qsoList: [LogEntry] = [] {
+        didSet { qsoListRevision &+= 1 }
+    }
+    /// Changes on every change to `qsoList`, editing a QSO in place included.
+    /// Views that cache a filtered copy of the logbook refresh on it. Count or
+    /// first-ID checks miss an edit, which left the old values on screen.
+    private(set) var qsoListRevision = 0
     @Published var audioError: String?
     @Published var adifURL: URL?
     @Published var logbookLoadError: String?
@@ -202,7 +211,6 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     @Published var isReadyForTX = false
     @MainActor
     private var readyForTXContinuation: CheckedContinuation<Void, Never>?
-    internal var firstLoopRX = true
     
     // MARK: - Worked Locators & Countries
     internal var workedLocatorsSet: Set<String> = []
@@ -395,6 +403,15 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     @AppStorage("pskReporterPrivacyAccepted") var pskReporterPrivacyAccepted: Bool = false
     @AppStorage("cqIncludeGrid") var cqIncludeGrid: Bool = true
 
+    // MARK: - UDP server (WSJT-X UDP protocol: GridTracker, JTAlert, loggers)
+    @AppStorage("udpServerEnabled") var udpServerEnabled: Bool = false {
+        didSet { updateUDPServerLink() }
+    }
+    /// Where the client listens. 127.0.0.1 on a Mac running it, otherwise
+    /// the computer's address on the local network.
+    @AppStorage("udpServerHost") var udpServerHost: String = WSJTXProtocol.defaultHost
+    @AppStorage("udpServerPort") var udpServerPort: Int = Int(WSJTXProtocol.defaultPort)
+
     // MARK: - QRZ Logbook Integration (Premium)
     @AppStorage("qrzAutoUpload") var qrzAutoUpload: Bool = false
     @AppStorage("qrzConfirmationIntervalHours") var qrzConfirmationIntervalHours: Int = 6
@@ -427,16 +444,28 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
         didSet { evenCycle = (txSlotPreference == .forceEven) ? true : false }
     }
     
+    /// TX audio offset (base tone, Hz), always inside the range the waterfall
+    /// allows. The getter clamps too: an offset saved by an older build (0 Hz
+    /// put the tones at 0–50 Hz, which the radio filters out, so nothing was
+    /// heard) or one too high for FT4 after a mode change is corrected on read.
     var frequency: Double {
-        get { _frequency }
+        get { Self.clampedTXFrequency(_frequency, isFT4: isFT4) }
         set {
-            _frequency = min(max(0, newValue), 3000)
+            _frequency = Self.clampedTXFrequency(newValue, isFT4: isFT4)
             if catApplyAudioOffset {
                 scheduleCatFrequencyUpdate(reason: "offset change")
             }
         }
     }
     
+    /// Keeps a TX audio offset where the whole signal stays inside the
+    /// decoder's passband: `WaterfallViewModel.txFrequencyRange(isFT4:)`.
+    /// A non-finite value falls back to the 1500 Hz default.
+    static func clampedTXFrequency(_ hz: Double, isFT4: Bool) -> Double {
+        guard hz.isFinite else { return 1500 }
+        return hz.clamped(to: WaterfallViewModel.txFrequencyRange(isFT4: isFT4))
+    }
+
     @AppStorage("isFT4") var isFT4 = false {
         didSet {
             if rootState.isFT4 != isFT4 { rootState.isFT4 = isFT4 }
@@ -461,7 +490,9 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     var selectedBand: FT8Message.Band {
         get { FT8Message.Band(rawValue: selectedBandRaw) ?? .band10m }
         set {
+            let previous = currentTuning
             selectedBandRaw = newValue.rawValue
+            if newValue != previous.band { recordTuningChange(from: previous) }
             UsageAnalytics.shared.recordBandInUse(effectiveBand)
             guard !isCatPollingUpdate else { return }
             scheduleCatFrequencyUpdate(reason: "band change")
@@ -469,7 +500,16 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     }
 
     /// Dial frequency in Hz used when the user selects the Custom band (default: 14.074 MHz)
-    @AppStorage("customDialFrequencyHz") var customDialFrequencyHz: Double = 14_074_000
+    @AppStorage("customDialFrequencyHz") var customDialFrequencyHz: Double = 14_074_000 {
+        didSet {
+            guard selectedBand == .custom, customDialFrequencyHz != oldValue else { return }
+            recordTuningChange(from: DecodeTuning(band: .custom, customDialHz: oldValue))
+        }
+    }
+
+    /// Holds band changes back for decodes (see `DecodeTuningTracker`).
+    /// Nil until the first change.
+    internal var decodeTuningTracker: DecodeTuningTracker?
 
     /// The effective band for QSO logging.
     /// When Custom is selected, the band is derived from the entered dial frequency.
@@ -584,6 +624,7 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
         setupCatStatusObserver()
         startCatFrequencyPollingIfNeeded()
         setupPremiumRevocationObserver()
+        setupUDPServer()
 
         refreshMessagesIfNeeded(reason: "initial load")
     }
@@ -816,13 +857,25 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     func restoreLogbookFromBackup() {
         do {
             let restored = try logbookManager.restoreFromBackup()
-            qsoList = restored
+            // QSOs logged (or pulled from iCloud) since the log failed to load
+            // are only in memory. Keep them on top of the restored backup.
+            qsoList = Self.mergeRestoredLogbook(restored, keeping: qsoList)
             adifURL = logbookManager.getEmptyADIFURL()
             logbookLoadError = nil
             appLogger.info("Logbook restored from backup: \(restored.count) entries")
         } catch {
             logbookLoadError = "Could not restore backup: \(error.localizedDescription)"
         }
+    }
+
+    /// The restored backup plus the in-memory QSOs it does not hold, matched
+    /// by `dedupKey`.
+    nonisolated static func mergeRestoredLogbook(
+        _ restored: [LogEntry],
+        keeping current: [LogEntry]
+    ) -> [LogEntry] {
+        let restoredKeys = Set(restored.map(\.dedupKey))
+        return restored + current.filter { !restoredKeys.contains($0.dedupKey) }
     }
 
     // MARK: - Location Manager Setup
