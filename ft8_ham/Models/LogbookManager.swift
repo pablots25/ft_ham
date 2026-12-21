@@ -110,6 +110,22 @@ struct LogEntry: Identifiable {
 }
 
 extension LogEntry {
+    /// Modes that ADIF lists as submodes of MFSK. They are written as
+    /// `MODE=MFSK` with `SUBMODE=<mode>`, as LoTW, QRZ and eQSL expect.
+    static let adifMFSKSubmodes: Set<String> = ["FT4", "FT2", "FST4", "FST4W", "JS8", "Q65"]
+
+    /// The ADIF `MODE` and, when there is one, `SUBMODE` for a stored mode.
+    /// FT4 is `MODE=MFSK SUBMODE=FT4`. An empty mode is FT8, as logs written
+    /// by early versions always were. `LogbookManager.logbookMode` reads it back.
+    static func adifMode(_ stored: String) -> (mode: String, submode: String?) {
+        let mode = stored.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if mode.isEmpty { return ("FT8", nil) }
+        if adifMFSKSubmodes.contains(mode) { return ("MFSK", mode) }
+        return (mode, nil)
+    }
+}
+
+extension LogEntry {
     /// Text stored for a signal report that never arrived. Entries logged
     /// before 1.3.1 stored "Invalid" instead.
     static let missingReport = ""
@@ -647,7 +663,11 @@ final class LogbookManager: LogbookManaging {
             if let band = FT8Message.Band.adifBand(frequencyHz: entry.frequencyHz, storedBand: entry.band) {
                 adifContent += field("BAND", band)
             }
-            adifContent += field("MODE", entry.mode.isEmpty ? "FT8" : entry.mode)
+            let adifMode = LogEntry.adifMode(entry.mode)
+            adifContent += field("MODE", adifMode.mode)
+            if let submode = adifMode.submode {
+                adifContent += field("SUBMODE", submode)
+            }
             if let rstSent = LogEntry.adifReport(entry.rstSent) {
                 adifContent += field("RST_SENT", rstSent)
             }

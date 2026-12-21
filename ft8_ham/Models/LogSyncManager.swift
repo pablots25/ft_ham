@@ -297,7 +297,11 @@ final class LogSyncManager: ObservableObject {
         adif += adifField("CALL", entry.callsign)
         adif += adifField("QSO_DATE", dateFormatter.string(from: entry.date))
         adif += adifField("TIME_ON", timeFormatter.string(from: entry.date))
-        adif += adifField("MODE", entry.mode)
+        let adifMode = LogEntry.adifMode(entry.mode)
+        adif += adifField("MODE", adifMode.mode)
+        if let submode = adifMode.submode {
+            adif += adifField("SUBMODE", submode)
+        }
         if let band = FT8Message.Band.adifBand(frequencyHz: entry.frequencyHz, storedBand: entry.band) {
             adif += adifField("BAND", band)
         }
