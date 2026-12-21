@@ -40,6 +40,47 @@ final class LoTWCertificateImportTests: XCTestCase {
         FCW+ibjmh+90n98GsUiJJ9fGGhR5MEkwMTANBglghkgBZQMEAgEFAAQgAWpGx6iqNOafOWT7r+Dvk+OAi66bqkvWl3TGxGNC
         OdoEEK3he9APeFRSFl3CRZkd9kYCAggA
         """
+        /// RSA-2048 like a TQSL callsign certificate, saved the way TQSL 2.7+
+        /// does (OpenSSL 3 defaults: AES-256-CBC, PBKDF2, SHA-256 MAC) with a
+        /// friendly name.
+        static let rsaTQSL = """
+        MIIKGgIBAzCCCcgGCSqGSIb3DQEHAaCCCbkEggm1MIIJsTCCA/oGCSqGSIb3DQEHBqCCA+swggPnAgEAMIID4AYJKoZIhvcN
+        AQcBMF8GCSqGSIb3DQEFDTBSMDEGCSqGSIb3DQEFDDAkBBDTRJVhXvyoK8mZe56gMAt7AgIIADAMBggqhkiG9w0CCQUAMB0G
+        CWCGSAFlAwQBKgQQfZunCfONBTYC4gwag6OcHYCCA3CUZrpaN9ULqoasAbulOlkuN/O/3ojNColSEibK93nC79XJrjFyUHfW
+        NQ3/tkqwjwxYS6G7ImPY4hEA3nsksJXfDVADeA2Sb0ELwOOxYLdP3fwQQFjFxApaRmZ9E3dOcb5eaia7+ebHF2pnaUAaXmgD
+        fEGzqH9aufQLCHVzB+IB3l6BSpqrtdo6AhOgPoPSwYCDooODNl4xQKmOrAUE607pw1SEwRnBO7tYiSbhZWTMyvLnTHyc3fUQ
+        Y2nFVti5lg5pXCYMudTlofiRPSpk02e1q+GsIyiTOLfwcPb2CTjLh3FC/mZiVCMlMwTdIt0f81MaNSpG41jtAW0Pu+rCY1zq
+        tZKRQ0AyD52bUIIB/Dikz7LLaet0+Kcwh14Tf5xAIzhh0xYT88LJ8SXSB4xrMRVmNH4Bd8/plY0yiERgwN8o3Rz1l9XgyJix
+        a9kl2/KQ+r/QeL52VQ3/ESGWAgYyqbUwsSWC/ShlEGtZxqrjRuko+rRFnco9YTtxinxzaZxrw9rOPqwH8UUTvUPhO6Tl3f9x
+        bjrFwHMed2aNqzgMKdvU8m5Gno+T33sJXIguolbc1jWs7Cq5zzbHZdGwQy0lPDRw83OIp6bXLoU7Dj8uy7fd7uFQKQ/Ck1zJ
+        uATa3J0fBT3hvMTAlmNzz9OW3TbUC4ZnMSoya2CDqkMbXWweVxXH6/hu2yAmVZdbqB40P24Y2V+JYVv0svCV+eS1YxbrCINK
+        JX19Tv/6oBSwzaHMYn6FEkfknB7MNgnEsfajsJhWQzraNsVYwT+J1n2Znx/95d625Xs4qk3oenyaXGgh2EZXA9ORLUhAlASZ
+        gqh3wu5mV4AjrQ63RG5ZNBZu2oZnP3Ynjvl5dQJc8Lp3WQZBeHubR3XdFfhVcNsvHg+ZfMH7gVZ7y9W0Kevfm+K3iQLc+1uC
+        Ro3nhmHabtXlXliTjbmLVJiXGsPJff9jC7KMvCisQ4Zn/YA7ICx5Qs2ziZ4ydJKCrzhmpQb2rfcB+JSbGByIZDOXRuInwgkn
+        3hsqJBUehkUjoB10sn9OhSV64vWZzlNRyvA+Oh9YiVetzzM2iepNhbfetLQfvezrglmg8oyEtXiIsRXkhVdfgNFWuhDIZMvp
+        imHc4jV/DYdH3P50dWi6Lb/xpHx7pbtAmTZnjmpRN0XnEPY7ZtmPFOLo/iNkUvpIMIIFrwYJKoZIhvcNAQcBoIIFoASCBZww
+        ggWYMIIFlAYLKoZIhvcNAQwKAQKgggU5MIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQmiZV3OZ4vK7ByP2F
+        /j42UQICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEENakJdSLmCA95JwUG0d7Yi4EggTQKaYnBZmIg+5pJujz1uzw
+        e4qDAXDmDa9KBCHwrwrJ5Ggl5v6jkSAS9KbSiZO2kY4mYjFR5lnT3IwD0EpYttkVcqYbBPOFmGuDRzjRXL5zhLJeLS8ERicY
+        2k5d0QiI4b6loNlVuXQCXYGkEtE5r+quZu/HFncT1HhUZqKkLVboejXQG7KNNHw/6qVGusKtug+nKc7LO7aOu9xK5HbA5ND4
+        NODEywiF5H+FCCKkcrZXMINILhMJh/AGWzDZoCAE+UWhjrHkk7M3r55fNNVAm5p8MKU8BedTNZ5h1iDacuEGPApNAp5tfj2G
+        rCHozHkOe1plG5NBHXsInC4jsZzxOusJg5VZwsunl68JvfhNSahyiGAFjRGVpm8vSMxz75pXjrZzQnIXRXCrzbVmLfT7qwQD
+        /adRomQeq8LG3eNiR1+t/fdxY7FoIqWNBbRaTEvsajHwfgCwif71dmzAi5xGnOA85h1A5S111MoIKJ+/ILYA5wBOhJ2r6q7A
+        prCOZ0EsyBiKXA7+nfPRApMp+RRMKTsVPqmCDqCE+6BmNE0p+quWdpdFSH0/TzbHQOk5C8NSBhLINGCrB6GgKK/f/MlMkbO7
+        d63tGVq7s6ZBXBYuwcUXumHoj/c+e07WPodFZ7CJ9fQ3Jh+NjNtq54XQaPcaRvH+h8hYcYg1w2yMpP7MC2kfRvBihPnXoQxK
+        JqZ8aNp6SuWwqfhwIcLqb6KwclDj1KIYWJx98QoQgmGkbNDI0ythQOl9IQAPtkkcZw6Mgm7zJNgnc30KAOBaL2OdiNtd4hwy
+        ZyqVv/oMSSkdG1NBXb0q04gtjEOTDetPxz6nw7xB0//Jvv0VTfu8J8XBz+aT0TCUBp2Xs54k8AWakXXIT0XdAG1rbJfYpasz
+        LiZeikpOjt5PJsMt9UiRA9ivSIJE65OVyooRDbqHOUsApj6MKdOFgszzxvrBbI1ERCZpzPzXGlOm5rinhR0ZjdG+I6JGHf/9
+        90v+lLou8ziHwieq24EdiN0xl/iltNvn8JX+jG8cqWzCoch8bNtT4lc+UB7u1jowgUusNO6OfTLkNo1gZc+oWUDdIGh3XOGX
+        uQDQn/HaI5UJrdn70Tw4WhT7W5LtSK9FJm3iUyrtvj2nr1PxddENI6S4KNGACU4AE6v3FLrW/Zx0Mx4x4QkI2s1DiLF63yET
+        WQAU08pzxp4zEzDViSgdwy8mbn/lUfvJpO1uIvcLPo+T1fKRLV5QP73xWcm/TqCS2F+PyfHk7D+6tcKkOiWzwc0evaTK6ULf
+        bAdFZd6FXbQogcIF66T3ymCoMtTxyDOxq1KRK39qRRMZN7W90ZepgMqwOupBPq36bjrDqUkZ6pSpRADNALbHJ0h9e4vgwnH8
+        irLlerAxLhqV4CKYR98e6pGcbtJ3kFSHCKkg37t0vYN2yt5QkOTAfPGlN5ozUIkY1Z0cXXSJZHEUqcRqu4ChtFV5xS2cD0bu
+        vaGUit153DRKYhedgxRD8fdvLuJXsPgvhMjE1OnRAXLOz/cIwR4uJLuVrJpWaS5XvYZgVH3c3tYDoJYU/GjNngyh8In0h2x5
+        FKhcKNSxxYS86Yb03R56hs92aZ2CmZ0C5PAi5WRQEk/ery/JsfAKdzqQj8sUH2ZdJCUASWvTPU2JmNj4y07/T0YxSDAhBgkq
+        hkiG9w0BCRQxFB4SAFQARQBTAFQAMABMAE8AVABXMCMGCSqGSIb3DQEJFTEWBBTqpz/9ztPMSb9F+9b0Aq7eDO1hcjBJMDEw
+        DQYJYIZIAWUDBAIBBQAEIHeNiXut12hTtqLDqC/HUFQ2uooCZeon0mjt9V3JmssFBBB/ja+vgy3mgEeM60p06uOpAgIIAA==
+        """
         /// Legacy 3DES with SHA-1 MAC (older TQSL).
         static let legacy = """
         MIIDagIBAzCCAygGCSqGSIb3DQEHAaCCAxkEggMVMIIDETCCAgcGCSqGSIb3DQEHBqCCAfgwggH0AgEAMIIB7QYJKoZIhvcN
@@ -113,6 +154,31 @@ final class LoTWCertificateImportTests: XCTestCase {
     func testModernFileOpensWithItsPassword() throws {
         let checked = try LoTWCertificateImport.check(Fixture.data(Fixture.modern), typedPassword: password)
         XCTAssertEqual(checked.password, password)
+    }
+
+    /// The kind of file DS1VDP imported: an RSA key that LoTW signing
+    /// (RSA PKCS#1 v1.5 SHA-256) can use.
+    func testTQSLStyleRSAFileOpensAndCanSign() throws {
+        let data = try Fixture.data(Fixture.rsaTQSL)
+        let checked = try LoTWCertificateImport.check(data, typedPassword: password)
+        XCTAssertEqual(checked.password, password)
+
+        // The stored password must reopen the file and give a signing key.
+        var items: CFArray?
+        let status = SecPKCS12Import(data as CFData, [kSecImportExportPassphrase: checked.password] as CFDictionary, &items)
+        XCTAssertEqual(status, errSecSuccess)
+        let entry = try XCTUnwrap((items as? [[CFString: Any]])?.first)
+        let identity = try XCTUnwrap(entry[kSecImportItemIdentity])
+        var key: SecKey?
+        XCTAssertEqual(SecIdentityCopyPrivateKey(identity as! SecIdentity, &key), errSecSuccess)
+        let privateKey = try XCTUnwrap(key)
+        XCTAssertTrue(SecKeyIsAlgorithmSupported(privateKey, .sign, .rsaSignatureMessagePKCS1v15SHA256))
+    }
+
+    func testTQSLStyleRSAFileWithWrongPasswordSaysWrongPassword() throws {
+        XCTAssertThrowsError(try LoTWCertificateImport.check(Fixture.data(Fixture.rsaTQSL), typedPassword: "Secret124")) { error in
+            guard case LoTWError.wrongPassword = error else { return XCTFail("\(error)") }
+        }
     }
 
     func testLegacyFileOpensWithItsPassword() throws {
