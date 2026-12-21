@@ -8,6 +8,7 @@ This version is about knowing your station better. Statistics are all new, and O
 
 * See your listening time, the stations and countries you heard, your transmissions and your busiest hours
 * A map colors the grid squares you heard by band, with paths from your station and the day and night line
+* The Map tab shows it too. Switch between Last Decode and On Air at the top of the map
 * Choose a period from the last hour to all time. The data updates while you watch
 * Share a card with your totals and map
 * The history is recorded for everyone and stays on your device. You can delete it at any time
