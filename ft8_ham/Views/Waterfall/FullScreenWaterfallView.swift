@@ -59,7 +59,7 @@ struct FullScreenWaterfallView: View {
             ZStack {
                 Group {
                     if isLandscape {
-                        landscapeLayout(width: geo.size.width, safeAreaInsets: geo.safeAreaInsets)
+                        landscapeLayout()
                     } else {
                         portraitLayout(safeAreaInsets: geo.safeAreaInsets)
                     }
@@ -262,13 +262,15 @@ extension FullScreenWaterfallView {
     /// tab bar picks its icon contrast from what is behind it, and it cannot
     /// read the Metal layer on device, so its icons vanished over the
     /// waterfall. Only `tabBarBackdrop` sits under the tab bar.
+    /// In landscape it keeps to the safe area on every side: the Dynamic
+    /// Island would cover part of the spectrum.
     /// On a Mac the sidebar floats over the detail column, and its edge is
     /// the leading safe area: running the waterfall past it put the left
     /// part of the spectrum under the sidebar. There it keeps to the safe
     /// area on every side.
     static func waterfallEdges(isLandscape: Bool, isMac: Bool = false) -> Edge.Set {
         if isMac { return [] }
-        return isLandscape ? [.top, .leading, .trailing] : [.leading, .trailing]
+        return isLandscape ? [] : [.leading, .trailing]
     }
 
     /// Plain fill behind the tab bar. The system background, as on every
@@ -300,8 +302,14 @@ private extension FullScreenWaterfallView {
         }
     }
 
-    func landscapeLayout(width: CGFloat, safeAreaInsets: EdgeInsets) -> some View {
-        ZStack(alignment: .leading) {
+    /// The buttons in one row and the whole spectrum below. Beside the
+    /// waterfall, the buttons hid everything under 1.5 kHz.
+    func landscapeLayout() -> some View {
+        VStack(spacing: 6) {
+            TransmissionButtonsBar()
+                .controlSize(.small)
+                .background(Color(UIColor.systemBackground))
+
             WaterfallView(
                 viewModel: viewModel.waterfallVM,
                 ft8ViewModel: viewModel,
@@ -310,19 +318,6 @@ private extension FullScreenWaterfallView {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea(.container, edges: Self.waterfallEdges(isLandscape: true, isMac: RunningPlatform.isMac))
             .background(Self.tabBarBackdrop)
-
-            controlPanel
-                .frame(width: width * 0.45)
-                .frame(maxHeight: .infinity)
-                .background(Color(UIColor.systemBackground))
-        }
-    }
-
-    private var controlPanel: some View {
-        VStack(spacing: 16) {
-            TransmissionButtonsBar()
-                .padding(.horizontal)
-                .padding(.trailing, 8)
         }
     }
 

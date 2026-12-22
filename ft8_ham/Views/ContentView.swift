@@ -54,6 +54,7 @@ struct ContentView: View {
     /// Bumped when the app becomes active so the slot bar resyncs at once.
     @State private var progressResyncToken = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
         mainLayout
@@ -284,7 +285,9 @@ struct ContentView: View {
     private var mainLayout: some View {
         GeometryReader { geo in
             let isIPad = UIDevice.current.userInterfaceIdiom == .pad
-            let isLandscape = geo.size.width > geo.size.height
+            // Not width > height: the keyboard shortens the layout, and on a
+            // small iPhone in portrait that could pass for landscape.
+            let isPhoneLandscape = !isIPad && verticalSizeClass == .compact
 
             Group {
                 if MacLayoutPolicy.usesSidebar(isMac: RunningPlatform.isMac) {
@@ -325,13 +328,16 @@ struct ContentView: View {
                         Group {
                             if isIPad {
                                 headerIPad
-                            } else if isLandscape {
+                            } else if isPhoneLandscape {
                                 headerLandscape
                             } else {
                                 headerPortrait(geo: geo)
                             }
                         }
-                        .background(Color(.systemBackground).ignoresSafeArea(edges: .top))
+                        .background(Color(.systemBackground).ignoresSafeArea(edges: [.top, .horizontal]))
+                        // Above the tabs: in landscape the navigation bars
+                        // reach up behind it (see LandscapeNavigationBar).
+                        .zIndex(1)
 
                         // MARK: - TabView
                         // Note: Not all tabs need NavigationStack. Only tabs with navigation bars,
@@ -340,7 +346,7 @@ struct ContentView: View {
 
                         TabView(selection: $selectedTab) {
                             ForEach(AppTab.allCases) { tab in
-                                tabContent(tab)
+                                tabContent(tab, isPhoneLandscape: isPhoneLandscape)
                                     .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                                     .badge(tab == .configuration ? newSettingsRowCount : 0)
                                     .tag(tab.rawValue)
@@ -396,7 +402,7 @@ struct ContentView: View {
     /// `selectedTab` (the sidebar sets it too), not from each section's
     /// `onAppear`.
     @ViewBuilder
-    private func tabContent(_ tab: AppTab) -> some View {
+    private func tabContent(_ tab: AppTab, isPhoneLandscape: Bool = false) -> some View {
         switch tab {
         case .transmissions:
             TransmissionRootView()
@@ -409,6 +415,7 @@ struct ContentView: View {
             NavigationStack {
                 LogbookView()
             }
+            .padding(.top, -LandscapeNavigationBar.emptyGap(isPhoneLandscape: isPhoneLandscape))
         case .configuration:
             NavigationStack {
                 if flags.isEnabled(.newConfigView) {
@@ -421,6 +428,7 @@ struct ContentView: View {
                         .navigationBarTitleDisplayMode(.inline)
                 }
             }
+            .padding(.top, -LandscapeNavigationBar.emptyGap(isPhoneLandscape: isPhoneLandscape))
         }
     }
 
@@ -738,10 +746,10 @@ struct ContentView: View {
     }
 
     private var headerLandscape: some View {
-        AppStatusBar { progressBar }
+        // One row: the height is scarce, the width is not.
+        AppStatusBar(progressPlacement: .inline) { progressBar }
             .padding(.horizontal, LayoutConstants.largePadding)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
+            .padding(.vertical, 8)
     }
 
     /// The Mac header: no app name (the window title and the sidebar
@@ -770,6 +778,18 @@ struct ContentView: View {
         AppStatusBar { progressBar }
             .padding(.horizontal, LayoutConstants.ipadPadding)
             .padding(.vertical, 12)
+    }
+}
+
+// MARK: - Landscape navigation bar
+
+/// iOS 26 leaves 24 empty points over a navigation bar with no top safe area
+/// above it, which is every one under the status bar on an iPhone in
+/// landscape. Those tabs move up behind the header by most of that gap.
+enum LandscapeNavigationBar {
+    static func emptyGap(isPhoneLandscape: Bool) -> CGFloat {
+        guard isPhoneLandscape, #available(iOS 26.0, *) else { return 0 }
+        return 20
     }
 }
 
