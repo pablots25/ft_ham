@@ -110,6 +110,21 @@ enum DecodeListTipsPolicy {
     static func remainingDelay(sinceFirstList elapsed: TimeInterval) -> Duration {
         .seconds(max(0, launchDelay - max(0, elapsed)))
     }
+
+    /// The RX list tips that may be on screen.
+    enum Slot: Equatable {
+        case reply
+        case watch
+    }
+
+    /// Which tip the RX list may show: the watch list tip only once the
+    /// reply tip is gone. TipKit's own rule for that reads a stored
+    /// parameter, which can say "done" while the reply tip is still up, and
+    /// two tips in the narrow RX column push the TX/RX controls off screen
+    /// on iOS 18.
+    static func slot(replyTipInvalidated: Bool) -> Slot {
+        replyTipInvalidated ? .watch : .reply
+    }
 }
 
 @available(iOS 17.0, *)
@@ -119,11 +134,18 @@ private struct DecodeListTipsContent: View {
 
     private let replyTip = ReplyGestureTip()
     private let watchTip = WatchListTip()
+    /// Seen from the reply tip's own status, not from a stored parameter.
+    @State private var replyTipInvalidated = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            TrackedTipView(tip: replyTip, analyticsID: ReplyGestureTip.analyticsID, action: openSettings)
-            TrackedTipView(tip: watchTip, analyticsID: WatchListTip.analyticsID, action: openSettings)
+        // One tip at a time: two of them in the narrow RX column do not fit.
+        Group {
+            switch DecodeListTipsPolicy.slot(replyTipInvalidated: replyTipInvalidated) {
+            case .reply:
+                TrackedTipView(tip: replyTip, analyticsID: ReplyGestureTip.analyticsID, action: openSettings)
+            case .watch:
+                TrackedTipView(tip: watchTip, analyticsID: WatchListTip.analyticsID, action: openSettings)
+            }
         }
         .padding(.horizontal, DecodeRowMetrics.horizontalPadding)
         .task {
@@ -135,6 +157,7 @@ private struct DecodeListTipsContent: View {
             for await status in replyTip.statusUpdates {
                 if case .invalidated = status {
                     WatchListTip.replyTipDone = true
+                    replyTipInvalidated = true
                 }
             }
         }
