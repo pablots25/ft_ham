@@ -1,55 +1,28 @@
-# FT Ham 1.3.4
+# FT Ham 1.3.5
 
-Thank you to everyone who sent feedback, bug reports and support since 1.3.3.
+Thank you to everyone who reported problems with log sync since 1.3.4, and to the operator who helped track down the LoTW certificate import.
 
-This version is about knowing your station better. Statistics are all new, and On Air shows what you hear and send, not only the QSOs you log.
+This version is about getting your QSOs where they belong. eQSL uploads work again, LoTW certificates import, and QRZ and LoTW now tell you when something is wrong instead of failing quietly.
 
-## On Air (Premium)
+## Logbook and sync (Premium)
 
-* See your listening time, the stations and countries you heard, your transmissions and your busiest hours
-* A map colors the grid squares you heard by band, with paths from your station and the day and night line
-* The Map tab shows it too. Switch between Last Decode and On Air at the top of the map
-* Choose a period from the last hour to all time. The data updates while you watch
-* Share a card with your totals and map
-* The history is recorded for everyone and stays on your device. You can delete it at any time
+* eQSL uploads work again. Each QSO is sent the way eQSL expects, and a slow answer from eQSL no longer counts as a failure
+* LoTW certificates (.p12) saved with TQSL import from On My iPhone and from iCloud Drive. A certificate saved without a password imports too
+* A failed LoTW import says what went wrong: wrong password, a file iOS cannot read, or a certificate with no private key
+* A QSO that QRZ already has is marked as uploaded instead of staying pending forever
+* If QRZ refuses your API key, or LoTW refuses your callsign or password, the settings screen says so
+* A space or line break at the end of a pasted QRZ key or LoTW password is ignored
+* FT4 QSOs are written as MODE MFSK with SUBMODE FT4 in ADIF exports and uploads, as the ADIF standard asks
 
-## Statistics (Premium)
+## iPhone landscape
 
-* Overview, Map, Bands and DX tabs, with filters by period, band, mode and station
-* Tap a chart or a map square to see its QSOs
-* New records and the best times to work each continent
-* Share a summary or any chart
-
-## Status bar
-
-* One bar shows RX and TX, band, mode, CAT, PSK Reporter and UTC, with the cycle progress
-* Tap the band or the mode to change it
-
-## Settings
-
-* Search finds the options inside each screen
-* Alerts has its own row, Behavior is now called Automation, and rows show their current state
-* New badges and tips point out recent features
-* Community opens the FT Ham forum, for questions and ideas
-
-## Logbook
-
-* ADIF files now use the standard GRIDSQUARE field
-* Importing keeps FT4 and other modes instead of turning them into FT8
-* If the log cannot be read, the app protects the backup and keeps your new QSOs
-
-## PSK Reporter
-
-* The first spots go out about 30 seconds after the first decode
-* A spot that fails to send is tried again, and pending spots are sent when you leave the app
-* Premium operators who have not set it up are asked once if they want to
+* The status bar and the cycle progress share one row
+* TX/RX shows every button, and controls and lists no longer run off the screen
+* The waterfall shows the whole spectrum, with its buttons in a row on top
+* No more empty gap above the Logbook and Settings titles on iOS 26
 
 ## Fixed
 
-* Changing band keeps the cycle in progress and spots it on the right band
-* "Partial data loss" now appears for every cycle that is too short to decode
-* The TX offset stays within the range your radio can transmit
-* The audio error no longer appears when you return to the app
-* A grid with an invalid format no longer closes the app
+* Features that are meant to be on are on from the first launch, even before the app's settings have downloaded
 
-**Full Changelog**: https://github.com/pablots25/ft_ham/compare/1.3.3...1.3.4
+**Full Changelog**: https://github.com/pablots25/ft_ham/compare/1.3.4...1.3.5
