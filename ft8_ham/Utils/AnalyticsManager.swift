@@ -222,8 +222,10 @@ final class AnalyticsManager: AnalyticsLogging {
 
 
     // MARK: - Properties
-    private var sessionDecodedMessages: Int = 0
-    private var sessionQSOs: Int = 0
+    /// Decodes this session per mode, sent as `messages_decoded`.
+    private var sessionDecodedMessages = PerModeCounter(limit: 10_000)
+    /// QSOs this session per mode, sent as `qso_logged`.
+    private var sessionQSOs = PerModeCounter()
 
     /// Internal toggle to enable/disable data collection
     var isAnalyticsEnabled: Bool {
@@ -384,30 +386,26 @@ final class AnalyticsManager: AnalyticsLogging {
 
     // MARK: - Decoded Messages Logic
 
-    func addDecodedMessages(count: Int = 1) {
-        sessionDecodedMessages = min(sessionDecodedMessages + count, 10_000)
+    /// Counts decodes under the mode the app runs in now.
+    func addDecodedMessages(count: Int = 1, mode: AnalyticsRadioMode = .current()) {
+        sessionDecodedMessages.add(count, mode: mode)
     }
 
     func flushDecodedMessages() {
-        guard isAnalyticsEnabled, sessionDecodedMessages > 0 else { return }
-        logEvent("messages_decoded", parameters: [
-            AnalyticsParam.count: NSNumber(value: sessionDecodedMessages)
-        ])
-        sessionDecodedMessages = 0
+        guard isAnalyticsEnabled, !sessionDecodedMessages.isEmpty else { return }
+        sessionDecodedMessages.flush(event: "messages_decoded", to: self)
     }
 
     // MARK: - QSO Logic
 
-    func addQSOs(count: Int = 1) {
-        sessionQSOs += count
+    /// Counts logged QSOs under the mode the app runs in now.
+    func addQSOs(count: Int = 1, mode: AnalyticsRadioMode = .current()) {
+        sessionQSOs.add(count, mode: mode)
     }
 
     func flushQSOs() {
-        guard isAnalyticsEnabled, sessionQSOs > 0 else { return }
-        logEvent("qso_logged", parameters: [
-            AnalyticsParam.count: NSNumber(value: sessionQSOs)
-        ])
-        sessionQSOs = 0
+        guard isAnalyticsEnabled, !sessionQSOs.isEmpty else { return }
+        sessionQSOs.flush(event: "qso_logged", to: self)
     }
 
     // MARK: - ADIF Export
@@ -454,7 +452,7 @@ final class AnalyticsManager: AnalyticsLogging {
 
     func trackRadioModeChange(isFT4: Bool) {
         logEvent("radio_mode_changed", parameters: [
-            AnalyticsParam.radioMode: isFT4 ? "ft4" : "ft8"
+            AnalyticsParam.radioMode: AnalyticsRadioMode(isFT4: isFT4).rawValue
         ])
     }
 }
