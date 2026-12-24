@@ -887,7 +887,9 @@ final class LogbookManagerTests: XCTestCase {
         let adifURL = manager.saveToADIF([entry])
         let content = (try? String(contentsOf: adifURL!, encoding: .utf8)) ?? ""
 
-        XCTAssertTrue(content.contains("<MODE:3>FT4"), "Mode should be FT4")
+        // ADIF lists FT4 as a submode of MFSK.
+        XCTAssertTrue(content.contains("<MODE:4>MFSK <SUBMODE:3>FT4"), "FT4 should be MODE=MFSK SUBMODE=FT4")
+        XCTAssertFalse(content.contains("<MODE:3>FT4"), "MODE=FT4 is not an ADIF mode")
         XCTAssertTrue(content.contains("<FREQ:9>14.080000"), "FT4 frequency should be 14.080000 MHz")
         XCTAssertTrue(content.contains("<BAND:3>20m"), "Band should still be 20m")
     }

@@ -18,6 +18,67 @@ struct DebugSettingsView: View {
     @State private var showPaywall = false
     @EnvironmentObject private var premiumManager: PremiumManager
     @State private var showMockDataLoaded = false
+    @State private var eqslTestStatus: String?
+    @State private var isEQSLTestRunning = false
+    @State private var eqslTestEntry: LogEntry?
+
+    /// Sends the latest logbook QSO to eQSL, to check the upload without a
+    /// QSO on the air.
+    private var eqslTestUpload: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                guard let entry = LogSyncManager.latestEntry(in: viewModel.qsoList) else {
+                    eqslTestStatus = "The logbook is empty."
+                    return
+                }
+                // It goes to the real eQSL account: show which QSO first,
+                // since mock data (Load Mock Data) holds made-up QSOs.
+                eqslTestEntry = entry
+            } label: {
+                Label("Upload Latest QSO to eQSL", systemImage: "arrow.up.doc")
+            }
+            .disabled(isEQSLTestRunning || viewModel.qsoList.isEmpty)
+            .confirmationDialog("Upload this QSO to your eQSL account?",
+                                isPresented: Binding(get: { eqslTestEntry != nil },
+                                                     set: { if !$0 { eqslTestEntry = nil } }),
+                                titleVisibility: .visible,
+                                presenting: eqslTestEntry) { entry in
+                Button("Upload \(entry.callsign)") { uploadToEQSL(entry) }
+                Button("Cancel", role: .cancel) {}
+            } message: { entry in
+                Text(Self.eqslTestSummary(entry))
+            }
+
+            if let eqslTestStatus {
+                Text(eqslTestStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        }
+    }
+
+    private func uploadToEQSL(_ entry: LogEntry) {
+        isEQSLTestRunning = true
+        eqslTestStatus = "Uploading \(entry.callsign)... eQSL can take up to 2 minutes."
+        Task {
+            let result = await LogSyncManager.shared.uploadToEQSLNow(entry)
+            eqslTestStatus = result.success
+                ? "eQSL accepted \(entry.callsign) (added, or already on eQSL)."
+                : "eQSL upload of \(entry.callsign) failed: \(result.errorMessage ?? "unknown error")"
+            isEQSLTestRunning = false
+        }
+    }
+
+    /// "EA1ABC, 20m FT8, 2026-12-21 12:00 UTC" for the confirmation.
+    static func eqslTestSummary(_ entry: LogEntry) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        let band = entry.band.isEmpty ? "" : "\(entry.band) "
+        return "\(entry.callsign), \(band)\(entry.mode), \(formatter.string(from: entry.date)) UTC"
+    }
 
     var body: some View {
         SettingsScrollContainer(title: "Debug", alignment: .leading, spacing: 20) {
@@ -108,6 +169,8 @@ struct DebugSettingsView: View {
                 Button("Show Settings \"New\" Badges Again") {
                     SettingsNewBadgeStore.shared.resetForTesting()
                 }
+
+                eqslTestUpload
 
                 Toggle(isOn: Binding(
                     get: { flags.isEnabled(.enableBandHopping) },

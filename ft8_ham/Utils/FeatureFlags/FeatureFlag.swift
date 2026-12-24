@@ -68,6 +68,11 @@ enum FeatureFlag: String, CaseIterable {
     case settingsDiscoverability
     /// Settings: a "Community" row that opens the forum on GitHub.
     case communityLink
+    /// What's New marker for 1.3.5. A patch version does not open What's New
+    /// on its own, so the 1.3.5 items carry this flag: only 1.3.5 and later
+    /// know it, so older versions never show them and updated users see them
+    /// once. Remote Config can turn it off.
+    case whatsNew135
 
     var defaultValue: Bool {
         switch self {
@@ -100,6 +105,7 @@ enum FeatureFlag: String, CaseIterable {
             return false
             #endif
         case .enableStatisticsV2: return true
+        case .whatsNew135: return true
         // On everywhere: the Settings search, rows and tips ship with 1.3.4.
         // Remote Config can turn it off.
         case .settingsDiscoverability: return true

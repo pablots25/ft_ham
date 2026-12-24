@@ -14,90 +14,34 @@ struct TransmissionButtonsBar: View {
     @EnvironmentObject private var flags: FeatureFlagManager
     @State private var containerWidth: CGFloat = 0
 
+    /// How the buttons are laid out.
+    enum Arrangement {
+        /// One row that scrolls sideways when it does not fit.
+        case row
+        /// Two equal columns, for the narrow landscape panel: every button
+        /// in view, none cut off.
+        case grid
+    }
+
+    var arrangement: Arrangement = .row
+
     var body: some View {
-        // Evaluated once per body (it validates callsign/locator).
-        let settingsLoaded = viewModel.settingsLoaded
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-            Button(viewModel.transmitLoopActive ? "Stop Auto TX" : "Start Auto TX") {
-                viewModel.toggleTransmit()
+        Group {
+            switch arrangement {
+            case .row: row
+            case .grid: grid
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: true, vertical: false)
-            .tint(viewModel.transmitLoopActive ? .red : .blue)
-            .buttonStyle(.borderedProminent)
-            .accessibilityShowsLargeContentViewer()
-            .disabled(!settingsLoaded)
-            .help(Text("Answer and call automatically on every TX slot (⌘T)"))
+        }
+        .background(haltTXKey)
+        .operatingChromeTypeSize()
+    }
 
-            if flags.isEnabled(.enableFreeText) {
-                Button(viewModel.freeTextLoopActive ? "Stop Free Text" : "Free Text") {
-                    if viewModel.freeTextLoopActive {
-                        viewModel.stopFreeTextLoop()
-                    } else {
-                        // Presented by ContentView: see RootUIState.
-                        viewModel.rootState.showFreeTextSheet = true
-                    }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+    private var row: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { buttons }
                 .fixedSize(horizontal: true, vertical: false)
-                .tint(viewModel.freeTextLoopActive ? .red : .blue)
-                .buttonStyle(.borderedProminent)
-            .accessibilityShowsLargeContentViewer()
-                .disabled(!settingsLoaded)
-                .accessibilityIdentifier("button_freeText")
-                .help(Text("Send a free-text message on every TX slot"))
-            }
-
-            Button("Stop TX") {
-                viewModel.stopCurrentTX()
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: true, vertical: false)
-            .tint(viewModel.isTransmitting ? .red : .blue)
-            .buttonStyle(.borderedProminent)
-            .accessibilityShowsLargeContentViewer()
-            .disabled(!settingsLoaded || !viewModel.isTransmitting)
-            .help(Text("Stop the transmission in progress (Esc or ⌘.)"))
-
-            Button(viewModel.isListening ? "Stop RX" : "Start RX") {
-                if viewModel.isListening {
-                    Task { @MainActor in
-                        await viewModel.stopSequencer()
-                    }
-                } else {
-                    viewModel.startSequencer()
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: true, vertical: false)
-            .tint(viewModel.isListening ? .red : .green)
-            .buttonStyle(.borderedProminent)
-            .accessibilityShowsLargeContentViewer()
-            .disabled(!settingsLoaded)
-            .help(Text("Start or stop receiving and decoding (⌘R)"))
-
-            Button("Stop all") {
-                viewModel.stopCurrentTX()
-                Task { @MainActor in
-                    await viewModel.stopSequencer()
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: true, vertical: false)
-            .tint(.red)
-            .buttonStyle(.borderedProminent)
-            .accessibilityShowsLargeContentViewer()
-            .disabled(!settingsLoaded || (!viewModel.isListening && !viewModel.isTransmitting && !viewModel.transmitLoopActive && !viewModel.freeTextLoopActive))
-            .help(Text("Stop transmitting and receiving (⇧⌘.)"))
-            }
-            .padding(.horizontal)
-            .frame(minWidth: containerWidth, alignment: .center)
+                .padding(.horizontal)
+                .frame(minWidth: containerWidth, alignment: .center)
         }
         .background(
             GeometryReader { geo in
@@ -106,8 +50,90 @@ struct TransmissionButtonsBar: View {
                     .onChange(of: geo.size.width) { containerWidth = $0 }
             }
         )
-        .background(haltTXKey)
-        .operatingChromeTypeSize()
+    }
+
+    private var grid: some View {
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2),
+            spacing: 8
+        ) {
+            buttons
+        }
+    }
+
+    /// A button's title, as wide as its grid cell in the grid.
+    private func title(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: arrangement == .grid ? .infinity : nil)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        // Evaluated once per body (it validates callsign/locator).
+        let settingsLoaded = viewModel.settingsLoaded
+        Button {
+            viewModel.toggleTransmit()
+        } label: { title(viewModel.transmitLoopActive ? "Stop Auto TX" : "Start Auto TX") }
+        .tint(viewModel.transmitLoopActive ? .red : .blue)
+        .buttonStyle(.borderedProminent)
+        .accessibilityShowsLargeContentViewer()
+        .disabled(!settingsLoaded)
+        .help(Text("Answer and call automatically on every TX slot (⌘T)"))
+
+        if flags.isEnabled(.enableFreeText) {
+            Button {
+                if viewModel.freeTextLoopActive {
+                    viewModel.stopFreeTextLoop()
+                } else {
+                    // Presented by ContentView: see RootUIState.
+                    viewModel.rootState.showFreeTextSheet = true
+                }
+            } label: { title(viewModel.freeTextLoopActive ? "Stop Free Text" : "Free Text") }
+            .tint(viewModel.freeTextLoopActive ? .red : .blue)
+            .buttonStyle(.borderedProminent)
+        .accessibilityShowsLargeContentViewer()
+            .disabled(!settingsLoaded)
+            .accessibilityIdentifier("button_freeText")
+            .help(Text("Send a free-text message on every TX slot"))
+        }
+
+        Button {
+            viewModel.stopCurrentTX()
+        } label: { title("Stop TX") }
+        .tint(viewModel.isTransmitting ? .red : .blue)
+        .buttonStyle(.borderedProminent)
+        .accessibilityShowsLargeContentViewer()
+        .disabled(!settingsLoaded || !viewModel.isTransmitting)
+        .help(Text("Stop the transmission in progress (Esc or ⌘.)"))
+
+        Button {
+            if viewModel.isListening {
+                Task { @MainActor in
+                    await viewModel.stopSequencer()
+                }
+            } else {
+                viewModel.startSequencer()
+            }
+        } label: { title(viewModel.isListening ? "Stop RX" : "Start RX") }
+        .tint(viewModel.isListening ? .red : .green)
+        .buttonStyle(.borderedProminent)
+        .accessibilityShowsLargeContentViewer()
+        .disabled(!settingsLoaded)
+        .help(Text("Start or stop receiving and decoding (⌘R)"))
+
+        Button {
+            viewModel.stopCurrentTX()
+            Task { @MainActor in
+                await viewModel.stopSequencer()
+            }
+        } label: { title("Stop all") }
+        .tint(.red)
+        .buttonStyle(.borderedProminent)
+        .accessibilityShowsLargeContentViewer()
+        .disabled(!settingsLoaded || (!viewModel.isListening && !viewModel.isTransmitting && !viewModel.transmitLoopActive && !viewModel.freeTextLoopActive))
+        .help(Text("Stop transmitting and receiving (⇧⌘.)"))
     }
 }
 
