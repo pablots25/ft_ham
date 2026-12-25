@@ -43,9 +43,8 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: write   # create the GitHub Release
-  actions: write    # delete this run's artifacts once the release exists
+# No default permissions: every job asks for only what it needs.
+permissions: {}
 
 concurrency:
   group: release-${{ github.ref }}
@@ -57,6 +56,8 @@ jobs:
   validate:
     name: Validate release
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.parse.outputs.version }}
       tag: ${{ steps.parse.outputs.tag }}
@@ -116,6 +117,8 @@ jobs:
     needs: validate
     if: vars.CI_CAN_BUILD == 'true'
     runs-on: macos-15
+    permissions:
+      contents: read
     env:
       VERSION: ${{ needs.validate.outputs.version }}
     defaults:
@@ -191,6 +194,8 @@ jobs:
     needs: [validate, test]
     if: vars.CI_CAN_BUILD == 'true'
     runs-on: macos-15
+    permissions:
+      contents: read
     env:
       VERSION: ${{ needs.validate.outputs.version }}
     defaults:
@@ -332,6 +337,9 @@ jobs:
       needs.validate.result == 'success' &&
       (needs.build-and-upload.result == 'success' || needs.build-and-upload.result == 'skipped')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub Release
+      actions: write    # delete this run's artifacts once the release exists
     env:
       VERSION: ${{ needs.validate.outputs.version }}
       TAG: ${{ needs.validate.outputs.tag }}

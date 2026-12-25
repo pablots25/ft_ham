@@ -56,6 +56,6 @@ jobs:
         run: shellcheck --severity=warning scripts/benchmark.sh scripts/bump_version.sh scripts/release.sh scripts/release_notes.sh scripts/tag_release.sh
 
       - name: actionlint
-        uses: raven-actions/actionlint@v2
+        uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
         with:
           shellcheck: false
