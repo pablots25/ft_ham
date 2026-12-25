@@ -1681,6 +1681,41 @@
         }
       }
     },
+    "My FT Ham setup" : {
+      "comment" : "Subject of the email with the station setup.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Station mit FT Ham"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My FT Ham setup"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mi equipo con FT Ham"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ma station avec FT Ham"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La mia stazione con FT Ham"
+          }
+        }
+      }
+    },
     "New" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2015,6 +2050,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Open the Forum" : {
+      "comment" : "Invitation to share the station setup, shown once after several QSOs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forum öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Forum"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir el foro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le forum"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri il forum"
           }
         }
       }
@@ -2378,6 +2448,41 @@
         }
       }
     },
+    "Radio:\niPhone, iPad or Mac model:\nAudio interface:\nTX (VOX, CAT or other):\nTips:\n\nCan we post this on the FT Ham forum? (yes or no):\nCallsign to show, if any:" : {
+      "comment" : "Body of the email with the station setup. Keep the line breaks.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funkgerät:\niPhone-, iPad- oder Mac-Modell:\nAudio-Interface:\nTX (VOX, CAT oder anderes):\nTipps:\n\nDürfen wir das im FT Ham-Forum veröffentlichen? (ja oder nein):\nRufzeichen, das gezeigt werden soll, falls gewünscht:"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio:\niPhone, iPad or Mac model:\nAudio interface:\nTX (VOX, CAT or other):\nTips:\n\nCan we post this on the FT Ham forum? (yes or no):\nCallsign to show, if any:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio:\nModelo de iPhone, iPad o Mac:\nInterfaz de audio:\nTX (VOX, CAT u otro):\nConsejos:\n\n¿Podemos publicarlo en el foro de FT Ham? (sí o no):\nIndicativo que mostrar, si quieres:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio :\nModèle d'iPhone, d'iPad ou de Mac :\nInterface audio :\nTX (VOX, CAT ou autre) :\nConseils :\n\nPouvons-nous publier ceci sur le forum FT Ham ? (oui ou non) :\nIndicatif à afficher, si vous le souhaitez :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radio:\nModello di iPhone, iPad o Mac:\nInterfaccia audio:\nTX (VOX, CAT o altro):\nConsigli:\n\nPossiamo pubblicarlo sul forum di FT Ham? (sì o no):\nNominativo da mostrare, se vuoi:"
+          }
+        }
+      }
+    },
     "Reset to default" : {
       "comment" : "Quick config editor: restore the default sections",
       "extractionState" : "manual",
@@ -2619,6 +2724,41 @@
         }
       }
     },
+    "Send by Email" : {
+      "comment" : "Invitation to share the station setup, shown once after several QSOs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per E-Mail senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send by Email"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar por correo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer par e-mail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia per email"
+          }
+        }
+      }
+    },
     "Send to loggers and apps" : {
       "localizations" : {
         "en" : {
@@ -2683,6 +2823,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invia le tue decodifiche, il tuo stato e i QSO registrati sulla rete, così logger e app di supporto come GridTracker, JTAlert, Log4OM, MacLoggerDX, RUMlog e N1MM funzionano con FT Ham. Fai doppio clic su una stazione in quelle app per risponderle."
+          }
+        }
+      }
+    },
+    "Share your radio and audio setup so other operators can copy one that works. You need a GitHub account to post on the forum, or you can send it by email." : {
+      "comment" : "Invitation to share the station setup, shown once after several QSOs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile dein Funkgerät und deine Audioverbindung, damit andere eine funktionierende Station nachbauen können. Für Beiträge im Forum brauchst du ein GitHub-Konto, oder du schickst alles per E-Mail."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your radio and audio setup so other operators can copy one that works. You need a GitHub account to post on the forum, or you can send it by email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte tu radio y tu conexión de audio para que otros operadores puedan copiar una configuración que funciona. Para escribir en el foro necesitas una cuenta de GitHub, o puedes enviarla por correo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagez votre radio et votre liaison audio pour que d'autres opérateurs puissent copier une configuration qui marche. Il faut un compte GitHub pour écrire sur le forum, ou vous pouvez l'envoyer par e-mail."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi la tua radio e il collegamento audio, così altri operatori possono copiare una configurazione che funziona. Per scrivere sul forum serve un account GitHub, oppure puoi inviarla per email."
           }
         }
       }
@@ -3383,6 +3558,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Livelli del waterfall"
+          }
+        }
+      }
+    },
+    "What do you operate with?" : {
+      "comment" : "Invitation to share the station setup, shown once after several QSOs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Womit funkst du?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you operate with?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Con qué equipo operas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec quoi trafiquez-vous ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con cosa operi?"
           }
         }
       }

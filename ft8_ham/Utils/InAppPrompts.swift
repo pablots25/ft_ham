@@ -70,11 +70,15 @@ final class InAppPrompts: ObservableObject {
     /// Milestone whose "See Premium" opened the paywall.
     @Published var premiumMomentPaywall: PremiumMoment?
 
+    /// The one-time invitation to share the station setup (`communityInvite`).
+    @Published var showCommunityInvite = false
+
     /// `true` while one of these prompts is on screen, so first-run tutorials
     /// wait for it (see `GuidanceCoordinator`).
     var isPresentingPrompt: Bool {
         showPreShareAlert || shareItem != nil || showDonationAlert
             || premiumMomentAlert != nil || premiumMomentPaywall != nil
+            || showCommunityInvite
     }
 
     struct ShareItem: Identifiable {
@@ -178,7 +182,10 @@ final class InAppPrompts: ObservableObject {
     // MARK: - Donation triggers
     func recordQSOLogged() {
         guard !arePromptsSuppressed else { return }
+        // Counted first, so a QSO that asks for a rating still counts here.
+        let communityQSOCount = countQSOForCommunityInvite()
         if requestReviewAfterQSOIfDue() { return }
+        if presentCommunityInviteIfDue(qsoCount: communityQSOCount) { return }
         recordDonationTrigger(.qsoLogged)
     }
 
@@ -241,6 +248,56 @@ final class InAppPrompts: ObservableObject {
             requestRate(trigger: .qso)
         }
         return true
+    }
+
+    // MARK: - Community invite
+
+    private func countQSOForCommunityInvite() -> Int {
+        let defaults = UserDefaults.standard
+        let count = defaults.integer(forKey: CommunityInvite.qsoCountKey) + 1
+        defaults.set(count, forKey: CommunityInvite.qsoCountKey)
+        return count
+    }
+
+    /// Invites the operator once to share the station setup. Returns whether
+    /// this QSO raised it, so it does not also raise a milestone prompt.
+    private func presentCommunityInviteIfDue(qsoCount: Int) -> Bool {
+        guard CommunityInvite.shouldPresent(
+            flagEnabled: FeatureFlagManager.shared.isEnabled(.communityInvite),
+            alreadyShown: UserDefaults.standard.bool(forKey: CommunityInvite.shownKey),
+            presentedThisSession: hasPresentedPromptThisSession,
+            qsoCount: qsoCount
+        ), canShowCommunityInviteNow else { return false }
+
+        hasPresentedPromptThisSession = true
+        Task {
+            // Let the QSO confirmation settle first.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            // The operator may have left meanwhile. It is not marked as
+            // shown then, so a later QSO raises it.
+            guard canShowCommunityInviteNow else { return }
+            UserDefaults.standard.set(true, forKey: CommunityInvite.shownKey)
+            CommunityInviteAnalytics.shown()
+            showCommunityInvite = true
+        }
+        return true
+    }
+
+    /// QSOs also complete in the background, where nobody would see it.
+    private var canShowCommunityInviteNow: Bool {
+        UIApplication.shared.applicationState == .active
+            && GuidanceCoordinator.shared.isIdle
+            && !isPresentingPrompt
+    }
+
+    func answerCommunityInvite(_ answer: CommunityInviteAnswer) {
+        CommunityInviteAnalytics.answered(answer)
+        showCommunityInvite = false
+        switch answer {
+        case .forum: UIApplication.shared.open(CommunityInvite.setupThreadURL)
+        case .email: if let url = CommunityInvite.emailURL { UIApplication.shared.open(url) }
+        case .notNow: break
+        }
     }
 
     private func recordDonationTrigger(_ trigger: DonationTrigger) {
@@ -543,6 +600,21 @@ struct InAppPromptsViewModifier: ViewModifier {
                 Text("Optional tips help maintain the app. The app works the same without donating.")
             }
             // Note: Donation navigation is handled by ContentView switching to Configuration tab
+
+            // MARK: - Community invite (once, after several QSOs)
+            .alert("What do you operate with?", isPresented: $prompts.showCommunityInvite) {
+                Button("Open the Forum") {
+                    prompts.answerCommunityInvite(.forum)
+                }
+                Button("Send by Email") {
+                    prompts.answerCommunityInvite(.email)
+                }
+                Button("Not now", role: .cancel) {
+                    prompts.answerCommunityInvite(.notNow)
+                }
+            } message: {
+                Text("Share your radio and audio setup so other operators can copy one that works. You need a GitHub account to post on the forum, or you can send it by email.")
+            }
 
             // MARK: - Premium moment (replaces the tip prompt with `premiumMoments`)
             .alert(

@@ -173,6 +173,13 @@ struct DebugSettingsView: View {
                     Label("Community Link", systemImage: "bubble.left.and.bubble.right")
                 }
 
+                Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.communityInvite) },
+                    set: { flags.setOverride(.communityInvite, value: $0) }
+                )) {
+                    Label("Community Invite", systemImage: "person.2.badge.plus")
+                }
+
                 Button("Show Settings \"New\" Badges Again") {
                     SettingsNewBadgeStore.shared.resetForTesting()
                 }
@@ -290,6 +297,15 @@ struct DebugSettingsView: View {
                     }
                 } label: {
                     Label("Test Donation Prompt", systemImage: "heart.fill")
+                }
+
+                Button {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(500))
+                        InAppPrompts.shared.showCommunityInvite = true
+                    }
+                } label: {
+                    Label("Test Community Invite", systemImage: "person.2.badge.plus")
                 }
 
                 Button {
