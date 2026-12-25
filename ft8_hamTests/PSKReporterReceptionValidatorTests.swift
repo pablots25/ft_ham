@@ -195,4 +195,37 @@ final class PSKReporterReceptionValidatorTests: XCTestCase {
         let long = String(repeating: "A", count: 300)
         XCTAssertEqual(PSKReporterReceptionValidator.receiver(callsign: "EA4IQL", locator: "IN80", antenna: long)?.antenna?.count, 60)
     }
+
+    func test_receiver_rig_isTrimmed_andNilWhenEmpty() {
+        func rig(_ text: String) -> String? {
+            PSKReporterReceptionValidator.receiver(callsign: "EA4IQL", locator: "IN80", antenna: "", rig: text)?.rig
+        }
+        XCTAssertEqual(rig("  Icom IC-705 "), "Icom IC-705")
+        XCTAssertNil(rig("  "))
+        XCTAssertEqual(rig(String(repeating: "A", count: 300))?.count, 60)
+    }
+
+    /// The report format holds 254 bytes: a longer text would stop every report.
+    func test_stationDetail_neverExceedsTheReportFormat() throws {
+        let detail = try XCTUnwrap(PSKReporterReceptionValidator.stationDetail(String(repeating: "\u{1F1EA}\u{1F1F8}", count: 60)))
+        XCTAssertLessThanOrEqual(detail.utf8.count, 254)
+        XCTAssertFalse(detail.isEmpty)
+    }
+
+    func test_rigEdit_analyticsAction() {
+        XCTAssertNil(FeatureAction.pskReporterRigEdit(from: "IC-705", to: " IC-705 "))
+        XCTAssertNil(FeatureAction.pskReporterRigEdit(from: "", to: " "))
+        XCTAssertEqual(FeatureAction.pskReporterRigEdit(from: "", to: "IC-705"), .configured)
+        XCTAssertEqual(FeatureAction.pskReporterRigEdit(from: "IC-705", to: "FT-891"), .configured)
+        XCTAssertEqual(FeatureAction.pskReporterRigEdit(from: "IC-705", to: ""), .cleared)
+    }
+
+    func test_rigFlag_isOffInRelease() {
+        XCTAssertEqual(FeatureFlag.pskReporterRig.rawValue, "pskReporterRig")
+        #if DEBUG
+        XCTAssertTrue(FeatureFlag.pskReporterRig.defaultValue)
+        #else
+        XCTAssertFalse(FeatureFlag.pskReporterRig.defaultValue)
+        #endif
+    }
 }

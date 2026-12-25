@@ -69,18 +69,27 @@ enum PSKReporterReceptionValidator {
 
     /// Our station as PSK Reporter shows it, or nil when the settings are
     /// not good enough to be published (no callsign or no valid grid).
-    static func receiver(callsign: String, locator: String, antenna: String) -> PSKReporterReceiver? {
+    static func receiver(callsign: String, locator: String, antenna: String, rig: String = "") -> PSKReporterReceiver? {
         let call = callsign.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard (3...20).contains(call.count),
               call.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "/") }),
               call.contains(where: \.isLetter),
               let grid = normalizedLocator(locator) else { return nil }
-        let trimmedAntenna = antenna.trimmingCharacters(in: .whitespacesAndNewlines)
         return PSKReporterReceiver(
             callsign: call,
             locator: grid,
-            antenna: trimmedAntenna.isEmpty ? nil : String(trimmedAntenna.prefix(60))
+            antenna: stationDetail(antenna),
+            rig: stationDetail(rig)
         )
+    }
+
+    /// An antenna or radio description ready to publish: trimmed, at most 60
+    /// characters and 254 UTF-8 bytes (what the report format can carry).
+    /// Nil when it is empty.
+    static func stationDetail(_ text: String) -> String? {
+        var detail = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        while detail.utf8.count > 254 { detail.removeLast() }
+        return detail.isEmpty ? nil : detail
     }
 
     /// A 4- or 6-character Maidenhead locator written the usual way

@@ -53,8 +53,8 @@ final class PSKReporterIntegrationTests: XCTestCase {
         let receptions = PSKReporterReceptionValidator.receptions(from: messages, dialFrequencyHz: dial, ownCallsign: "EA4IQL")
         XCTAssertEqual(receptions.map(\.senderCallsign), ["K1ABC", "DL1ABC"])
 
-        let appReceiver = try XCTUnwrap(PSKReporterReceptionValidator.receiver(callsign: "ea4iql", locator: "IN80dj", antenna: ""))
-        let receiver = FTHamPremium.PSKReporterReceiver(callsign: appReceiver.callsign, locator: appReceiver.locator, antenna: appReceiver.antenna)
+        let appReceiver = try XCTUnwrap(PSKReporterReceptionValidator.receiver(callsign: "ea4iql", locator: "IN80dj", antenna: "", rig: "IC-705"))
+        let receiver = FTHamPremium.PSKReporterReceiver(callsign: appReceiver.callsign, locator: appReceiver.locator, antenna: appReceiver.antenna, rig: appReceiver.rig)
 
         let transport = MockPSKReporterTransport()
         var timing = PSKReporterEngine.Timing()
@@ -77,6 +77,8 @@ final class PSKReporterIntegrationTests: XCTestCase {
 
         let receiverSet = try XCTUnwrap(sets.first { $0.id == 0x9992 }).content
         XCTAssertEqual(receiverSet.prefix(14), bytes([6], "EA4IQL", [6], "IN80dj"))
+        let details = bytes([13], "FT Ham v1.3.3", [0], [6], "IC-705")
+        XCTAssertEqual(receiverSet.dropFirst(14).prefix(details.count), details, "Software, empty antenna, rig")
 
         // K1ABC carried an SNR and a grid: 7 074 000 + 1 200 Hz.
         let withSNR = try XCTUnwrap(sets.first { $0.id == 0x9993 }).content

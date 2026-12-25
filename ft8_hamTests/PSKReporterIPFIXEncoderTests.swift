@@ -39,15 +39,16 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
 
     // MARK: - Spec examples
 
+    /// The spec's second receiver layout plus rigInformation (30351.13).
     func test_receiverTemplate_matchesSpecOptionsTemplateBytes() {
-        let expected = "00 03 00 2C 99 92 00 04 00 01 80 02 FF FF 00 00 76 8F 80 04 FF FF 00 00 76 8F "
-            + "80 08 FF FF 00 00 76 8F 80 09 FF FF 00 00 76 8F 00 00"
+        let expected = "00 03 00 34 99 92 00 05 00 01 80 02 FF FF 00 00 76 8F 80 04 FF FF 00 00 76 8F "
+            + "80 08 FF FF 00 00 76 8F 80 09 FF FF 00 00 76 8F 80 0D FF FF 00 00 76 8F 00 00"
         XCTAssertEqual(hex(PSKReporterIPFIXEncoder.receiverTemplateSet()), expected)
     }
 
     func test_receiverRecord_matchesSpecExample() throws {
         // The spec's N1DQ / FN42hn / "Homebrew v5.6" record. With an empty
-        // antenna string the extra length byte lands in what was padding.
+        // antenna and rig the two extra length bytes land in what was padding.
         let expected = "99 92 00 20 04 4E 31 44 51 06 46 4E 34 32 68 6E 0D 48 6F 6D 65 62 72 65 77 20 76 35 2E 36 00 00"
         XCTAssertEqual(hex(try encoder.receiverDataSet(n1dq)), expected)
     }
@@ -57,6 +58,15 @@ final class PSKReporterIPFIXEncoderTests: XCTestCase {
         let set = try encoder.receiverDataSet(receiver)
         XCTAssertEqual(set.count % 4, 0)
         XCTAssertTrue(hex(set).contains("06 44 69 70 6F 6C 65"), "antennaInformation is a length-prefixed string")
+    }
+
+    func test_receiverRecord_withRig_comesAfterTheAntenna() throws {
+        let both = PSKReporterReceiver(callsign: "N1DQ", locator: "FN42", antenna: "Dipole", rig: "IC-705")
+        XCTAssertTrue(hex(try encoder.receiverDataSet(both)).contains("06 44 69 70 6F 6C 65 06 49 43 2D 37 30 35"))
+        let rigOnly = PSKReporterReceiver(callsign: "N1DQ", locator: "FN42", antenna: nil, rig: "IC-705")
+        let set = try encoder.receiverDataSet(rigOnly)
+        XCTAssertEqual(set.count % 4, 0)
+        XCTAssertTrue(hex(set).contains("35 2E 36 00 06 49 43 2D 37 30 35"), "decoder software, empty antenna, rig")
     }
 
     // MARK: - Sender templates

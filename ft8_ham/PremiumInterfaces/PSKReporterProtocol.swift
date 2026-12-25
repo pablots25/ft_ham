@@ -104,11 +104,14 @@ public struct PSKReporterReceiver: Sendable, Equatable {
     public let locator: String
     /// Free-form antenna description, nil when the operator left it empty.
     public let antenna: String?
+    /// Free-form radio description, nil when the operator left it empty.
+    public let rig: String?
 
-    public init(callsign: String, locator: String, antenna: String?) {
+    public init(callsign: String, locator: String, antenna: String?, rig: String? = nil) {
         self.callsign = callsign
         self.locator = locator
         self.antenna = antenna
+        self.rig = rig
     }
 }
 
