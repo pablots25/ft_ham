@@ -39,6 +39,9 @@ enum AnalyticsFeature: String, CaseIterable {
     case heardMe = "heard_me"
     /// The Premium PSK Reporter dashboard (gated by Premium's `psk_reporter`).
     case propagation = "propagation"
+    /// The radio added to PSK Reporter reports (flag `pskReporterRig`).
+    /// Only whether it is filled in, never the text.
+    case pskReporterRig = "psk_reporter_rig"
     /// Statistics "On Air" tab and the history behind it.
     case operatingHistory = "operating_history"
     case logbookImport = "logbook_import"
@@ -190,6 +193,17 @@ enum BackgroundRXSlotOutcome: String, CaseIterable {
     case decoded
     /// Too little audio to decode, so it was dropped.
     case short
+}
+
+extension FeatureAction {
+    /// What leaving the PSK Reporter settings says about the radio field:
+    /// nil when it did not change.
+    static func pskReporterRigEdit(from before: String, to after: String) -> FeatureAction? {
+        let old = PSKReporterReceptionValidator.stationDetail(before)
+        let new = PSKReporterReceptionValidator.stationDetail(after)
+        guard old != new else { return nil }
+        return new == nil ? .cleared : .configured
+    }
 }
 
 /// The `source` of the `udp_server` actions.

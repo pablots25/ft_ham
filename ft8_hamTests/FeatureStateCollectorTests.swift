@@ -116,6 +116,17 @@ final class FeatureStateCollectorTests: XCTestCase {
         XCTAssertEqual(states[.pskReporter], .locked)
     }
 
+    func test_pskReporterRig_isOnOnlyWhenReportsCarryIt() {
+        defaults.set("Icom IC-705", forKey: Keys.pskReporterRig)
+        XCTAssertEqual(states()[.pskReporterRig], .off, "Reporting is off")
+        defaults.set(true, forKey: Keys.pskReporterEnabled)
+        XCTAssertEqual(states()[.pskReporterRig], .on)
+        XCTAssertEqual(states(context(isPremium: false))[.pskReporterRig], .locked)
+        XCTAssertNil(states(context(flagsOn: []))[.pskReporterRig])
+        defaults.set("  ", forKey: Keys.pskReporterRig)
+        XCTAssertEqual(states()[.pskReporterRig], .off)
+    }
+
     func test_premiumFeatureOn_withPremium_isOn() {
         defaults.set(true, forKey: Keys.catEnabled)
         XCTAssertEqual(states(context(isPremium: true))[.catControl], .on)

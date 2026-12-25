@@ -327,7 +327,7 @@ struct SettingsCatalog {
               systemImage: "dot.radiowaves.up.forward",
               keywords: ["psk", "pskreporter", "reporting", "spots", "map", "online",
                          "presence", "community", "who hears me", "heard", "dashboard",
-                         "antenna"],
+                         "antenna", "rig", "transceiver"],
               entries: reportingEntries,
               premium: .pskReporter)
     }
@@ -337,6 +337,8 @@ struct SettingsCatalog {
             .init(String(localized: "Report FT8"), keywords: ["psk", "spots"]),
             .init(String(localized: "Report FT4"), keywords: ["psk", "spots"]),
             .init(String(localized: "Antenna (optional)"), keywords: ["antenna"]),
+            .init(String(localized: "Radio (optional)"), keywords: ["radio", "rig", "transceiver"],
+                  flag: .pskReporterRig),
             .init(String(localized: "Propagation"), keywords: ["heard", "dashboard", "reach", "propagation", "distance"],
                   flag: .enablePropagation),
             .init(String(localized: "Show me online on the map"), keywords: ["online", "presence", "community"],

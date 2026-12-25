@@ -153,6 +153,13 @@ struct DebugSettingsView: View {
                 }
 
                 Toggle(isOn: Binding(
+                    get: { flags.isEnabled(.pskReporterRig) },
+                    set: { flags.setOverride(.pskReporterRig, value: $0) }
+                )) {
+                    Label("PSK Reporter Radio", systemImage: "radio")
+                }
+
+                Toggle(isOn: Binding(
                     get: { flags.isEnabled(.settingsDiscoverability) },
                     set: { flags.setOverride(.settingsDiscoverability, value: $0) }
                 )) {
