@@ -68,6 +68,9 @@ enum FeatureFlag: String, CaseIterable {
     case settingsDiscoverability
     /// Settings: a "Community" row that opens the forum on GitHub.
     case communityLink
+    /// After a number of logged QSOs, invite the operator once to share the
+    /// station setup on the forum or by email (see `CommunityInvite`).
+    case communityInvite
     /// What's New marker for 1.3.5. A patch version does not open What's New
     /// on its own, so the 1.3.5 items carry this flag: only 1.3.5 and later
     /// know it, so older versions never show them and updated users see them
@@ -98,7 +101,8 @@ enum FeatureFlag: String, CaseIterable {
         case .waterfallSlotContext: return false
         // On in debug builds for device testing. Off in release until the
         // Remote Config rollout turns it on: a missing key keeps 1.3.1's behaviour.
-        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer, .communityLink:
+        case .rxSlotCutOnAudioTime, .logbookStatsCard, .enableUDPServer, .communityLink,
+             .communityInvite:
             #if DEBUG
             return true
             #else

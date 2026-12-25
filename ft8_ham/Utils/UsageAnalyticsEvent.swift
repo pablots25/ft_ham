@@ -85,6 +85,9 @@ enum AnalyticsFeature: String, CaseIterable {
     /// The band and mode menus in the status bar. Which menu goes in
     /// `source`: "band" or "mode". See `StatusBarMenu`.
     case statusBar = "status_bar"
+    /// The invitation to share the station setup on the forum or by email
+    /// (flag `communityInvite`). See `CommunityInviteAnalytics`.
+    case community
     /// The Settings screen itself: search, "New" badges, Help rows and
     /// tips (flag `settingsDiscoverability`). What was opened goes in
     /// `source`, never the typed search text.
