@@ -12,7 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIRS = ["ft8_ham", "ft8_hamTests", "ft8_hamUITests"]
-IMPORT = re.compile(r"^\s*(@\w+(\(.*\))?\s+)*import\s+FTHamPremium\b")
+# Attribute arguments stop at the first ")", so a line can only match one way
+# and the search never backtracks heavily.
+IMPORT = re.compile(r"^\s*(?:@\w+(?:\([^()]*\))?\s+)*import\s+FTHamPremium\b")
 GUARD = re.compile(r"canImport\(\s*FTHamPremium\s*\)")
 
 
