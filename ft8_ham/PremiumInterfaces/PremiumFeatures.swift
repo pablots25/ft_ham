@@ -480,15 +480,21 @@ public enum PremiumFeatures {
     private static var _catController: (any CATControlProtocol)?
     public static var catController: any CATControlProtocol {
         if let existing = _catController { return existing }
-        let instance: any CATControlProtocol = {
-            #if canImport(FTHamPremium)
-            return CATControlAdapter(controller: FTHamPremium.CatRigController.shared)
-            #else
-            return CATControlStub.shared
-            #endif
-        }()
+        let instance = makeCATController(for: .current)
         _catController = instance
         return instance
+    }
+
+    /// Only the running app may reach a radio. Tests and previews get the no-op
+    /// controller: they enable CAT with its default host and port, so the real
+    /// one would key and retune a radio attached to the Mac's rigctld.
+    static func makeCATController(for environment: AppEnvironment) -> any CATControlProtocol {
+        guard environment.isProduction else { return CATControlStub.shared }
+        #if canImport(FTHamPremium)
+        return CATControlAdapter(controller: FTHamPremium.CatRigController.shared)
+        #else
+        return CATControlStub.shared
+        #endif
     }
 
     private static var _pskReporter: (any PSKReporterProtocol)?
