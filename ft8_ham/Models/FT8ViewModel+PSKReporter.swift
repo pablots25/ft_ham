@@ -17,7 +17,8 @@ extension FT8ViewModel {
         PSKReporterReceptionValidator.receiver(
             callsign: callsign,
             locator: locator,
-            antenna: pskReporterAntenna
+            antenna: pskReporterAntenna,
+            rig: FeatureFlagManager.shared.isEnabled(.pskReporterRig) ? pskReporterRig : ""
         )
     }
 

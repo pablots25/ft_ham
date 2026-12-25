@@ -17,6 +17,7 @@ enum FeatureStateCollector {
     enum Keys {
         static let catEnabled = "catEnabled"
         static let pskReporterEnabled = "pskReporterEnabled"
+        static let pskReporterRig = "pskReporterRig"
         static let qrzAutoUpload = "qrzAutoUpload"
         static let lotwAutoUpload = "lotwAutoUpload"
         static let eqslAutoUpload = "eqslAutoUpload"
@@ -175,6 +176,12 @@ enum FeatureStateCollector {
         // A screen, not a switch: available (`on`) or behind the paywall.
         if context.isFlagEnabled(.enablePropagation) {
             states[.propagation] = context.isPremium ? .on : .locked
+        }
+
+        // On only when reports go out with a radio, so Premium is needed too.
+        if context.isFlagEnabled(.pskReporterRig) {
+            let isUsed = bool(Keys.pskReporterEnabled, default: false) && isSet(Keys.pskReporterRig)
+            states[.pskReporterRig] = isUsed && !context.isPremium ? .locked : onOff(isUsed)
         }
 
         // Recorded for everyone while the flag is on, shown with Premium.

@@ -399,6 +399,8 @@ final class FT8ViewModel: NSObject, ObservableObject, AVAudioPlayerDelegate, @pr
     @AppStorage("pskReporterFT4") var pskReporterFT4: Bool = true
     /// Optional antenna description shown on the PSK Reporter map.
     @AppStorage("pskReporterAntenna") var pskReporterAntenna: String = ""
+    /// Optional radio description sent to PSK Reporter (flag `pskReporterRig`).
+    @AppStorage("pskReporterRig") var pskReporterRig: String = ""
     /// The operator confirmed what reporting publishes.
     @AppStorage("pskReporterPrivacyAccepted") var pskReporterPrivacyAccepted: Bool = false
     @AppStorage("cqIncludeGrid") var cqIncludeGrid: Bool = true

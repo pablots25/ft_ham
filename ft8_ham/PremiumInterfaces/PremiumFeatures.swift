@@ -122,7 +122,12 @@ private final class PSKReporterAdapter: PSKReporterProtocol {
     }
 
     static func premium(_ receiver: PSKReporterReceiver) -> FTHamPremium.PSKReporterReceiver {
-        FTHamPremium.PSKReporterReceiver(callsign: receiver.callsign, locator: receiver.locator, antenna: receiver.antenna)
+        FTHamPremium.PSKReporterReceiver(
+            callsign: receiver.callsign,
+            locator: receiver.locator,
+            antenna: receiver.antenna,
+            rig: receiver.rig
+        )
     }
 
     static func premium(_ reception: PSKReporterReception) -> FTHamPremium.PSKReporterReception {

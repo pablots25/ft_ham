@@ -19,6 +19,8 @@ struct ReportingSettingsContent: View {
     @State private var showPSKReporter = false
     @State private var showPrivacyNotice = false
     @State private var showDashboard = false
+    /// The radio when the screen opened, to tell whether it was edited.
+    @State private var rigOnAppear: String?
 
     /// Turning reporting on the first time shows what it publishes first.
     private var reportingEnabled: Binding<Bool> {
@@ -80,6 +82,21 @@ struct ReportingSettingsContent: View {
                         .foregroundStyle(.secondary)
                 }
 
+                if flags.isEnabled(.pskReporterRig) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Radio (optional)")
+                            .font(.subheadline)
+                        TextField("e.g. Icom IC-705", text: $viewModel.pskReporterRig)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                            .accessibilityLabel(Text("Radio (optional)"))
+                            .accessibilityIdentifier("field_pskReporterRig")
+                        Text("Sent to PSK Reporter with your reports. Put the brand first, then the model.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 if viewModel.pskReporterReceiver == nil {
                     Label("Set your callsign and grid in Settings to send reports.", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
@@ -122,7 +139,17 @@ struct ReportingSettingsContent: View {
                 .accessibilityIdentifier("toggle_presenceOptIn")
             }
         }
-        .onAppear { activeHelp = nil }
+        .onAppear {
+            activeHelp = nil
+            rigOnAppear = viewModel.pskReporterRig
+        }
+        .onDisappear {
+            if let before = rigOnAppear,
+               let action = FeatureAction.pskReporterRigEdit(from: before, to: viewModel.pskReporterRig) {
+                UsageAnalytics.shared.recordAction(.pskReporterRig, action)
+            }
+            rigOnAppear = nil
+        }
         .sheet(isPresented: $showDashboard) {
             PropagationView(source: .settings)
                 .environmentObject(viewModel)
